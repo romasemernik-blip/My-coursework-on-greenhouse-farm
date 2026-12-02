@@ -1,14 +1,22 @@
 #include "Class/Base/Header/Plant.h"
 #include "Class/Exception/Header/All_exception.h"
 #include <cmath>
+#include <algorithm>
+#include <cctype>
 
 Plant::Plant(std::string_view id, std::string_view type, double height, double water_requirement, double optimal_temperature, double optimal_humidity)
-    : id_(id), type_(type), height_(height), water_requirement_(water_requirement), optimal_temperature_(optimal_temperature), optimal_humidity_(optimal_humidity) 
+    : Plant_identity(), height_(height), water_requirement_(water_requirement), optimal_temperature_(optimal_temperature), optimal_humidity_(optimal_humidity) 
 {
+    set_id(id);
+    set_type(type);
     if (height < 0.0) 
         throw Invalid_argument_exception("height", "must be non-negative");
-    if (water_requirement < 0.0) 
-        throw Invalid_argument_exception("water_requirement", "must be non-negative");
+    if (!std::isfinite(water_requirement) || water_requirement < 0.0)
+        throw Invalid_argument_exception("water_requirement", "must be finite and non-negative");
+    if (!std::isfinite(optimal_temperature) || optimal_temperature < -20.0 || optimal_temperature > 80.0)
+        throw Invalid_argument_exception("optimal_temperature", "must be finite and in [-20, 80]");
+    if (!std::isfinite(optimal_humidity) || optimal_humidity < 0.0 || optimal_humidity > 100.0)
+        throw Invalid_argument_exception("optimal_humidity", "must be finite and in [0, 100]");
 }
 
 void Plant::grow(double dt) {
@@ -55,8 +63,8 @@ void Plant::kill() {
 }
 
 void Plant::damage(double amount) {
-    if (amount < 0.0) 
-        throw Invalid_argument_exception("amount", "must be non-negative");
+    if (!std::isfinite(amount) || amount < 0.0) 
+        throw Invalid_argument_exception("amount", "must be finite and non-negative");
     
     current_health_ -= amount;
     if (current_health_ <= 0.0) {
@@ -66,36 +74,41 @@ void Plant::damage(double amount) {
 }
 
 void Plant::heal(double amount) {
-    if (amount < 0.0) 
-        throw Invalid_argument_exception("amount", "must be non-negative");
+    if (!std::isfinite(amount) || amount < 0.0) 
+        throw Invalid_argument_exception("amount", "must be finite and non-negative");
     
     current_health_ += amount;
     if (current_health_ > 100.0) 
         current_health_ = 100.0;
 }
 
-void Plant::update(double dt, double bed_moisture, double bed_ph, bool is_light_on) {
+void Plant::update(double dt, double bed_moisture, double bed_ph, double light_intensity, double bed_co2, double weather_factor) {
     if (get_is_dead()) return;
 
-    if (bool is_bad_conditions = (bed_moisture < 30.0) || (bed_ph < 5.5 || bed_ph > 7.5); is_bad_conditions) {
-        damage(5.0 * dt);
-        if (get_is_dead()) return;
-    } else {
-        heal(1.0 * dt);
-    }
+    if (!std::isfinite(dt) || dt <= 0.0) return;
 
-    double growth_speed = is_light_on ? 1.5 : 1.0;
+    const double moisture_factor = std::clamp(1.0 - std::abs(bed_moisture - optimal_humidity_) / std::max(1.0, optimal_humidity_), 0.0, 1.0);
+    const double ph_factor = std::clamp(1.0 - std::abs(bed_ph - optimal_ph_) / 3.5, 0.0, 1.0);
+    const double light_factor = std::clamp(light_intensity / std::max(1.0, optimal_light_intensity_), 0.0, 1.2);
+    const double co2_factor = std::clamp(bed_co2 / std::max(1.0, optimal_co2_), 0.15, 1.15);
+    const double condition = moisture_factor * ph_factor * std::min(1.0, light_factor) * std::min(1.0, co2_factor);
+    if (condition < 0.48) damage((0.8 + (0.48 - condition) * 8.0) * dt);
+    else heal(0.12 * dt);
+    if (get_is_dead()) return;
+    const double growth_speed = std::clamp(condition * std::clamp(weather_factor, 0.15, 1.15) * culture_growth_speed_, 0.02, 1.5);
     advance_stage(dt * growth_speed);
     height_ += 0.01 * dt * growth_speed;
 }
 
-const std::string& Plant::get_id()                  const noexcept { return id_; }
-const std::string& Plant::get_type()                const noexcept { return type_; }
 double             Plant::get_height()              const noexcept { return height_; }
 double             Plant::get_water_requirement()   const noexcept { return water_requirement_; }
 double             Plant::get_current_health()      const noexcept { return current_health_; }
 double             Plant::get_optimal_temperature() const noexcept { return optimal_temperature_; }
 double             Plant::get_optimal_humidity()    const noexcept { return optimal_humidity_; }
+double             Plant::get_optimal_co2() const noexcept { return optimal_co2_; }
+double             Plant::get_optimal_ph() const noexcept { return optimal_ph_; }
+int                Plant::get_bed_slot_index() const noexcept { return bed_slot_index_; }
+double             Plant::get_culture_growth_speed() const noexcept { return culture_growth_speed_; }
 Growth_stage       Plant::get_stage()               const noexcept { return stage_; }
 double             Plant::get_stage_progress()      const noexcept { return stage_progress_; }
 double             Plant::get_stage_duration()      const noexcept { return stage_duration_hours_; }
@@ -122,16 +135,6 @@ double Plant::get_hours_until_mature() const noexcept {
     return remaining;
 }
 
-void Plant::set_id(std::string_view value) {
-    id_ = value;
-}
-
-void Plant::set_type(std::string_view value) {
-    if (value.empty()) 
-        throw Invalid_argument_exception("type", "must not be empty");
-    type_ = value;
-}
-
 void Plant::set_height(double value) {
     if (value < 0.0) 
         throw Invalid_argument_exception("height", "must be non-negative");
@@ -151,13 +154,36 @@ void Plant::set_current_health(double value) {
 }
 
 void Plant::set_optimal_temperature(double value) {
+    if (!std::isfinite(value) || value < -20.0 || value > 80.0) throw Invalid_argument_exception("optimal_temperature", "must be finite and in [-20, 80]");
     optimal_temperature_ = value;
 }
 
 void Plant::set_optimal_humidity(double value) {
-    if (value < 0.0 || value > 100.0) 
-        throw Invalid_argument_exception("optimal_humidity", "must be in [0, 100]");
+    if (!std::isfinite(value) || value < 0.0 || value > 100.0)
+        throw Invalid_argument_exception("optimal_humidity", "must be finite and in [0, 100]");
     optimal_humidity_ = value;
+}
+
+void Plant::set_optimal_co2(double value) {
+    if (!std::isfinite(value) || value < 0.0 || value > 10000.0)
+        throw Invalid_argument_exception("optimal_co2", "must be finite and in [0, 10000]");
+    optimal_co2_ = value;
+}
+
+void Plant::set_bed_slot_index(int value) {
+    if (value < -1) throw Invalid_argument_exception("bed_slot_index", "must be >= -1");
+    bed_slot_index_ = value;
+}
+
+void Plant::set_optimal_ph(double value) {
+    if (!std::isfinite(value) || value < 0.0 || value > 14.0)
+        throw Invalid_argument_exception("optimal_ph", "must be finite and in [0, 14]");
+    optimal_ph_ = value;
+}
+
+void Plant::set_culture_growth_speed(double value) {
+    if (!std::isfinite(value) || value <= 0.0 || value > 10.0) throw Invalid_argument_exception("culture_growth_speed", "must be in (0, 10]");
+    culture_growth_speed_ = value;
 }
 
 void Plant::set_stage(Growth_stage value) {

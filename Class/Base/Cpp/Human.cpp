@@ -1,11 +1,16 @@
 #include "Class/Base/Header/Human.h"
 #include "Class/Exception/Header/All_exception.h"
+#include <ctime>
 
 Human::Human(std::string_view first_name, std::string_view last_name, std::string_view middle_name, std::size_t birth_date, std::string_view gender)
     : first_name_(first_name), last_name_(last_name), middle_name_(middle_name), birth_date_(birth_date), gender_(gender) 
 {
     if (first_name.empty()) throw Invalid_argument_exception("first_name", "must not be empty");
     if (last_name.empty()) throw Invalid_argument_exception("last_name", "must not be empty");
+    const auto now = std::time(nullptr);
+    const auto* local = std::localtime(&now);
+    const std::size_t current_year = local ? static_cast<std::size_t>(local->tm_year + 1900) : 2100;
+    if (birth_date < 1900 || birth_date > current_year) throw Invalid_birth_year_exception(birth_date);
 }
 
 std::string Human::get_full_name() const {
@@ -31,5 +36,10 @@ void Human::set_last_name(std::string_view value) {
 }
 
 void Human::set_middle_name(std::string_view value) { middle_name_ = value; }
-void Human::set_birth_date(std::size_t value) { birth_date_ = value; }
+void Human::set_birth_date(std::size_t value) {
+    const auto now = std::time(nullptr); const auto* local = std::localtime(&now);
+    const std::size_t current_year = local ? static_cast<std::size_t>(local->tm_year + 1900) : 2100;
+    if (value < 1900 || value > current_year) throw Invalid_birth_year_exception(value);
+    birth_date_ = value;
+}
 void Human::set_gender(std::string_view value) { gender_ = value; }

@@ -1,22 +1,25 @@
 #pragma once
 #include <string>
+#include <cmath>
 #include <memory>
-#include "Class/Template/Collection.h"
+#include "Class/Base/Header/Bed_inventory.h"
 #include "Class/Base/Header/Plant.h"
 #include "Class/Base/Header/Equipment.h"
 
-class Bed {
+class Bed : public Bed_inventory {
 private:
     int numb_row_ = 0;
     int numb_crop_row_ = 0;
     double soil_ph_ = 7.0;
     double moisture_ = 50.0;
     double readiness_ = 0.0;
-    double co2_level_ = 400.0;
+    double co2_level_ = 420.0;
+    double weather_growth_factor_ = 1.0;
     double length_ = 0.0;
     double width_ = 0.0;
-    Collection<std::unique_ptr<Plant>> plants_;
-    Collection<std::unique_ptr<Equipment>> equipments_;
+    double light_intensity_ = 60.0;
+    bool lighting_on_ = false;
+    std::string agronomist_name_;
 
 public:
     Bed() = default;
@@ -28,12 +31,15 @@ public:
     ~Bed() = default;
 
     double get_area() const noexcept;
-    void add_plant(std::unique_ptr<Plant> plant);
-    void add_equipment(std::unique_ptr<Equipment> equipment);
-    std::unique_ptr<Plant> remove_plant(std::size_t index);
-    std::unique_ptr<Equipment> remove_equipment(std::size_t index);
-    void clear_plants();
-    void clear_equipments();
+    double get_light_intensity() const noexcept;
+    const std::string& get_agronomist_name() const noexcept;
+    void set_agronomist_name(const std::string& name);
+    void set_light_intensity(double value);
+    bool get_lighting_on() const noexcept;
+    void set_lighting_on(bool value) noexcept;
+    double get_free_plant_area() const noexcept { return Bed_inventory::get_free_plant_area(get_area()); }
+    bool can_fit_plants(std::size_t count, double plant_area) const noexcept { return Bed_inventory::can_fit_plants(count, plant_area, get_area()); }
+    void add_plant(std::unique_ptr<Plant> plant) { Bed_inventory::add_plant(std::move(plant), get_area()); }
 
     int                get_numb_row()        const noexcept;
     int                get_numb_crop_row()   const noexcept;
@@ -43,12 +49,6 @@ public:
     double             get_co2_level()       const noexcept;
     double             get_length()          const noexcept;
     double             get_width()           const noexcept;
-    std::size_t        get_plant_count()     const noexcept;
-    std::size_t        get_equipment_count() const noexcept;
-    Plant*             get_plant(std::size_t index);
-    const Plant*       get_plant(std::size_t index) const;
-    Equipment*         get_equipment(std::size_t index);
-    const Equipment*   get_equipment(std::size_t index) const;
 
     void set_numb_row(int value);
     void set_numb_crop_row(int value);
@@ -56,7 +56,8 @@ public:
     void set_moisture(double value);
     void set_readiness(double value);
     void set_co2_level(double value);
+    void set_weather_growth_factor(double value) noexcept { weather_growth_factor_ = std::isfinite(value) ? (value < 0.0 ? 0.0 : (value > 2.0 ? 2.0 : value)) : 1.0; }
     void set_length(double value);
     void set_width(double value);
-    void update (double dt, bool is_light_on) const;
+    void update (double dt) const;
 };

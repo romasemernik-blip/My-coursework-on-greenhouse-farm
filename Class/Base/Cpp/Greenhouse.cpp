@@ -26,11 +26,13 @@ double Greenhouse::get_free_area() const noexcept {
 
 void Greenhouse::add_bed(std::unique_ptr<Bed> bed) {
     if (!bed) throw Invalid_argument_exception("bed", "must not be null");
-    double need = bed->get_area();
-    
-    if (double free_area = get_free_area(); need > free_area) {
-        throw Greenhouse_full_exception(static_cast<std::size_t>(need), static_cast<std::size_t>(free_area));
+    if (bed->get_length() <= 0.0 || bed->get_width() <= 0.0 ||
+        bed->get_length() > length_ || bed->get_width() > width_) {
+        throw Invalid_argument_exception("bed_dimensions", "bed dimensions must be positive and fit inside greenhouse");
     }
+    if (bed->get_area() > get_free_area() + 1e-9)
+        throw Greenhouse_full_exception(static_cast<std::size_t>(bed->get_area()), static_cast<std::size_t>(get_free_area()));
+
     beds_.push_back(std::move(bed));
 }
 
@@ -132,7 +134,8 @@ void Greenhouse::set_current_energy(double value) {
 }
 
 void Greenhouse::update(double dt, bool global_light_on) const {
+    (void)global_light_on;
     for (const auto& bed : beds_) {
-        bed->update(dt, global_light_on);
+        bed->update(dt);
     }
 }

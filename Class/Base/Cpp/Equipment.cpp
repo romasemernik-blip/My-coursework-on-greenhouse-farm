@@ -1,5 +1,6 @@
 #include "Class/Base/Header/Equipment.h"
 #include "Class/Exception/Header/All_exception.h"
+#include <algorithm>
 
 Equipment::Equipment(const std::string_view name, double energy_requirement)
     : name_(name)
@@ -26,9 +27,46 @@ void Equipment::apply_wear(double amount) {
 }
 
 void Equipment::repair() {
-    is_broken_ = false;
-    wear_level_ = 0.0;
+    if (is_broken_) throw Invalid_argument_exception("repair", "Ремонт должен запускаться через start_repair с назначенным агрономом");
 }
+
+void Equipment::start_repair(std::string_view agronomist_name, double duration_hours) {
+    if (agronomist_name.empty()) throw Invalid_argument_exception("agronomist_name", "must not be empty");
+    if (duration_hours <= 0.0) throw Invalid_argument_exception("duration_hours", "must be positive");
+    if (!is_broken_) throw Invalid_argument_exception("equipment", "equipment does not need repair");
+    if (repair_in_progress_) throw Invalid_argument_exception("equipment", "repair already in progress");
+    repair_agronomist_ = std::string(agronomist_name);
+    repair_agronomists_.clear();
+    repair_agronomists_.push_back(repair_agronomist_);
+    repair_hours_left_ = duration_hours;
+    repair_in_progress_ = true;
+    is_on_ = false;
+}
+
+void Equipment::advance_repair(double elapsed_hours) {
+    if (!repair_in_progress_ || elapsed_hours <= 0.0) return;
+    repair_hours_left_ = std::max(0.0, repair_hours_left_ - elapsed_hours);
+    if (repair_hours_left_ <= 0.0) {
+        repair_in_progress_ = false;
+        repair_agronomist_.clear();
+        repair_agronomists_.clear();
+        is_broken_ = false;
+        wear_level_ = 0.0;
+    }
+}
+
+bool Equipment::get_repair_in_progress() const noexcept { return repair_in_progress_; }
+const std::string& Equipment::get_repair_agronomist() const noexcept { return repair_agronomist_; }
+const std::vector<std::string>& Equipment::get_repair_agronomists() const noexcept { return repair_agronomists_; }
+void Equipment::add_repair_agronomist(std::string_view name) {
+    if (name.empty()) throw Invalid_argument_exception("agronomist_name", "must not be empty");
+    if (!repair_in_progress_) throw Invalid_argument_exception("equipment", "repair is not in progress");
+    const std::string value(name);
+    if (std::find(repair_agronomists_.begin(), repair_agronomists_.end(), value) == repair_agronomists_.end())
+        repair_agronomists_.push_back(value);
+}
+double Equipment::get_repair_hours_left() const noexcept { return repair_hours_left_; }
+
 
 const std::string& Equipment::get_name()               const noexcept { return name_; }
 bool               Equipment::get_is_broken()          const noexcept { return is_broken_; }
@@ -47,6 +85,8 @@ void Equipment::set_is_broken(bool value) {
 }
 
 void Equipment::set_is_on(bool value) {
+    if (value && repair_in_progress_) throw Invalid_argument_exception("equipment", "Нельзя включить оборудование во время ремонта");
+    if (value && is_broken_) throw Invalid_argument_exception("equipment", "Нельзя включить неисправное оборудование");
     is_on_ = value;
 }
 

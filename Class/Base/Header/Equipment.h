@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <string_view>
+#include <vector>
 
 class Equipment {
 private:
@@ -9,6 +10,10 @@ private:
     bool        is_on_ = false;
     double      energy_requirement_ = 0.0;
     double      wear_level_ = 0.0;
+    bool        repair_in_progress_ = false;
+    std::string repair_agronomist_;
+    std::vector<std::string> repair_agronomists_;
+    double      repair_hours_left_ = 0.0;
 
 public:
     Equipment() = default;
@@ -25,6 +30,13 @@ public:
 
     void apply_wear(double amount);
     void repair();
+    void start_repair(std::string_view agronomist_name, double duration_hours = 8.0);
+    void advance_repair(double elapsed_hours);
+    void add_repair_agronomist(std::string_view agronomist_name);
+    const std::vector<std::string>& get_repair_agronomists() const noexcept;
+    bool get_repair_in_progress() const noexcept;
+    const std::string& get_repair_agronomist() const noexcept;
+    double get_repair_hours_left() const noexcept;
 
     const std::string& get_name()               const noexcept;
     bool               get_is_broken()          const noexcept;
