@@ -104,7 +104,8 @@ add_executable(GreenhouseSimulator ${SOURCES} ${HEADERS}
     Class/UI/Cpp/BedsWidget.cpp
     Class/UI/Header/BottomPanelWidget.h
     Class/UI/Cpp/BottomPanelWidget.cpp
-    Class/Base/Cpp/Plant_identity.cpp)
+    Class/Base/Cpp/Plant_identity.cpp
+    Class/Exception/Header/Warehouse_permission_exception.h)
 
 target_include_directories(GreenhouseSimulator PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
