@@ -1,0 +1,23 @@
+#pragma once
+#include <memory>
+#include <string>
+#include "Class/Manager/Authorization/Header/Password_hasher.h"
+#include "Class/Manager/Authorization/Header/Custom_aes_password_hasher.h"
+
+class Authorization_manager {
+public:
+    explicit Authorization_manager(std::string credentials_file);
+    bool has_account(const std::string& operator_name) const;
+    bool create_account(const std::string& operator_name,
+                        const std::string& login,
+                        const std::string& password,
+                        std::string* error = nullptr);
+    bool update_account(const std::string& operator_name, const std::string& login,
+                        const std::string& password, std::string* error = nullptr);
+    bool authenticate(const std::string& operator_name,
+                      const std::string& login,
+                      const std::string& password) const;
+private:
+    std::string credentials_file_;
+    std::shared_ptr<const Password_hasher> password_hasher_;
+};

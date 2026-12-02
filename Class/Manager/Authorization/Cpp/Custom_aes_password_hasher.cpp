@@ -1,0 +1,164 @@
+#include "Class/Manager/Authorization/Header/Custom_aes_password_hasher.h"
+#include "Class/Manager/Authorization/Header/Custom_aes_file_encryptor.h"
+
+#include <array>
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
+#include <random>
+#include <string>
+#include <vector>
+#include <fstream>
+#include <filesystem>
+#include <iterator>
+
+namespace custom_aes {
+constexpr std::size_t block_size = 16;
+constexpr std::size_t key_size = 32;
+using block = std::array<std::uint8_t, block_size>;
+using key_words = std::array<std::uint32_t, 60>;
+using sbox_type = std::array<std::uint8_t, 256>;
+
+std::uint8_t gf_mul(std::uint8_t a, std::uint8_t b) {
+    std::uint8_t p = 0;
+    for (int i = 0; i < 8; ++i) {
+        if (b & 1) p ^= a;
+        a = (a & 0x80) ? static_cast<std::uint8_t>((a << 1) ^ 0x1B)
+                       : static_cast<std::uint8_t>(a << 1);
+        b >>= 1;
+    }
+    return p;
+}
+
+std::uint32_t sub_word(std::uint32_t w, const sbox_type& sbox) {
+    std::uint32_t result = 0;
+    for (int i = 0; i < 4; ++i)
+        result |= static_cast<std::uint32_t>(sbox[(w >> (8 * i)) & 0xff]) << (8 * i);
+    return result;
+}
+std::uint32_t rot_word(std::uint32_t w) { return (w << 8) | (w >> 24); }
+
+key_words expand_key(const std::array<std::uint8_t, key_size>& key, const sbox_type& sbox) {
+    static constexpr std::uint32_t rcon[14] = {
+        0x01000000,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x40000000,
+        0x80000000,0x1B000000,0x36000000,0x6C000000,0xD8000000,0xAB000000,0x4D000000};
+    key_words rk{};
+    for (int i = 0; i < 8; ++i)
+        rk[i] = (std::uint32_t(key[4*i]) << 24) | (std::uint32_t(key[4*i+1]) << 16) |
+                (std::uint32_t(key[4*i+2]) << 8) | key[4*i+3];
+    for (int i = 8; i < 60; ++i) {
+        auto temp = rk[i-1];
+        if (i % 8 == 0) temp = sub_word(rot_word(temp), sbox) ^ rcon[i/8-1];
+        else if (i % 8 == 4) temp = sub_word(temp, sbox);
+        rk[i] = rk[i-8] ^ temp;
+    }
+    return rk;
+}
+void add_round_key(block& s, const std::uint32_t* rk) {
+    for (int i=0;i<4;++i) {
+        auto k=rk[i]; s[4*i]^=(k>>24)&255; s[4*i+1]^=(k>>16)&255;
+        s[4*i+2]^=(k>>8)&255; s[4*i+3]^=k&255;
+    }
+}
+void sub_bytes(block& s,const sbox_type& b){for(auto& x:s)x=b[x];}
+void inv_sub_bytes(block& s,const sbox_type& b){for(auto& x:s)x=b[x];}
+void shift_rows(block& s){block t=s;for(int r=1;r<4;++r)for(int c=0;c<4;++c)s[4*((c-r+4)%4)+r]=t[4*c+r];}
+void inv_shift_rows(block& s){block t=s;for(int r=1;r<4;++r)for(int c=0;c<4;++c)s[4*((c+r)%4)+r]=t[4*c+r];}
+void mix_columns(block& s){for(int c=0;c<4;++c){auto a=s[4*c],b=s[4*c+1],d=s[4*c+2],e=s[4*c+3];s[4*c]=gf_mul(a,2)^gf_mul(b,3)^d^e;s[4*c+1]=a^gf_mul(b,2)^gf_mul(d,3)^e;s[4*c+2]=a^b^gf_mul(d,2)^gf_mul(e,3);s[4*c+3]=gf_mul(a,3)^b^d^gf_mul(e,2);}}
+void inv_mix_columns(block& s){for(int c=0;c<4;++c){auto a=s[4*c],b=s[4*c+1],d=s[4*c+2],e=s[4*c+3];s[4*c]=gf_mul(a,14)^gf_mul(b,11)^gf_mul(d,13)^gf_mul(e,9);s[4*c+1]=gf_mul(a,9)^gf_mul(b,14)^gf_mul(d,11)^gf_mul(e,13);s[4*c+2]=gf_mul(a,13)^gf_mul(b,9)^gf_mul(d,14)^gf_mul(e,11);s[4*c+3]=gf_mul(a,11)^gf_mul(b,13)^gf_mul(d,9)^gf_mul(e,14);}}
+block encrypt(const block& plain,const key_words& rk,const sbox_type& sbox){block s=plain;add_round_key(s,&rk[0]);for(int r=1;r<=13;++r){sub_bytes(s,sbox);shift_rows(s);mix_columns(s);add_round_key(s,&rk[r*4]);}sub_bytes(s,sbox);shift_rows(s);add_round_key(s,&rk[56]);return s;}
+block decrypt(const block& cipher,const key_words& rk,const sbox_type& inv){block s=cipher;add_round_key(s,&rk[56]);inv_shift_rows(s);inv_sub_bytes(s,inv);for(int r=13;r>=1;--r){add_round_key(s,&rk[r*4]);inv_mix_columns(s);inv_shift_rows(s);inv_sub_bytes(s,inv);}add_round_key(s,&rk[0]);return s;}
+std::array<std::uint8_t,key_size> password_key(const std::string& password){std::array<std::uint8_t,key_size> k{};std::memcpy(k.data(),password.data(),std::min(password.size(),k.size()));return k;}
+std::string to_hex(const std::vector<std::uint8_t>& bytes){static const char* h="0123456789abcdef";std::string out;out.reserve(bytes.size()*2);for(auto b:bytes){out.push_back(h[b>>4]);out.push_back(h[b&15]);}return out;}
+bool from_hex(const std::string& s,std::vector<std::uint8_t>& out){if(s.size()%2)return false;out.clear();out.reserve(s.size()/2);auto val=[](char c)->int{if(c>='0'&&c<='9')return c-'0';if(c>='a'&&c<='f')return c-'a'+10;if(c>='A'&&c<='F')return c-'A'+10;return -1;};for(std::size_t i=0;i<s.size();i+=2){int a=val(s[i]),b=val(s[i+1]);if(a<0||b<0)return false;out.push_back(static_cast<std::uint8_t>((a<<4)|b));}return true;}
+}
+
+std::string Custom_aes_password_hasher::hash_password(const std::string& password,const std::string& salt) const {
+    (void)salt; // Соль уже представлена случайной S-box и случайным IV в записи.
+    if(password.empty()) return {};
+    std::random_device rd;
+    std::seed_seq seed{rd(),rd(),rd(),rd(),rd(),rd(),rd(),rd()};
+    std::mt19937 rng(seed);
+    custom_aes::sbox_type sbox{}; for(int i=0;i<256;++i)sbox[i]=static_cast<std::uint8_t>(i);
+    for(int i=255;i>0;--i){std::uniform_int_distribution<int>d(0,i);std::swap(sbox[i],sbox[d(rng)]);}
+    std::array<std::uint8_t,256> inv{};for(int i=0;i<256;++i)inv[sbox[i]]=static_cast<std::uint8_t>(i);
+    std::array<std::uint8_t,16> iv{};for(auto& b:iv)b=static_cast<std::uint8_t>(std::uniform_int_distribution<int>(0,255)(rng));
+    const auto key=custom_aes::password_key(password);const auto rk=custom_aes::expand_key(key,sbox);
+    custom_aes::block check_plain{};const auto check_cipher=custom_aes::encrypt(check_plain,rk,sbox);
+    std::vector<std::uint8_t> record;record.insert(record.end(),sbox.begin(),sbox.end());record.insert(record.end(),iv.begin(),iv.end());record.insert(record.end(),check_cipher.begin(),check_cipher.end());
+    return custom_aes::to_hex(record);
+}
+
+bool Custom_aes_password_hasher::verify_password(const std::string& password,const std::string& salt,const std::string& encoded_hash) const {
+    (void)salt;std::vector<std::uint8_t> record;if(!custom_aes::from_hex(encoded_hash,record)||record.size()!=288)return false;
+    custom_aes::sbox_type sbox{};std::copy_n(record.begin(),256,sbox.begin());
+    std::array<bool,256> seen{};for(auto b:sbox){if(seen[b])return false;seen[b]=true;}
+    std::array<std::uint8_t,256> inv{};for(int i=0;i<256;++i)inv[sbox[i]]=static_cast<std::uint8_t>(i);
+    custom_aes::block cipher{};std::copy_n(record.begin()+272,16,cipher.begin());
+    const auto rk=custom_aes::expand_key(custom_aes::password_key(password),sbox);
+    const auto plain=custom_aes::decrypt(cipher,rk,inv);
+    for(auto b:plain)if(b!=0)return false;return true;
+}
+
+
+bool Custom_aes_file_encryptor::encrypt_file(const std::string& input_path,
+        const std::string& output_path, const std::string& password) const {
+    std::ifstream input(input_path, std::ios::binary);
+    if (!input) return false;
+    std::ofstream output(output_path, std::ios::binary);
+    if (!output) return false;
+    std::random_device rd;
+    std::seed_seq seed{rd(),rd(),rd(),rd(),rd(),rd(),rd(),rd()};
+    std::mt19937 rng(seed);
+    custom_aes::sbox_type sbox{};
+    for (int i=0;i<256;++i) sbox[i]=static_cast<std::uint8_t>(i);
+    for (int i=255;i>0;--i) { std::uniform_int_distribution<int> d(0,i); std::swap(sbox[i],sbox[d(rng)]); }
+    std::array<std::uint8_t,16> iv{};
+    for (auto& b:iv) b=static_cast<std::uint8_t>(std::uniform_int_distribution<int>(0,255)(rng));
+    const auto rk=custom_aes::expand_key(custom_aes::password_key(password),sbox);
+    output.write(reinterpret_cast<const char*>(sbox.data()),static_cast<std::streamsize>(sbox.size()));
+    output.write(reinterpret_cast<const char*>(iv.data()),static_cast<std::streamsize>(iv.size()));
+    custom_aes::block check_plain{};
+    const auto check_cipher=custom_aes::encrypt(check_plain,rk,sbox);
+    output.write(reinterpret_cast<const char*>(check_cipher.data()),static_cast<std::streamsize>(check_cipher.size()));
+    std::vector<std::uint8_t> data((std::istreambuf_iterator<char>(input)),std::istreambuf_iterator<char>());
+    const std::size_t pad=16-(data.size()%16);
+    data.insert(data.end(),pad,static_cast<std::uint8_t>(pad));
+    custom_aes::block previous=iv;
+    for(std::size_t offset=0;offset<data.size();offset+=16){
+        custom_aes::block block{};std::memcpy(block.data(),data.data()+offset,16);
+        for(std::size_t i=0;i<16;++i)block[i]^=previous[i];
+        const auto cipher=custom_aes::encrypt(block,rk,sbox);
+        output.write(reinterpret_cast<const char*>(cipher.data()),16);previous=cipher;
+    }
+    return static_cast<bool>(output);
+}
+
+bool Custom_aes_file_encryptor::decrypt_file(const std::string& input_path,
+        const std::string& output_path, const std::string& password) const {
+    std::ifstream input(input_path,std::ios::binary);if(!input)return false;
+    custom_aes::sbox_type sbox{};
+    if(!input.read(reinterpret_cast<char*>(sbox.data()),256))return false;
+    std::array<bool,256> seen{};for(auto b:sbox){if(seen[b])return false;seen[b]=true;}
+    std::array<std::uint8_t,256> inverse{};for(int i=0;i<256;++i)inverse[sbox[i]]=static_cast<std::uint8_t>(i);
+    std::array<std::uint8_t,16> iv{};if(!input.read(reinterpret_cast<char*>(iv.data()),16))return false;
+    custom_aes::block check_cipher{};if(!input.read(reinterpret_cast<char*>(check_cipher.data()),16))return false;
+    const auto rk=custom_aes::expand_key(custom_aes::password_key(password),sbox);
+    const auto check_plain=custom_aes::decrypt(check_cipher,rk,inverse);
+    for(auto b:check_plain)if(b!=0)return false;
+    std::vector<std::uint8_t> cipher((std::istreambuf_iterator<char>(input)),std::istreambuf_iterator<char>());
+    if(cipher.empty()||cipher.size()%16!=0)return false;
+    std::vector<std::uint8_t> plain;plain.reserve(cipher.size());custom_aes::block previous=iv;
+    for(std::size_t offset=0;offset<cipher.size();offset+=16){
+        custom_aes::block current{};std::memcpy(current.data(),cipher.data()+offset,16);
+        auto block=custom_aes::decrypt(current,rk,inverse);
+        for(std::size_t i=0;i<16;++i)block[i]^=previous[i];
+        plain.insert(plain.end(),block.begin(),block.end());previous=current;
+    }
+    const auto pad=plain.back();if(pad==0||pad>16||pad>plain.size())return false;
+    for(std::size_t i=plain.size()-pad;i<plain.size();++i)if(plain[i]!=pad)return false;
+    plain.resize(plain.size()-pad);
+    std::ofstream output(output_path,std::ios::binary);if(!output)return false;
+    if(!plain.empty())output.write(reinterpret_cast<const char*>(plain.data()),static_cast<std::streamsize>(plain.size()));
+    return static_cast<bool>(output);
+}

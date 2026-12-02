@@ -109,7 +109,9 @@ add_executable(GreenhouseSimulator ${SOURCES} ${HEADERS}
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp
     Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h
-    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp)
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp
+    Class/Manager/Authorization/Header/Custom_aes_password_hasher.h
+    Class/Manager/Authorization/Header/Password_hasher.h)
 
 target_include_directories(GreenhouseSimulator PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
