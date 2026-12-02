@@ -113,7 +113,8 @@ add_executable(GreenhouseSimulator ${SOURCES} ${HEADERS}
     Class/Manager/Authorization/Header/Custom_aes_password_hasher.h
     Class/Manager/Authorization/Header/Password_hasher.h
     Class/Manager/Bed_care/Header/Bed_care_service.h
-    Class/Manager/Bed_management/Header/Bed_management_service.h)
+    Class/Manager/Bed_management/Header/Bed_management_service.h
+    Class/Manager/Equipment_service/Header/Equipment_repair_service.h)
 
 target_include_directories(GreenhouseSimulator PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
