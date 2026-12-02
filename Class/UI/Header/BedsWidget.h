@@ -3,6 +3,11 @@
 #include <QGridLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QToolButton>
+#include <QString>
+#include <QStringList>
+#include <QHash>
+#include <QPixmap>
 #include "Class/Base/Header/Bed.h"
 
 class BedsWidget : public QWidget {
@@ -13,20 +18,33 @@ public:
     // Метод для обновления интерфейса при выборе грядки
     void set_bed(Bed* bed, bool is_light_on, double current_time_hours);
     void clear();
+    void set_visual_root(const QString& path);
+    void preload_plant_visuals(const QStringList& visual_ids);
+    bool has_plant_visuals(const QString& visual_id) const;
+    void set_greenhouse_available(bool available);
 
 signals:
     // Сигналы для MainWindow
     void add_bed_clicked();
     void remove_bed_clicked();
-    void plant_clicked();
+    void plant_clicked(int slot_index);
     void collect_clicked();
     void water_clicked();
     void fertilize_clicked();
     void toggle_light_clicked();
-    void remove_dead_clicked(); // Вернули сигнал
+    void remove_dead_clicked();
+    void change_agronomist_clicked();
+    void plant_context_action(int plant_index, const QString& action);
 
 private:
     QLabel* info_label_;
     QWidget* grid_widget_;
     QGridLayout* grid_layout_;
+    QString visual_root_;
+    QHash<QString, QPixmap> plant_visual_cache_;
+    QPushButton* add_button_ = nullptr;
+    QToolButton* bed_action_button_ = nullptr;
+    QToolButton* plant_action_button_ = nullptr;
+    QToolButton* care_action_button_ = nullptr;
+    bool greenhouse_available_ = false;
 };

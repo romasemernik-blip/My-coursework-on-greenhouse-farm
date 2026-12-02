@@ -12,6 +12,8 @@ public:
     void set_time_text(const QString& text);
     void set_weather_text(const QString& text);
     void set_speed_text(const QString& text);
+    void set_speed_multiplier(double multiplier);
+    void set_speed_control_enabled(bool enabled);
     void log_message(const QString& msg);
 
 signals:

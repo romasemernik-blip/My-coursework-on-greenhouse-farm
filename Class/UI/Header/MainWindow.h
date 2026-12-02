@@ -3,13 +3,15 @@
 #include <QTreeWidget>
 #include <QTabWidget>
 #include <QListWidget>
+#include <QTableWidget>
 #include <QLabel>
-#include <QMap>
 #include <memory>
 #include <vector>
+#include <functional>
 
 #include "Class/UI/Header/BedsWidget.h"
 #include "Class/UI/Header/BottomPanelWidget.h"
+#include "Class/UI/Header/EnvironmentIndicatorsWidget.h"
 #include "Class/Manager/File_manager/Header/File_manager.h"
 #include "Class/Base/Header/Greenhouse.h"
 #include "Class/Base/Header/Storage.h"
@@ -19,40 +21,17 @@
 #include "Class/Base/Header/Human.h"
 #include "Class/Logger/Header/System_logger.h"
 #include "Class/Logger/Header/Action_logger.h"
+#include "Class/Greenhouse/Header/Greenhouse_manager.h"
+#include "Class/Manager/Persistence/Header/Auto_save_manager.h"
 
-class MainWindow : public QMainWindow {
-    Q_OBJECT
-
+// Общий слой состояния и представления. Вынесен из окна, чтобы UI-класс
+// не превышал лимит ответственности и количества методов.
+class MainWindowCore : public QMainWindow {
 public:
-    explicit MainWindow(QWidget *parent = nullptr); // Добавлен explicit
-    ~MainWindow();
+    explicit MainWindowCore(QWidget* parent = nullptr);
+    ~MainWindowCore() override;
 
 protected:
-    void closeEvent(QCloseEvent *event) override;
-
-private slots:
-    void on_game_tick();
-    void on_speed_changed(int index);
-    void on_load_all_clicked();
-    void on_save_all_clicked();
-    void on_switch_operator_clicked();
-    void on_export_storage_clicked();
-    void on_add_bed_clicked();
-    void on_remove_bed_clicked();
-    void on_plant_clicked();
-    void on_collect_to_storage_clicked();
-    void on_water_clicked();
-    void on_fertilize_clicked();
-    void on_toggle_bed_light_clicked();
-    void on_remove_dead_clicked();
-    void on_tree_item_clicked(QTreeWidgetItem *item, int column);
-    void on_toggle_light_clicked();
-    void on_repair_equipment_clicked();
-    void on_add_equipment_clicked();
-    void on_add_human_clicked();
-    void on_add_schedule_operation_clicked();
-
-private:
     void setup_ui();
     void refresh_all_views();
     void refresh_tree();
@@ -60,47 +39,103 @@ private:
     void refresh_equipment_view();
     void refresh_humans_view();
     void refresh_schedule_view();
-    void apply_weather_effects(double dt);
-    void check_harvest_time();
-    void log(const QString& message);
+    void refresh_weather_visual();
     void handle_exception(const std::exception& e, const QString& action_name);
-    
-    bool assign_agronomist_dialog();
-    bool select_operator_dialog(bool is_startup);
+    void log(const QString& message);
+    void log_business_action(const QString& action, const QString& role = QString());
+    bool is_agronomist_repairing(const std::string& full_name) const;
+    void save_schedule_data() const;
+    void load_schedule_data();
+    void schedule_auto_save();
+    void save_current_data(bool show_message);
+    void load_farm_shared_state();
+    void save_farm_shared_state() const;
+    std::function<void()> build_schedule_action(const QString& type, const QString& name,
+        int bed_index, int equipment_index, double effect, double energy_cost);
 
-    // Данные (инициализация прямо здесь)
     File_manager file_manager_;
-    Greenhouse greenhouse_;
+    Greenhouse_manager greenhouse_manager_;
+    QString greenhouse_registry_path_;
+    QString farm_data_directory_;
+    QString farm_humans_path_;
+    QString farm_state_path_;
+    Greenhouse* greenhouse_ = nullptr;
     Storage storage_;
     Time_manager time_manager_;
     Schedule schedule_;
-    
+
     Bed* current_selected_bed_ = nullptr;
     QString current_save_folder_;
     QString current_operator_name_;
     bool is_bed_light_on_ = false;
-    
+
     std::unique_ptr<Weather> current_weather_;
     double weather_timer_ = 0.0;
-    QMap<Plant*, double> harvest_times_;
-    
     std::vector<std::unique_ptr<Human>> humans_;
 
-    // Логгеры
     std::unique_ptr<System_logger> sys_log_;
     std::unique_ptr<Action_logger> act_log_;
 
-    // UI Компоненты
-    QTimer* game_timer_;
-    QTreeWidget* tree_widget_;
-    QTabWidget* tab_widget_;
-    BedsWidget* beds_widget_;
-    BottomPanelWidget* bottom_panel_;
-    
-    QLabel* operator_label_;
-    QLabel* storage_capacity_label_;
-    QListWidget* storage_list_widget_;
-    QListWidget* equipment_list_widget_;
-    QListWidget* humans_list_widget_;
-    QListWidget* schedule_list_widget_;
+    QTimer* game_timer_ = nullptr;
+    Auto_save_manager auto_save_manager_;
+    QTreeWidget* tree_widget_ = nullptr;
+    QTabWidget* tab_widget_ = nullptr;
+    BedsWidget* beds_widget_ = nullptr;
+    BottomPanelWidget* bottom_panel_ = nullptr;
+    EnvironmentIndicatorsWidget* environment_indicators_ = nullptr;
+
+    QLabel* operator_label_ = nullptr;
+    QLabel* weather_visual_label_ = nullptr;
+    QLabel* storage_capacity_label_ = nullptr;
+    QListWidget* storage_list_widget_ = nullptr;
+    QListWidget* equipment_list_widget_ = nullptr;
+    QListWidget* humans_list_widget_ = nullptr;
+    QTableWidget* schedule_table_widget_ = nullptr;
+};
+
+// Окно отвечает за обработчики пользовательских событий и сценарии диалогов.
+// Основная бизнес-логика вынесена в сервисы Planting_service и Equipment_repair_service.
+class MainWindow : public MainWindowCore {
+    Q_OBJECT
+public:
+    explicit MainWindow(QWidget* parent = nullptr);
+    ~MainWindow() override = default;
+    bool initialize_startup();
+
+protected:
+    void closeEvent(QCloseEvent* event) override;
+
+private slots:
+    void on_game_tick();
+    void on_speed_changed(int index);
+    void on_load_all_clicked();
+    void on_create_greenhouse_clicked();
+    void on_switch_greenhouse_clicked();
+    void on_switch_operator_clicked();
+    void on_export_storage_clicked();
+    void on_add_bed_clicked();
+    void on_remove_bed_clicked();
+    void on_plant_clicked(int slot_index = -1);
+    void on_collect_to_storage_clicked();
+    void on_water_clicked();
+    void on_fertilize_clicked();
+    void on_toggle_bed_light_clicked();
+    void on_remove_dead_clicked();
+    void on_change_bed_agronomist_clicked();
+    void on_tree_item_clicked(QTreeWidgetItem* item, int column);
+    void on_plant_context_action(int plant_index, const QString& action);
+    void on_toggle_light_clicked();
+    void on_repair_equipment_clicked();
+    void on_add_equipment_clicked();
+    void on_add_human_clicked();
+    void on_edit_human_clicked(int human_index);
+    void on_add_schedule_operation_clicked();
+
+private:
+    void connect_ui_signals();
+    bool assign_agronomist_dialog(QString* selected_name = nullptr);
+    bool select_operator_dialog(bool is_startup);
+    bool load_source_folder(const QString& dir);
+    bool create_initial_farm_without_files();
+    void start_simulation_timer();
 };
