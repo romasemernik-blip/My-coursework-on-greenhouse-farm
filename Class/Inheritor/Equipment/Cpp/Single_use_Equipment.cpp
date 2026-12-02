@@ -9,6 +9,7 @@ Single_use_equipment::Single_use_equipment(std::string_view name, double energy_
 }
 
 void Single_use_equipment::turn_on() {
+    if (get_repair_in_progress()) throw Invalid_argument_exception("equipment", "Оборудование находится на ремонте");
     if (get_is_broken()) throw Equipment_failure_exception(get_name(), get_wear_level());
     if (resource_left_ <= 0.0) throw Invalid_argument_exception("resource_left", "no resource left");
     set_is_on(true);
@@ -23,6 +24,11 @@ void Single_use_equipment::use(double amount) {
     if (amount > resource_left_) throw Invalid_argument_exception("amount", "not enough resource");
     resource_left_ -= amount;
     set_is_on(false);
+}
+
+void Single_use_equipment::add_resource(double amount) {
+    if (amount < 0.0) throw Invalid_argument_exception("amount", "must be non-negative");
+    resource_left_ += amount;
 }
 
 double Single_use_equipment::get_resource_left()        const noexcept { return resource_left_; }

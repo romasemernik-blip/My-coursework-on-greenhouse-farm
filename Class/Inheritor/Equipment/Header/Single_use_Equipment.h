@@ -19,6 +19,7 @@ public:
     void turn_on() override;
     void turn_off() override;
     void use(double amount);
+    void add_resource(double amount);
 
     double get_resource_left()        const noexcept;
     double get_resource_consumption() const noexcept;
