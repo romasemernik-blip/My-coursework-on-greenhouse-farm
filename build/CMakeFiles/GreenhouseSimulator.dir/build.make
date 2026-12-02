@@ -652,6 +652,51 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.s: cmake_fo
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.s"
 	C:/Users/Roman/gcc/bin/g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Base/Cpp/Plant_identity.cpp" -o CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.s
 
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles" --progress-num=$(CMAKE_PROGRESS_40) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj"
+	C:/Users/Roman/gcc/bin/g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj -MF CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj.d -o CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj -c "C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.i"
+	C:/Users/Roman/gcc/bin/g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp" > CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.s"
+	C:/Users/Roman/gcc/bin/g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp" -o CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles" --progress-num=$(CMAKE_PROGRESS_41) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj"
+	C:/Users/Roman/gcc/bin/g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj -MF CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj.d -o CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj -c "C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.i"
+	C:/Users/Roman/gcc/bin/g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp" > CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.s"
+	C:/Users/Roman/gcc/bin/g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp" -o CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles" --progress-num=$(CMAKE_PROGRESS_42) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj"
+	C:/Users/Roman/gcc/bin/g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj -MF CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj.d -o CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj -c "C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.i"
+	C:/Users/Roman/gcc/bin/g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp" > CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.s"
+	C:/Users/Roman/gcc/bin/g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp" -o CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.s
+
 # Object files for target GreenhouseSimulator
 GreenhouseSimulator_OBJECTS = \
 "CMakeFiles/GreenhouseSimulator.dir/GreenhouseSimulator_autogen/mocs_compilation.cpp.obj" \
@@ -691,7 +736,10 @@ GreenhouseSimulator_OBJECTS = \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Weather.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BedsWidget.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BottomPanelWidget.cpp.obj" \
-"CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.obj"
+"CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj"
 
 # External object files for target GreenhouseSimulator
 GreenhouseSimulator_EXTERNAL_OBJECTS =
@@ -734,13 +782,16 @@ GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Weath
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BedsWidget.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BottomPanelWidget.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/build.make
 GreenhouseSimulator.exe: C:/Qt/6.12.0/mingw_64/lib/libQt6Widgets.a
 GreenhouseSimulator.exe: C:/Qt/6.12.0/mingw_64/lib/libQt6Gui.a
 GreenhouseSimulator.exe: C:/Qt/6.12.0/mingw_64/lib/libQt6Core.a
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/linkLibs.rsp
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/objects1.rsp
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir="C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles" --progress-num=$(CMAKE_PROGRESS_40) "Linking CXX executable GreenhouseSimulator.exe"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir="C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles" --progress-num=$(CMAKE_PROGRESS_43) "Linking CXX executable GreenhouseSimulator.exe"
 	"C:/Program Files/CMake/bin/cmake.exe" -E rm -f CMakeFiles/GreenhouseSimulator.dir/objects.a
 	C:/Users/Roman/gcc/bin/ar.exe qc CMakeFiles/GreenhouseSimulator.dir/objects.a @CMakeFiles/GreenhouseSimulator.dir/objects1.rsp
 	C:/Users/Roman/gcc/bin/g++.exe -g -Wl,--whole-archive CMakeFiles/GreenhouseSimulator.dir/objects.a -Wl,--no-whole-archive -o GreenhouseSimulator.exe -Wl,--out-implib,libGreenhouseSimulator.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles/GreenhouseSimulator.dir/linkLibs.rsp

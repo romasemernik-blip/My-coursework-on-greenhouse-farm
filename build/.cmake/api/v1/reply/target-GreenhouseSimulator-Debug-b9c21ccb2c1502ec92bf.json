@@ -55,7 +55,7 @@
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 112,
+				"line" : 116,
 				"parent" : 0
 			},
 			{
@@ -233,7 +233,7 @@
 			{
 				"command" : 10,
 				"file" : 0,
-				"line" : 110,
+				"line" : 114,
 				"parent" : 0
 			}
 		]
@@ -387,7 +387,10 @@
 				35,
 				39,
 				41,
-				42
+				42,
+				44,
+				45,
+				47
 			]
 		}
 	],
@@ -540,7 +543,10 @@
 				35,
 				39,
 				41,
-				42
+				42,
+				44,
+				45,
+				47
 			]
 		},
 		{
@@ -552,21 +558,22 @@
 				37,
 				38,
 				40,
-				43
+				43,
+				46
 			]
 		},
 		{
 			"name" : "",
 			"sourceIndexes" : 
 			[
-				44
+				48
 			]
 		},
 		{
 			"name" : "CMake Rules",
 			"sourceIndexes" : 
 			[
-				45
+				49
 			]
 		}
 	],
@@ -1006,6 +1013,45 @@
 			],
 			"path" : "Class/Exception/Header/Warehouse_permission_exception.h",
 			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp",
+			"sourceGroupIndex" : 0
 		},
 		{
 			"backtrace" : 0,

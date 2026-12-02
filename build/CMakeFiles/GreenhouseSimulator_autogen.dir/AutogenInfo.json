@@ -302,6 +302,12 @@
 			null
 		],
 		[
+			"C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h",
+			"MU",
+			"N4WTZG4VFM/moc_Sensor.cpp",
+			null
+		],
+		[
 			"C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Weather/Header/Storm.h",
 			"MU",
 			"JUOTB5UDB3/moc_Storm.cpp",
@@ -468,12 +474,27 @@
 			null
 		],
 		[
+			"C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp",
+			"MU",
+			null
+		],
+		[
+			"C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp",
+			"MU",
+			null
+		],
+		[
 			"C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp",
 			"MU",
 			null
 		],
 		[
 			"C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp",
+			"MU",
+			null
+		],
+		[
+			"C:/Users/Roman/Desktop/course POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp",
 			"MU",
 			null
 		],

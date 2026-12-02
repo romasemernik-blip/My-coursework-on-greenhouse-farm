@@ -105,7 +105,11 @@ add_executable(GreenhouseSimulator ${SOURCES} ${HEADERS}
     Class/UI/Header/BottomPanelWidget.h
     Class/UI/Cpp/BottomPanelWidget.cpp
     Class/Base/Cpp/Plant_identity.cpp
-    Class/Exception/Header/Warehouse_permission_exception.h)
+    Class/Exception/Header/Warehouse_permission_exception.h
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp)
 
 target_include_directories(GreenhouseSimulator PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
