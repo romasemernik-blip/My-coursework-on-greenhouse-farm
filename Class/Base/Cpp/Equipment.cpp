@@ -1,14 +1,7 @@
 #include "Class/Base/Header/Equipment.h"
 #include "Class/Exception/Header/All_exception.h"
 
-Equipment::Equipment()
-    : is_broken_(false)
-    , is_on_(false)
-    , energy_requirement_(0.0)
-    , wear_level_(0.0)
-{}
-
-Equipment::Equipment(const std::string& name, double energy_requirement)
+Equipment::Equipment(const std::string_view name, double energy_requirement)
     : name_(name)
     , is_broken_(false)
     , is_on_(false)
@@ -20,11 +13,6 @@ Equipment::Equipment(const std::string& name, double energy_requirement)
     if (energy_requirement < 0.0)
         throw Invalid_argument_exception("energy_requirement", "must be non-negative");
 }
-
-Equipment::Equipment(const Equipment& other) = default;
-Equipment::Equipment(Equipment&& other) noexcept = default;
-Equipment& Equipment::operator=(const Equipment& other) = default;
-Equipment& Equipment::operator=(Equipment&& other) noexcept = default;
 
 void Equipment::apply_wear(double amount) {
     if (amount < 0.0)
@@ -48,7 +36,7 @@ bool               Equipment::get_is_on()              const noexcept { return i
 double             Equipment::get_energy_requirement() const noexcept { return energy_requirement_; }
 double             Equipment::get_wear_level()         const noexcept { return wear_level_; }
 
-void Equipment::set_name(const std::string& value) {
+void Equipment::set_name(const std::string_view value) {
     if (value.empty())
         throw Invalid_argument_exception("name", "must not be empty");
     name_ = value;
