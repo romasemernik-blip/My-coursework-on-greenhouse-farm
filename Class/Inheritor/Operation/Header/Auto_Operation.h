@@ -6,9 +6,15 @@
 class Auto_operation : public Operation {
 private:
     double interval_ = 1.0;
+    double first_run_delay_ = 0.0;
     int    priority_level_ = 0;
     double elapsed_time_ = 0.0;
-    std::function<void()> action_; 
+    bool first_execution_pending_ = true;
+    std::function<void()> action_;
+    std::string operation_type_;
+    int bed_index_ = -1;
+    int equipment_index_ = -1;
+    double effect_ = 0.0; 
 
 public:
     Auto_operation() = default;
@@ -19,7 +25,10 @@ public:
                    std::unique_ptr<Equipment> equipment, 
                    double interval, 
                    int priority_level,
-                   std::function<void()> action = nullptr);
+                   std::function<void()> action = nullptr,
+                   double first_run_delay = 0.0,
+                   std::string_view operation_type = {},
+                   int bed_index = -1, int equipment_index = -1, double effect = 0.0);
 
     Auto_operation(const Auto_operation& other) = delete;
     Auto_operation(Auto_operation&& other) noexcept = default;
@@ -35,8 +44,15 @@ public:
     void reset_timer();
 
     double get_interval()       const noexcept;
+    double get_first_run_delay() const noexcept;
     int    get_priority_level() const noexcept;
     double get_elapsed_time()   const noexcept;
+    bool   is_first_execution_pending() const noexcept;
+    const std::string& get_operation_type() const noexcept;
+    int get_bed_index() const noexcept;
+    int get_equipment_index() const noexcept;
+    double get_effect() const noexcept;
+    void restore_timer_state(double elapsed, bool first_pending);
 
     void set_interval(double value);
     void set_priority_level(int value);
