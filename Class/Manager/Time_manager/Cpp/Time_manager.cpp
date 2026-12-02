@@ -2,16 +2,25 @@
 #include <cmath>
 #include <sstream>
 #include <iomanip>
+#include <algorithm>
 
 Time_manager::Time_manager() = default;
 
 void Time_manager::tick(double real_seconds) {
     if (is_paused_) return;
-    double game_hours_passed = real_seconds * 0.1 * speed_multiplier_;
+    // 0.01 игровых часа за реальную секунду при x1 (в 10 раз медленнее прежнего темпа).
+    double game_hours_passed = real_seconds * 0.01 * speed_multiplier_;
     total_hours_ += game_hours_passed;
 }
 
-void Time_manager::set_speed_multiplier(double speed) { speed_multiplier_ = speed; }
+void Time_manager::set_speed_multiplier(double speed) {
+    if (!std::isfinite(speed) || speed <= 0.0) {
+        speed_multiplier_ = 1.0;
+        return;
+    }
+    // Поддерживаем расширенный диапазон скорости, включая старые сохранения.
+    speed_multiplier_ = std::clamp(speed, 0.1, 100.0);
+}
 double Time_manager::get_speed_multiplier() const noexcept { return speed_multiplier_; }
 void Time_manager::set_paused(bool paused) { is_paused_ = paused; }
 bool Time_manager::get_is_paused() const noexcept { return is_paused_; }

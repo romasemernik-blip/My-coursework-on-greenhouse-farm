@@ -4,9 +4,9 @@
 class Time_manager {
 private:
     // Абсолютное игровое время в часах (например, 26.5 = 1 день, 2 часа 30 минут)
-    double total_hours_; 
-    double speed_multiplier_;
-    bool is_paused_;
+    double total_hours_ = 0.0;
+    double speed_multiplier_ = 1.0;
+    bool is_paused_ = false;
 
 public:
     Time_manager();

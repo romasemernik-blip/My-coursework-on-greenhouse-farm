@@ -3,9 +3,10 @@
 #include "Class/Inheritor/Human/Header/Agronomist.h"
 #include "Class/Inheritor/Human/Header/Operator.h"
 #include <fstream>
+#include <filesystem>
 
 void Human_loader::save(const std::string& path, const Collection<std::unique_ptr<Human>>& humans) {
-    std::ofstream file(path);
+    std::ofstream file(std::filesystem::u8path(path));
     if (!file.is_open()) throw File_open_exception(path, "writing");
 
     for (const auto& h_ptr : humans) {
@@ -31,8 +32,40 @@ void Human_loader::save(const std::string& path, const Collection<std::unique_pt
     }
 }
 
+
+void Human_loader::save(const std::string& path, const std::vector<std::unique_ptr<Human>>& humans) {
+    std::ofstream file(std::filesystem::u8path(path));
+    if (!file.is_open()) throw File_open_exception(path, "writing");
+
+    for (const auto& h_ptr : humans) {
+        const Human* h = h_ptr.get();
+        if (!h) continue;
+        file << "[HUMAN]\n";
+        file << "role=" << h->get_role() << "\n";
+        file << "first=" << h->get_first_name() << "\n";
+        file << "last=" << h->get_last_name() << "\n";
+        file << "middle=" << h->get_middle_name() << "\n";
+        file << "birth=" << h->get_birth_date() << "\n";
+        file << "gender=" << h->get_gender() << "\n";
+        if (h->get_role() == "Agronomist") {
+            auto agr = dynamic_cast<const Agronomist*>(h);
+            if (agr) {
+                file << "start_year=" << agr->get_start_year() << "\n";
+                file << "exp=" << agr->get_experience_years() << "\n";
+            }
+        } else if (h->get_role() == "Operator") {
+            auto op = dynamic_cast<const Operator*>(h);
+            if (op) {
+                file << "shift=" << op->get_shift() << "\n";
+                file << "access=" << op->get_access_level() << "\n";
+            }
+        }
+        file << "[/HUMAN]\n\n";
+    }
+}
+
 Collection<std::unique_ptr<Human>> Human_loader::load(const std::string& path) {
-    std::ifstream file(path);
+    std::ifstream file(std::filesystem::u8path(path));
     if (!file.is_open()) throw File_open_exception(path, "reading");
 
     Collection<std::unique_ptr<Human>> result;

@@ -1,10 +1,11 @@
 #include "Class/Manager/File_manager/Header/Progress_saver.h"
 #include "Class/Exception/Header/All_exception.h"
 #include <fstream>
+#include <filesystem>
 #include <sstream>
 
 void Progress_saver::save(const std::string& path, const Greenhouse& greenhouse, const Storage& storage, const Time_manager& time_manager) {
-    std::ofstream file(path);
+    std::ofstream file(std::filesystem::u8path(path));
     if (!file.is_open()) throw File_open_exception(path, "writing");
 
     file << "[TIME]\n";
@@ -27,7 +28,7 @@ void Progress_saver::save(const std::string& path, const Greenhouse& greenhouse,
 }
 
 void Progress_saver::load(const std::string& path, Greenhouse& greenhouse, Storage& storage, Time_manager& time_manager) {
-    std::ifstream file(path);
+    std::ifstream file(std::filesystem::u8path(path));
     if (!file.is_open()) throw File_open_exception(path, "reading");
 
     std::string line;

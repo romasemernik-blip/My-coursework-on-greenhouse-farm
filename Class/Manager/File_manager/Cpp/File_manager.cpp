@@ -62,12 +62,14 @@ void File_manager::load_progress(const std::string& folder, Greenhouse& greenhou
 }
 
 void File_manager::load_all(const std::string& folder, Greenhouse& greenhouse, Storage& storage, Time_manager& time_manager) {
-    load_plant_types(folder + "/plant_types.txt");
-    load_humans(folder + "/humans.txt"); 
+    // Каталог культур загружается один раз из общего каталога проекта, а не из теплицы.
+    // Персонал загружается UI-слоем через Human_loader::load(), чтобы
+    // сохранить полученные объекты в MainWindow::humans_ для выбора оператора,
+    // назначения агронома и редактирования кадрового списка.
     load_progress(folder, greenhouse, storage, time_manager);
 }
 
 void File_manager::save_all(const std::string& folder, const Greenhouse& greenhouse, const Storage& storage, const Time_manager& time_manager) const {
-    save_plant_types(folder + "/plant_types.txt");
+    // Справочник культур общий для всего проекта и не сохраняется в данных теплицы.
     save_progress(folder, greenhouse, storage, time_manager);
 }
