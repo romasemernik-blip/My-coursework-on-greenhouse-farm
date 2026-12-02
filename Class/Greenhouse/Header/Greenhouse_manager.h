@@ -1,0 +1,33 @@
+#pragma once
+#include <cstddef>
+#include <string>
+#include <vector>
+#include <memory>
+#include "Class/Base/Header/Greenhouse.h"
+
+struct Greenhouse_entry {
+    std::string name;
+    std::string data_directory;
+};
+
+// Реестр теплиц. Модель активной теплицы остаётся в MainWindow,
+// а менеджер хранит независимые каталоги исходных данных.
+class Greenhouse_manager {
+public:
+    bool add_greenhouse(std::string name, std::string data_directory);
+    bool set_active(std::size_t index) noexcept;
+    bool remove_greenhouse(std::size_t index) noexcept;
+    const Greenhouse_entry* active() const noexcept;
+    const std::vector<Greenhouse_entry>& all() const noexcept;
+    std::size_t active_index() const noexcept;
+    bool save_manifest(const std::string& file_path) const;
+    bool load_manifest(const std::string& file_path);
+    bool contains_directory(const std::string& data_directory) const;
+    Greenhouse& active_model();
+    Greenhouse* model_at(std::size_t index) noexcept;
+    const Greenhouse* model_at(std::size_t index) const noexcept;
+private:
+    std::vector<Greenhouse_entry> greenhouses_;
+    std::vector<std::unique_ptr<Greenhouse>> greenhouse_models_;
+    std::size_t active_index_ = static_cast<std::size_t>(-1);
+};
