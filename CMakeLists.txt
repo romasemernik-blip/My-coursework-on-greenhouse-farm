@@ -41,6 +41,9 @@ set(SOURCES
     
     # Base
     Class/Base/Cpp/Bed.cpp
+    Class/Base/Cpp/Bed_inventory.cpp
+    Class/Base/Cpp/Plant_traits.cpp
+    Class/Base/Cpp/Plant_identity.cpp
     Class/Base/Cpp/Equipment.cpp
     Class/Base/Cpp/Greenhouse.cpp
     Class/Base/Cpp/Human.cpp
@@ -48,6 +51,17 @@ set(SOURCES
     Class/Base/Cpp/Plant.cpp
     Class/Base/Cpp/Schedule.cpp
     Class/Base/Cpp/Storage.cpp
+    Class/Manager/Authorization/Cpp/Authorization_manager.cpp
+    Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp
+    Class/Manager/Persistence/Cpp/Auto_save_manager.cpp
+    Class/Manager/Planting/Cpp/Planting_service.cpp
+    Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp
+    Class/Manager/Bed_care/Cpp/Bed_care_service.cpp
+    Class/Manager/Bed_management/Cpp/Bed_management_service.cpp
+    Class/Manager/Simulation/Cpp/Simulation_service.cpp
+    Class/Manager/Factory/Cpp/Equipment_factory.cpp
+    Class/Manager/Factory/Cpp/Human_factory.cpp
+    Class/Greenhouse/Cpp/Greenhouse_manager.cpp
     
     # Inheritor / Equipment
     Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp
@@ -59,6 +73,9 @@ set(SOURCES
     
     # Inheritor / Inheritor2 / Equipment
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp
     Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.cpp
     Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Watering_Equipment.cpp
@@ -86,12 +103,15 @@ set(SOURCES
     
     # UI
     Class/UI/Cpp/MainWindow.cpp
-    main.cpp
+    Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp
 )
 
 # Файлы заголовков
 set(HEADERS
     Class/UI/Header/MainWindow.h
+    Class/UI/Header/EnvironmentIndicatorsWidget.h
+    Class/Manager/Authorization/Header/Custom_aes_file_encryptor.h
+    Class/Manager/Authorization/Header/Custom_aes_password_hasher.h
 )
 
 add_executable(GreenhouseSimulator ${SOURCES} ${HEADERS}
@@ -103,24 +123,21 @@ add_executable(GreenhouseSimulator ${SOURCES} ${HEADERS}
     Class/Exception/Header/All_exception.h
     Class/UI/Cpp/BedsWidget.cpp
     Class/UI/Header/BottomPanelWidget.h
-    Class/UI/Cpp/BottomPanelWidget.cpp
-    Class/Base/Cpp/Plant_identity.cpp
-    Class/Exception/Header/Warehouse_permission_exception.h
-    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp
-    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp
-    Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h
-    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp
-    Class/Manager/Authorization/Header/Custom_aes_password_hasher.h
-    Class/Manager/Authorization/Header/Password_hasher.h
-    Class/Manager/Bed_care/Header/Bed_care_service.h
-    Class/Manager/Bed_management/Header/Bed_management_service.h
-    Class/Manager/Equipment_service/Header/Equipment_repair_service.h
-    Class/Manager/Factory/Header/Equipment_factory.h
-    Class/Manager/Persistence/Header/Auto_save_manager.h
-    Class/Manager/Planting/Header/Planting_service.h
-    Class/Manager/Simulation/Header/Simulation_service.h
-    Class/Manager/Visual_loader/Header/Visual_asset_loader.h)
+    Class/UI/Cpp/BottomPanelWidget.cpp)
 
 target_include_directories(GreenhouseSimulator PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 target_link_libraries(GreenhouseSimulator PRIVATE ${QT_LIBRARIES})
+
+# Общие ресурсы проекта (справочник культур и изображения) не принадлежат отдельной теплице.
+add_custom_command(TARGET GreenhouseSimulator POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/project_data"
+        "$<TARGET_FILE_DIR:GreenhouseSimulator>/project_data"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/visuals"
+        "$<TARGET_FILE_DIR:GreenhouseSimulator>/visuals"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/sample_greenhouses"
+        "$<TARGET_FILE_DIR:GreenhouseSimulator>/sample_greenhouses"
+)

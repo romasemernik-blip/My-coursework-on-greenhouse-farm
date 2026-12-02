@@ -23,6 +23,7 @@
 			"find_dependency",
 			"_qt_internal_find_third_party_dependencies",
 			"_qt_internal_find_qt_dependencies",
+			"add_custom_command",
 			"target_include_directories"
 		],
 		"files" : 
@@ -49,13 +50,13 @@
 			{
 				"command" : 0,
 				"file" : 0,
-				"line" : 97,
+				"line" : 117,
 				"parent" : 0
 			},
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 126,
+				"line" : 130,
 				"parent" : 0
 			},
 			{
@@ -233,7 +234,13 @@
 			{
 				"command" : 10,
 				"file" : 0,
-				"line" : 124,
+				"line" : 133,
+				"parent" : 0
+			},
+			{
+				"command" : 11,
+				"file" : 0,
+				"line" : 128,
 				"parent" : 0
 			}
 		]
@@ -309,7 +316,7 @@
 					"path" : "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/GreenhouseSimulator_autogen/include"
 				},
 				{
-					"backtrace" : 35,
+					"backtrace" : 36,
 					"path" : "C:/Users/Roman/Desktop/course POTHL/codeofcourse"
 				},
 				{
@@ -382,15 +389,29 @@
 				29,
 				30,
 				31,
+				32,
 				33,
 				34,
 				35,
+				36,
+				37,
+				38,
 				39,
+				40,
 				41,
 				42,
+				43,
 				44,
 				45,
-				47
+				46,
+				47,
+				48,
+				49,
+				54,
+				55,
+				56,
+				60,
+				62
 			]
 		}
 	],
@@ -493,6 +514,10 @@
 		},
 		{
 			"id" : "Qt6::uic::@6890427a1f51a3e7e1df"
+		},
+		{
+			"backtrace" : 35,
+			"id" : "GreenhouseSimulator::@6890427a1f51a3e7e1df"
 		}
 	],
 	"paths" : 
@@ -538,52 +563,57 @@
 				29,
 				30,
 				31,
+				32,
 				33,
 				34,
 				35,
+				36,
+				37,
+				38,
 				39,
+				40,
 				41,
 				42,
+				43,
 				44,
 				45,
-				47
+				46,
+				47,
+				48,
+				49,
+				54,
+				55,
+				56,
+				60,
+				62
 			]
 		},
 		{
 			"name" : "Header Files",
 			"sourceIndexes" : 
 			[
-				32,
-				36,
-				37,
-				38,
-				40,
-				43,
-				46,
-				48,
-				49,
 				50,
 				51,
 				52,
 				53,
-				54,
-				55,
-				56,
-				57
+				57,
+				58,
+				59,
+				61
 			]
 		},
 		{
 			"name" : "",
 			"sourceIndexes" : 
 			[
-				58
+				63
 			]
 		},
 		{
 			"name" : "CMake Rules",
 			"sourceIndexes" : 
 			[
-				59
+				64
 			]
 		}
 	],
@@ -618,6 +648,36 @@
 			],
 			"compileGroupIndex" : 0,
 			"path" : "Class/Base/Cpp/Bed.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Base/Cpp/Bed_inventory.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Base/Cpp/Plant_traits.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Base/Cpp/Plant_identity.cpp",
 			"sourceGroupIndex" : 0
 		},
 		{
@@ -697,6 +757,116 @@
 				1
 			],
 			"compileGroupIndex" : 0,
+			"path" : "Class/Manager/Authorization/Cpp/Authorization_manager.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Manager/Persistence/Cpp/Auto_save_manager.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Manager/Planting/Cpp/Planting_service.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Manager/Bed_care/Cpp/Bed_care_service.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Manager/Bed_management/Cpp/Bed_management_service.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Manager/Simulation/Cpp/Simulation_service.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Manager/Factory/Cpp/Equipment_factory.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Manager/Factory/Cpp/Human_factory.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Greenhouse/Cpp/Greenhouse_manager.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
 			"path" : "Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp",
 			"sourceGroupIndex" : 0
 		},
@@ -738,6 +908,36 @@
 			],
 			"compileGroupIndex" : 0,
 			"path" : "Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp",
 			"sourceGroupIndex" : 0
 		},
 		{
@@ -916,7 +1116,44 @@
 			[
 				1
 			],
+			"compileGroupIndex" : 0,
+			"path" : "Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
 			"path" : "Class/UI/Header/MainWindow.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Class/UI/Header/EnvironmentIndicatorsWidget.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Class/Manager/Authorization/Header/Custom_aes_file_encryptor.h",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"path" : "Class/Manager/Authorization/Header/Custom_aes_password_hasher.h",
 			"sourceGroupIndex" : 1
 		},
 		{
@@ -1004,154 +1241,6 @@
 			"compileGroupIndex" : 0,
 			"path" : "Class/UI/Cpp/BottomPanelWidget.cpp",
 			"sourceGroupIndex" : 0
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"compileGroupIndex" : 0,
-			"path" : "Class/Base/Cpp/Plant_identity.cpp",
-			"sourceGroupIndex" : 0
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"path" : "Class/Exception/Header/Warehouse_permission_exception.h",
-			"sourceGroupIndex" : 1
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"compileGroupIndex" : 0,
-			"path" : "Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp",
-			"sourceGroupIndex" : 0
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"compileGroupIndex" : 0,
-			"path" : "Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp",
-			"sourceGroupIndex" : 0
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"path" : "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h",
-			"sourceGroupIndex" : 1
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"compileGroupIndex" : 0,
-			"path" : "Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp",
-			"sourceGroupIndex" : 0
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"path" : "Class/Manager/Authorization/Header/Custom_aes_password_hasher.h",
-			"sourceGroupIndex" : 1
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"path" : "Class/Manager/Authorization/Header/Password_hasher.h",
-			"sourceGroupIndex" : 1
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"path" : "Class/Manager/Bed_care/Header/Bed_care_service.h",
-			"sourceGroupIndex" : 1
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"path" : "Class/Manager/Bed_management/Header/Bed_management_service.h",
-			"sourceGroupIndex" : 1
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"path" : "Class/Manager/Equipment_service/Header/Equipment_repair_service.h",
-			"sourceGroupIndex" : 1
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"path" : "Class/Manager/Factory/Header/Equipment_factory.h",
-			"sourceGroupIndex" : 1
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"path" : "Class/Manager/Persistence/Header/Auto_save_manager.h",
-			"sourceGroupIndex" : 1
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"path" : "Class/Manager/Planting/Header/Planting_service.h",
-			"sourceGroupIndex" : 1
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"path" : "Class/Manager/Simulation/Header/Simulation_service.h",
-			"sourceGroupIndex" : 1
-		},
-		{
-			"backtrace" : 1,
-			"backtraces" : 
-			[
-				1
-			],
-			"path" : "Class/Manager/Visual_loader/Header/Visual_asset_loader.h",
-			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 0,
