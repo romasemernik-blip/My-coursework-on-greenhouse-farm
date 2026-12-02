@@ -12,3 +12,5 @@
 #include "Class/Exception/Header/File_open_exception.h"
 #include "Class/Exception/Header/File_format_exception.h"
 #include "Class/Exception/Header/Invalid_argument_exception.h"
+#include "Class/Exception/Header/Invalid_birth_year_exception.h"
+#include "Class/Exception/Header/Warehouse_permission_exception.h"

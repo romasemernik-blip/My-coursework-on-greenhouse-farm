@@ -2,6 +2,7 @@
 #include <cstddef>
 
 namespace Config {
+    constexpr double PLANT_FOOTPRINT_AREA = 0.25;
     // Растения
     constexpr double DEFAULT_PLANT_HEIGHT = 0.0;
     constexpr double DEFAULT_WATER_REQUIREMENT = 0.0;
