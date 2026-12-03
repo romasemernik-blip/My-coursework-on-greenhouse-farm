@@ -210,13 +210,30 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Equipment_load
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/File_open_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/File_format_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Invalid_argument_exception.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Invalid_birth_year_exception.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Warehouse_permission_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Equipment.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Inheritor/Equipment/Header/Permanent_Equipment.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Inheritor/Equipment/Header/Single_use_Equipment.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/fstream \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/x86_64-w64-mingw32/bits/basic_file.h \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/x86_64-w64-mingw32/bits/c++io.h \
- C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/fstream.tcc
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/fstream.tcc \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/filesystem \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/fs_fwd.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/cstdint \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/chrono.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/ratio \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/limits \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/parse_numbers.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/fs_path.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/codecvt \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/fs_dir.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/fs_ops.h

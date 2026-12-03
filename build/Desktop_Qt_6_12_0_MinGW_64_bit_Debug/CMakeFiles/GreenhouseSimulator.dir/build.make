@@ -120,11 +120,56 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed.cpp.s"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Bed.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Bed.cpp.s
 
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Cpp/Bed_inventory.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Bed_inventory.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Bed_inventory.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Bed_inventory.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Bed_inventory.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Bed_inventory.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Bed_inventory.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Bed_inventory.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Cpp/Plant_traits.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Plant_traits.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Plant_traits.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Plant_traits.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Plant_traits.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Plant_traits.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Plant_traits.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Plant_traits.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Cpp/Plant_identity.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Plant_identity.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Plant_identity.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Plant_identity.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Plant_identity.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Plant_identity.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Plant_identity.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Plant_identity.cpp.s
+
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Equipment.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Cpp/Equipment.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Equipment.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Equipment.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Equipment.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Equipment.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Equipment.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Equipment.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Equipment.cpp.i: cmake_force
@@ -139,7 +184,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse.cpp.obj: CMakeFiles
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Cpp/Greenhouse.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Greenhouse.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Greenhouse.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Greenhouse.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse.cpp.i: cmake_force
@@ -154,7 +199,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Human.cpp.obj: CMakeFiles/Gree
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Human.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Human.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Cpp/Human.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Human.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Human.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Human.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Human.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Human.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Human.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Human.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Human.cpp.i: cmake_force
@@ -169,7 +214,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Operation.cpp.obj: CMakeFiles/
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Operation.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Operation.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Cpp/Operation.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Operation.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Operation.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Operation.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Operation.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Operation.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Operation.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Operation.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Operation.cpp.i: cmake_force
@@ -184,7 +229,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.obj: CMakeFiles/Gree
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Cpp/Plant.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Plant.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Plant.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Plant.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.i: cmake_force
@@ -199,7 +244,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Schedule.cpp.obj: CMakeFiles/G
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Schedule.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Schedule.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Cpp/Schedule.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Schedule.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Schedule.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Schedule.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Schedule.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Schedule.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Schedule.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Schedule.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Schedule.cpp.i: cmake_force
@@ -214,7 +259,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Storage.cpp.obj: CMakeFiles/Gr
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Storage.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Storage.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Cpp/Storage.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Storage.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Storage.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_14) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Storage.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Storage.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Storage.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Storage.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Storage.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Storage.cpp.i: cmake_force
@@ -225,11 +270,176 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Storage.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Storage.cpp.s"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Storage.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Storage.cpp.s
 
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Authorization/Cpp/Authorization_manager.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_15) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Authorization\Cpp\Authorization_manager.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Authorization\Cpp\Authorization_manager.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Authorization\Cpp\Authorization_manager.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Authorization\Cpp\Authorization_manager.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Authorization\Cpp\Authorization_manager.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Authorization\Cpp\Authorization_manager.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Authorization\Cpp\Authorization_manager.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_16) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Authorization\Cpp\Custom_aes_password_hasher.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Authorization\Cpp\Custom_aes_password_hasher.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Authorization\Cpp\Custom_aes_password_hasher.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Authorization\Cpp\Custom_aes_password_hasher.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Authorization\Cpp\Custom_aes_password_hasher.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Authorization\Cpp\Custom_aes_password_hasher.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Authorization\Cpp\Custom_aes_password_hasher.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_17) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Persistence\Cpp\Auto_save_manager.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Persistence\Cpp\Auto_save_manager.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Persistence\Cpp\Auto_save_manager.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Persistence\Cpp\Auto_save_manager.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Persistence\Cpp\Auto_save_manager.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Persistence\Cpp\Auto_save_manager.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Persistence\Cpp\Auto_save_manager.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Planting/Cpp/Planting_service.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_18) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Planting\Cpp\Planting_service.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Planting\Cpp\Planting_service.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Planting\Cpp\Planting_service.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Planting\Cpp\Planting_service.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Planting\Cpp\Planting_service.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Planting\Cpp\Planting_service.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Planting\Cpp\Planting_service.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_19) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Equipment_service\Cpp\Equipment_repair_service.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Equipment_service\Cpp\Equipment_repair_service.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Equipment_service\Cpp\Equipment_repair_service.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Equipment_service\Cpp\Equipment_repair_service.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Equipment_service\Cpp\Equipment_repair_service.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Equipment_service\Cpp\Equipment_repair_service.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Equipment_service\Cpp\Equipment_repair_service.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_20) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Bed_care\Cpp\Bed_care_service.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Bed_care\Cpp\Bed_care_service.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Bed_care\Cpp\Bed_care_service.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Bed_care\Cpp\Bed_care_service.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Bed_care\Cpp\Bed_care_service.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Bed_care\Cpp\Bed_care_service.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Bed_care\Cpp\Bed_care_service.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_21) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Bed_management\Cpp\Bed_management_service.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Bed_management\Cpp\Bed_management_service.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Bed_management\Cpp\Bed_management_service.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Bed_management\Cpp\Bed_management_service.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Bed_management\Cpp\Bed_management_service.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Bed_management\Cpp\Bed_management_service.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Bed_management\Cpp\Bed_management_service.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Simulation/Cpp/Simulation_service.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_22) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Simulation\Cpp\Simulation_service.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Simulation\Cpp\Simulation_service.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Simulation\Cpp\Simulation_service.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Simulation\Cpp\Simulation_service.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Simulation\Cpp\Simulation_service.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Simulation\Cpp\Simulation_service.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Simulation\Cpp\Simulation_service.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Factory/Cpp/Equipment_factory.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_23) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Factory\Cpp\Equipment_factory.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Factory\Cpp\Equipment_factory.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Factory\Cpp\Equipment_factory.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Factory\Cpp\Equipment_factory.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Factory\Cpp\Equipment_factory.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Factory\Cpp\Equipment_factory.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Factory\Cpp\Equipment_factory.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Factory/Cpp/Human_factory.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_24) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Factory\Cpp\Human_factory.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Factory\Cpp\Human_factory.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Factory\Cpp\Human_factory.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Factory\Cpp\Human_factory.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Factory\Cpp\Human_factory.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Factory\Cpp\Human_factory.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Factory\Cpp\Human_factory.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Greenhouse/Cpp/Greenhouse_manager.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_25) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Greenhouse\Cpp\Greenhouse_manager.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Greenhouse\Cpp\Greenhouse_manager.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Greenhouse\Cpp\Greenhouse_manager.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Greenhouse\Cpp\Greenhouse_manager.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Greenhouse\Cpp\Greenhouse_manager.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Greenhouse\Cpp\Greenhouse_manager.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Greenhouse\Cpp\Greenhouse_manager.cpp.s
+
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_26) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Equipment\Cpp\Permanent_Equipment.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Equipment\Cpp\Permanent_Equipment.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Equipment\Cpp\Permanent_Equipment.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp.i: cmake_force
@@ -244,7 +454,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Single_use_Equi
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Single_use_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Single_use_Equipment.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Equipment/Cpp/Single_use_Equipment.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Single_use_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Single_use_Equipment.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_27) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Single_use_Equipment.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Single_use_Equipment.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Equipment\Cpp\Single_use_Equipment.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Equipment\Cpp\Single_use_Equipment.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Equipment\Cpp\Single_use_Equipment.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Single_use_Equipment.cpp.i: cmake_force
@@ -259,7 +469,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Agronomist.cpp.obj:
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Agronomist.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Agronomist.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Human/Cpp/Agronomist.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Agronomist.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_14) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Agronomist.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_28) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Agronomist.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Agronomist.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Human\Cpp\Agronomist.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Human\Cpp\Agronomist.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Human\Cpp\Agronomist.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Agronomist.cpp.i: cmake_force
@@ -274,7 +484,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Operator.cpp.obj: C
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Operator.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Operator.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Human/Cpp/Operator.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Operator.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_15) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Operator.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_29) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Operator.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Operator.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Human\Cpp\Operator.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Human\Cpp\Operator.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Human\Cpp\Operator.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Operator.cpp.i: cmake_force
@@ -289,7 +499,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipmen
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_16) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_30) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Lighting.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Lighting.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Lighting.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp.i: cmake_force
@@ -300,11 +510,56 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipmen
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp.s"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Lighting.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Lighting.cpp.s
 
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_31) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Ventilation_Equipment.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Ventilation_Equipment.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Ventilation_Equipment.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Ventilation_Equipment.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Ventilation_Equipment.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Ventilation_Equipment.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Ventilation_Equipment.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_32) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Light_sensor.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Light_sensor.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Light_sensor.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Light_sensor.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Light_sensor.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Light_sensor.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Light_sensor.cpp.s
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_33) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\CO2_sensor.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\CO2_sensor.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\CO2_sensor.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\CO2_sensor.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\CO2_sensor.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\CO2_sensor.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\CO2_sensor.cpp.s
+
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_17) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_34) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Sensor.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Sensor.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Permanent_Equipment\Cpp\Sensor.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp.i: cmake_force
@@ -319,7 +574,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipme
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_18) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_35) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Single_use_Equipment\Cpp\Fertilizer_Equipment.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Single_use_Equipment\Cpp\Fertilizer_Equipment.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Single_use_Equipment\Cpp\Fertilizer_Equipment.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.cpp.i: cmake_force
@@ -334,7 +589,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipme
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Watering_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Watering_Equipment.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Watering_Equipment.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Watering_Equipment.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_19) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Watering_Equipment.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_36) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Watering_Equipment.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Watering_Equipment.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Single_use_Equipment\Cpp\Watering_Equipment.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Inheritor2\Single_use_Equipment\Cpp\Watering_Equipment.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Inheritor2\Single_use_Equipment\Cpp\Watering_Equipment.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Watering_Equipment.cpp.i: cmake_force
@@ -349,7 +604,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Auto_Operation.
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Auto_Operation.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Auto_Operation.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Operation/Cpp/Auto_Operation.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Auto_Operation.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_20) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Auto_Operation.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_37) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Auto_Operation.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Auto_Operation.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Operation\Cpp\Auto_Operation.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Operation\Cpp\Auto_Operation.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Operation\Cpp\Auto_Operation.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Auto_Operation.cpp.i: cmake_force
@@ -364,7 +619,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Collect.cpp.obj
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Collect.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Collect.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Operation/Cpp/Collect.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Collect.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_21) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Collect.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_38) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Collect.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Collect.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Operation\Cpp\Collect.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Operation\Cpp\Collect.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Operation\Cpp\Collect.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Collect.cpp.i: cmake_force
@@ -379,7 +634,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Planting_crop.c
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Planting_crop.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Planting_crop.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Inheritor/Operation/Cpp/Planting_crop.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Planting_crop.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_22) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Planting_crop.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_39) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Planting_crop.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Planting_crop.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Operation\Cpp\Planting_crop.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Inheritor\Operation\Cpp\Planting_crop.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Inheritor\Operation\Cpp\Planting_crop.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Planting_crop.cpp.i: cmake_force
@@ -394,7 +649,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/File_manager.c
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/File_manager.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/File_manager.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/File_manager/Cpp/File_manager.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/File_manager.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_23) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/File_manager.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_40) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/File_manager.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/File_manager.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\File_manager.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\File_manager.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\File_manager\Cpp\File_manager.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/File_manager.cpp.i: cmake_force
@@ -409,7 +664,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Human_loader.c
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Human_loader.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Human_loader.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/File_manager/Cpp/Human_loader.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Human_loader.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_24) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Human_loader.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_41) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Human_loader.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Human_loader.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Human_loader.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Human_loader.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\File_manager\Cpp\Human_loader.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Human_loader.cpp.i: cmake_force
@@ -424,7 +679,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_dat
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_data.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_data.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/File_manager/Cpp/Plant_type_data.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_data.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_25) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_data.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_42) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_data.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_data.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Plant_type_data.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Plant_type_data.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\File_manager\Cpp\Plant_type_data.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_data.cpp.i: cmake_force
@@ -439,7 +694,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_loa
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_loader.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_loader.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/File_manager/Cpp/Plant_type_loader.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_loader.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_26) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_loader.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_43) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_loader.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_loader.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Plant_type_loader.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Plant_type_loader.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\File_manager\Cpp\Plant_type_loader.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Plant_type_loader.cpp.i: cmake_force
@@ -454,7 +709,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Progress_saver
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Progress_saver.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Progress_saver.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/File_manager/Cpp/Progress_saver.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Progress_saver.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_27) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Progress_saver.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_44) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Progress_saver.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Progress_saver.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Progress_saver.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Progress_saver.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\File_manager\Cpp\Progress_saver.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Progress_saver.cpp.i: cmake_force
@@ -469,7 +724,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Storage_loader
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Storage_loader.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Storage_loader.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/File_manager/Cpp/Storage_loader.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Storage_loader.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_28) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Storage_loader.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_45) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Storage_loader.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Storage_loader.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Storage_loader.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Storage_loader.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\File_manager\Cpp\Storage_loader.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Storage_loader.cpp.i: cmake_force
@@ -484,7 +739,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Equipment_load
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Equipment_loader.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Equipment_loader.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/File_manager/Cpp/Equipment_loader.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Equipment_loader.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_29) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Equipment_loader.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_46) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Equipment_loader.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Equipment_loader.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Equipment_loader.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Equipment_loader.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\File_manager\Cpp\Equipment_loader.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Equipment_loader.cpp.i: cmake_force
@@ -499,7 +754,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Bed_loader.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Bed_loader.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Bed_loader.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/File_manager/Cpp/Bed_loader.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Bed_loader.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_30) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Bed_loader.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_47) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Bed_loader.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Bed_loader.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Bed_loader.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\File_manager\Cpp\Bed_loader.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\File_manager\Cpp\Bed_loader.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_manager/Cpp/Bed_loader.cpp.i: cmake_force
@@ -514,7 +769,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Input_manager/Cpp/Input_reader.
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Input_manager/Cpp/Input_reader.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Input_manager/Cpp/Input_reader.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Input_manager/Cpp/Input_reader.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Input_manager/Cpp/Input_reader.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_31) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Input_manager/Cpp/Input_reader.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_48) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Input_manager/Cpp/Input_reader.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Input_manager/Cpp/Input_reader.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Input_manager\Cpp\Input_reader.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Input_manager\Cpp\Input_reader.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Input_manager\Cpp\Input_reader.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Input_manager/Cpp/Input_reader.cpp.i: cmake_force
@@ -529,7 +784,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Time_manager/Cpp/Time_manager.c
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Time_manager/Cpp/Time_manager.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Time_manager/Cpp/Time_manager.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Time_manager/Cpp/Time_manager.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Time_manager/Cpp/Time_manager.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_32) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Time_manager/Cpp/Time_manager.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_49) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Time_manager/Cpp/Time_manager.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Time_manager/Cpp/Time_manager.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Time_manager\Cpp\Time_manager.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Manager\Time_manager\Cpp\Time_manager.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Manager\Time_manager\Cpp\Time_manager.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Time_manager/Cpp/Time_manager.cpp.i: cmake_force
@@ -544,7 +799,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.obj: CMakeFiles/G
 CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/UI/Cpp/MainWindow.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_33) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_50) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\UI\Cpp\MainWindow.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\UI\Cpp\MainWindow.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\UI\Cpp\MainWindow.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.i: cmake_force
@@ -555,11 +810,26 @@ CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.s"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\UI\Cpp\MainWindow.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\UI\Cpp\MainWindow.cpp.s
 
+CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
+CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
+CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp
+CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_51) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.obj"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\UI\Cpp\EnvironmentIndicatorsWidget.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\UI\Cpp\EnvironmentIndicatorsWidget.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\UI\Cpp\EnvironmentIndicatorsWidget.cpp"
+
+CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.i"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\UI\Cpp\EnvironmentIndicatorsWidget.cpp" > CMakeFiles\GreenhouseSimulator.dir\Class\UI\Cpp\EnvironmentIndicatorsWidget.cpp.i
+
+CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.s"
+	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\UI\Cpp\EnvironmentIndicatorsWidget.cpp" -o CMakeFiles\GreenhouseSimulator.dir\Class\UI\Cpp\EnvironmentIndicatorsWidget.cpp.s
+
 CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/System_logger.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/flags.make
 CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/System_logger.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/System_logger.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Logger/Cpp/System_logger.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/System_logger.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_34) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/System_logger.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_52) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/System_logger.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/System_logger.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Logger\Cpp\System_logger.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Logger\Cpp\System_logger.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Logger\Cpp\System_logger.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/System_logger.cpp.i: cmake_force
@@ -574,7 +844,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/Action_logger.cpp.obj: CMake
 CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/Action_logger.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/Action_logger.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Logger/Cpp/Action_logger.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/Action_logger.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_35) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/Action_logger.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_53) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/Action_logger.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/Action_logger.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Logger\Cpp\Action_logger.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Logger\Cpp\Action_logger.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Logger\Cpp\Action_logger.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/Action_logger.cpp.i: cmake_force
@@ -589,7 +859,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Weather.cpp.obj: CMakeFiles/Gr
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Weather.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Weather.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Cpp/Weather.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Weather.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_36) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Weather.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_54) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Weather.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Weather.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Weather.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\Base\Cpp\Weather.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\Base\Cpp\Weather.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Weather.cpp.i: cmake_force
@@ -604,7 +874,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BedsWidget.cpp.obj: CMakeFiles/G
 CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BedsWidget.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BedsWidget.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/UI/Cpp/BedsWidget.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BedsWidget.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_37) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BedsWidget.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_55) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BedsWidget.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BedsWidget.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\UI\Cpp\BedsWidget.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\UI\Cpp\BedsWidget.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\UI\Cpp\BedsWidget.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BedsWidget.cpp.i: cmake_force
@@ -619,7 +889,7 @@ CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BottomPanelWidget.cpp.obj: CMake
 CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BottomPanelWidget.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/includes_CXX.rsp
 CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BottomPanelWidget.cpp.obj: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/UI/Cpp/BottomPanelWidget.cpp
 CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BottomPanelWidget.cpp.obj: CMakeFiles/GreenhouseSimulator.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_38) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BottomPanelWidget.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_56) "Building CXX object CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BottomPanelWidget.cpp.obj"
 	C:\Qt\Tools\mingw1310_64\bin\g++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BottomPanelWidget.cpp.obj -MF CMakeFiles\GreenhouseSimulator.dir\Class\UI\Cpp\BottomPanelWidget.cpp.obj.d -o CMakeFiles\GreenhouseSimulator.dir\Class\UI\Cpp\BottomPanelWidget.cpp.obj -c "C:\Users\Roman\Desktop\course POTHL\codeofcourse\Class\UI\Cpp\BottomPanelWidget.cpp"
 
 CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BottomPanelWidget.cpp.i: cmake_force
@@ -635,6 +905,9 @@ GreenhouseSimulator_OBJECTS = \
 "CMakeFiles/GreenhouseSimulator.dir/GreenhouseSimulator_autogen/mocs_compilation.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/main.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Equipment.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Human.cpp.obj" \
@@ -642,11 +915,25 @@ GreenhouseSimulator_OBJECTS = \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Schedule.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Storage.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Single_use_Equipment.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Agronomist.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Operator.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Watering_Equipment.cpp.obj" \
@@ -664,6 +951,7 @@ GreenhouseSimulator_OBJECTS = \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Input_manager/Cpp/Input_reader.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Time_manager/Cpp/Time_manager.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.obj" \
+"CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/System_logger.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/Action_logger.cpp.obj" \
 "CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Weather.cpp.obj" \
@@ -676,6 +964,9 @@ GreenhouseSimulator_EXTERNAL_OBJECTS =
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/GreenhouseSimulator_autogen/mocs_compilation.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/main.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Equipment.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Human.cpp.obj
@@ -683,11 +974,25 @@ GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Opera
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Schedule.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Storage.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Equipment/Cpp/Single_use_Equipment.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Agronomist.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Operator.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Watering_Equipment.cpp.obj
@@ -705,6 +1010,7 @@ GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Manager/File_m
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Input_manager/Cpp/Input_reader.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Time_manager/Cpp/Time_manager.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.obj
+GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/System_logger.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/Action_logger.cpp.obj
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Weather.cpp.obj
@@ -717,8 +1023,11 @@ GreenhouseSimulator.exe: C:/Qt/6.12.0/mingw_64/lib/libQt6Core.a
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/linkLibs.rsp
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/objects1.rsp
 GreenhouseSimulator.exe: CMakeFiles/GreenhouseSimulator.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_39) "Linking CXX executable GreenhouseSimulator.exe"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir="C:\Users\Roman\Desktop\course POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\CMakeFiles" --progress-num=$(CMAKE_PROGRESS_57) "Linking CXX executable GreenhouseSimulator.exe"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles\GreenhouseSimulator.dir\link.txt --verbose=$(VERBOSE)
+	C:\Qt\Tools\CMake_64\bin\cmake.exe -E copy_directory "C:/Users/Roman/Desktop/course POTHL/codeofcourse/project_data" "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_64_bit_Debug/project_data"
+	C:\Qt\Tools\CMake_64\bin\cmake.exe -E copy_directory "C:/Users/Roman/Desktop/course POTHL/codeofcourse/visuals" "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_64_bit_Debug/visuals"
+	C:\Qt\Tools\CMake_64\bin\cmake.exe -E copy_directory "C:/Users/Roman/Desktop/course POTHL/codeofcourse/sample_greenhouses" "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_64_bit_Debug/sample_greenhouses"
 
 # Rule to build all files generated by this target.
 CMakeFiles/GreenhouseSimulator.dir/build: GreenhouseSimulator.exe

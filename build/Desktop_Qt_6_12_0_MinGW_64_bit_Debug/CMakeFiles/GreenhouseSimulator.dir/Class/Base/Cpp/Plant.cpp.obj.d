@@ -99,6 +99,8 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.obj: \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/uses_allocator_args.h \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/tuple \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Growth_stage.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Plant_traits.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Plant_identity.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/All_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Greenhouse_exception.h \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/stdexcept \
@@ -168,6 +170,8 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.obj: \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/File_open_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/File_format_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Invalid_argument_exception.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Invalid_birth_year_exception.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Warehouse_permission_exception.h \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/cmath \
  C:/Qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/math.h \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/specfun.h \
@@ -183,4 +187,12 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.obj: \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/tr1/modified_bessel_func.tcc \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/tr1/poly_hermite.tcc \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/tr1/poly_laguerre.tcc \
- C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/tr1/riemann_zeta.tcc
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/tr1/riemann_zeta.tcc \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/algorithm \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/stl_algo.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/algorithmfwd.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/stl_heap.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/uniform_int_dist.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/stl_tempbuf.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/pstl/glue_algorithm_defs.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/pstl/execution_defs.h

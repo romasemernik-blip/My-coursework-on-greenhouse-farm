@@ -1,6 +1,10 @@
 C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_64_bit_Debug/GreenhouseSimulator_autogen/S2DYA7EHM4/moc_MainWindow.cpp: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/UI/Header/MainWindow.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_64_bit_Debug/GreenhouseSimulator_autogen/moc_predefs.h \
-  C:/Qt/6.12.0/mingw_64/include/QtCore/QMap \
+  C:/Qt/6.12.0/mingw_64/include/QtCore/QHash \
+  C:/Qt/6.12.0/mingw_64/include/QtCore/QObject \
+  C:/Qt/6.12.0/mingw_64/include/QtCore/QString \
+  C:/Qt/6.12.0/mingw_64/include/QtCore/QStringList \
+  C:/Qt/6.12.0/mingw_64/include/QtCore/QTimer \
   C:/Qt/6.12.0/mingw_64/include/QtCore/q17memory.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/q20bit.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/q20functional.h \
@@ -10,6 +14,7 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Qt/6.12.0/mingw_64/include/QtCore/q20utility.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/q23type_traits.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/q23utility.h \
+  C:/Qt/6.12.0/mingw_64/include/QtCore/qabstracteventdispatcher.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qabstractitemmodel.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qalgorithms.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qalloc.h \
@@ -21,6 +26,7 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Qt/6.12.0/mingw_64/include/QtCore/qatomic.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qatomic_cxx11.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qbasicatomic.h \
+  C:/Qt/6.12.0/mingw_64/include/QtCore/qbasictimer.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qbindingstorage.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qbitarray.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qbytearray.h \
@@ -41,8 +47,10 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Qt/6.12.0/mingw_64/include/QtCore/qcontiguouscache.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qdarwinhelpers.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qdatastream.h \
+  C:/Qt/6.12.0/mingw_64/include/QtCore/qdeadlinetimer.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qdebug.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qendian.h \
+  C:/Qt/6.12.0/mingw_64/include/QtCore/qeventloop.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qexceptionhandling.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qflags.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qfloat16.h \
@@ -119,6 +127,7 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Qt/6.12.0/mingw_64/include/QtCore/qtenvironmentvariables.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qtextstream.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qtformat_impl.h \
+  C:/Qt/6.12.0/mingw_64/include/QtCore/qtimer.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qtmetamacros.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qtnoop.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qtpreprocessorsupport.h \
@@ -136,6 +145,7 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Qt/6.12.0/mingw_64/include/QtCore/qversiontagging.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qxptype_traits.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qyieldcpu.h \
+  C:/Qt/6.12.0/mingw_64/include/QtGui/QPixmap \
   C:/Qt/6.12.0/mingw_64/include/QtGui/qaction.h \
   C:/Qt/6.12.0/mingw_64/include/QtGui/qbitmap.h \
   C:/Qt/6.12.0/mingw_64/include/QtGui/qbrush.h \
@@ -176,7 +186,9 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/QMainWindow \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/QPushButton \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/QTabWidget \
+  C:/Qt/6.12.0/mingw_64/include/QtWidgets/QTableWidget \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/QTextEdit \
+  C:/Qt/6.12.0/mingw_64/include/QtWidgets/QToolButton \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/QTreeWidget \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/QWidget \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qabstractbutton.h \
@@ -202,8 +214,11 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qstyle.h \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qstyleoption.h \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtabbar.h \
+  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtableview.h \
+  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtablewidget.h \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtabwidget.h \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtextedit.h \
+  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtoolbutton.h \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtreeview.h \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtreewidget.h \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtreewidgetitemiterator.h \
@@ -463,12 +478,15 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/wchar.h \
   C:/Qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/wctype.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Bed.h \
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Bed_inventory.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Equipment.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Greenhouse.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Growth_stage.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Human.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Operation.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Plant.h \
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Plant_identity.h \
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Plant_traits.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Schedule.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Storage.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Weather.h \
@@ -481,15 +499,20 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Greenhouse_full_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Insufficient_energy_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Invalid_argument_exception.h \
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Invalid_birth_year_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Operation_conflict_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Plant_dead_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Sensor_read_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Storage_overflow_exception.h \
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Warehouse_permission_exception.h \
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Greenhouse/Header/Greenhouse_manager.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Logger/Header/Action_logger.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Logger/Header/System_logger.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/File_manager/Header/File_manager.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/File_manager/Header/Plant_type_data.h \
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Persistence/Header/Auto_save_manager.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Manager/Time_manager/Header/Time_manager.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Template/Collection.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/UI/Header/BedsWidget.h \
-  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/UI/Header/BottomPanelWidget.h
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/UI/Header/BottomPanelWidget.h \
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/UI/Header/EnvironmentIndicatorsWidget.h

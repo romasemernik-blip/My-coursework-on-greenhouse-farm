@@ -142,6 +142,10 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Auto_Operation.
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/pstl/execution_defs.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Human.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Equipment.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/vector \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/stl_vector.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/stl_bvector.h \
+ C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/vector.tcc \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/functional \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/std_function.h \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/unordered_map \
@@ -151,10 +155,6 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Auto_Operation.
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/enable_special_members.h \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/node_handle.h \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/erase_if.h \
- C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/vector \
- C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/stl_vector.h \
- C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/stl_bvector.h \
- C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/vector.tcc \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/array \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/compare \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/stl_algo.h \
@@ -207,4 +207,6 @@ CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Operation/Cpp/Auto_Operation.
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Operation_conflict_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/File_open_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/File_format_exception.h \
- C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Invalid_argument_exception.h
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Invalid_argument_exception.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Invalid_birth_year_exception.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Warehouse_permission_exception.h

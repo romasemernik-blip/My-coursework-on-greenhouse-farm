@@ -178,6 +178,30 @@ Class/Base/Cpp/Bed.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed.cpp.s
 .PHONY : Class/Base/Cpp/Bed.cpp.s
 
+Class/Base/Cpp/Bed_inventory.obj: Class/Base/Cpp/Bed_inventory.cpp.obj
+.PHONY : Class/Base/Cpp/Bed_inventory.obj
+
+# target to build an object file
+Class/Base/Cpp/Bed_inventory.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.obj
+.PHONY : Class/Base/Cpp/Bed_inventory.cpp.obj
+
+Class/Base/Cpp/Bed_inventory.i: Class/Base/Cpp/Bed_inventory.cpp.i
+.PHONY : Class/Base/Cpp/Bed_inventory.i
+
+# target to preprocess a source file
+Class/Base/Cpp/Bed_inventory.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.i
+.PHONY : Class/Base/Cpp/Bed_inventory.cpp.i
+
+Class/Base/Cpp/Bed_inventory.s: Class/Base/Cpp/Bed_inventory.cpp.s
+.PHONY : Class/Base/Cpp/Bed_inventory.s
+
+# target to generate assembly for a file
+Class/Base/Cpp/Bed_inventory.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Bed_inventory.cpp.s
+.PHONY : Class/Base/Cpp/Bed_inventory.cpp.s
+
 Class/Base/Cpp/Equipment.obj: Class/Base/Cpp/Equipment.cpp.obj
 .PHONY : Class/Base/Cpp/Equipment.obj
 
@@ -298,6 +322,54 @@ Class/Base/Cpp/Plant.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.s
 .PHONY : Class/Base/Cpp/Plant.cpp.s
 
+Class/Base/Cpp/Plant_identity.obj: Class/Base/Cpp/Plant_identity.cpp.obj
+.PHONY : Class/Base/Cpp/Plant_identity.obj
+
+# target to build an object file
+Class/Base/Cpp/Plant_identity.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.obj
+.PHONY : Class/Base/Cpp/Plant_identity.cpp.obj
+
+Class/Base/Cpp/Plant_identity.i: Class/Base/Cpp/Plant_identity.cpp.i
+.PHONY : Class/Base/Cpp/Plant_identity.i
+
+# target to preprocess a source file
+Class/Base/Cpp/Plant_identity.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.i
+.PHONY : Class/Base/Cpp/Plant_identity.cpp.i
+
+Class/Base/Cpp/Plant_identity.s: Class/Base/Cpp/Plant_identity.cpp.s
+.PHONY : Class/Base/Cpp/Plant_identity.s
+
+# target to generate assembly for a file
+Class/Base/Cpp/Plant_identity.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_identity.cpp.s
+.PHONY : Class/Base/Cpp/Plant_identity.cpp.s
+
+Class/Base/Cpp/Plant_traits.obj: Class/Base/Cpp/Plant_traits.cpp.obj
+.PHONY : Class/Base/Cpp/Plant_traits.obj
+
+# target to build an object file
+Class/Base/Cpp/Plant_traits.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.obj
+.PHONY : Class/Base/Cpp/Plant_traits.cpp.obj
+
+Class/Base/Cpp/Plant_traits.i: Class/Base/Cpp/Plant_traits.cpp.i
+.PHONY : Class/Base/Cpp/Plant_traits.i
+
+# target to preprocess a source file
+Class/Base/Cpp/Plant_traits.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.i
+.PHONY : Class/Base/Cpp/Plant_traits.cpp.i
+
+Class/Base/Cpp/Plant_traits.s: Class/Base/Cpp/Plant_traits.cpp.s
+.PHONY : Class/Base/Cpp/Plant_traits.s
+
+# target to generate assembly for a file
+Class/Base/Cpp/Plant_traits.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_traits.cpp.s
+.PHONY : Class/Base/Cpp/Plant_traits.cpp.s
+
 Class/Base/Cpp/Schedule.obj: Class/Base/Cpp/Schedule.cpp.obj
 .PHONY : Class/Base/Cpp/Schedule.obj
 
@@ -369,6 +441,30 @@ Class/Base/Cpp/Weather.s: Class/Base/Cpp/Weather.cpp.s
 Class/Base/Cpp/Weather.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Weather.cpp.s
 .PHONY : Class/Base/Cpp/Weather.cpp.s
+
+Class/Greenhouse/Cpp/Greenhouse_manager.obj: Class/Greenhouse/Cpp/Greenhouse_manager.cpp.obj
+.PHONY : Class/Greenhouse/Cpp/Greenhouse_manager.obj
+
+# target to build an object file
+Class/Greenhouse/Cpp/Greenhouse_manager.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.obj
+.PHONY : Class/Greenhouse/Cpp/Greenhouse_manager.cpp.obj
+
+Class/Greenhouse/Cpp/Greenhouse_manager.i: Class/Greenhouse/Cpp/Greenhouse_manager.cpp.i
+.PHONY : Class/Greenhouse/Cpp/Greenhouse_manager.i
+
+# target to preprocess a source file
+Class/Greenhouse/Cpp/Greenhouse_manager.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.i
+.PHONY : Class/Greenhouse/Cpp/Greenhouse_manager.cpp.i
+
+Class/Greenhouse/Cpp/Greenhouse_manager.s: Class/Greenhouse/Cpp/Greenhouse_manager.cpp.s
+.PHONY : Class/Greenhouse/Cpp/Greenhouse_manager.s
+
+# target to generate assembly for a file
+Class/Greenhouse/Cpp/Greenhouse_manager.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Greenhouse/Cpp/Greenhouse_manager.cpp.s
+.PHONY : Class/Greenhouse/Cpp/Greenhouse_manager.cpp.s
 
 Class/Inheritor/Equipment/Cpp/Permanent_Equipment.obj: Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp.obj
 .PHONY : Class/Inheritor/Equipment/Cpp/Permanent_Equipment.obj
@@ -466,6 +562,54 @@ Class/Inheritor/Human/Cpp/Operator.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Human/Cpp/Operator.cpp.s
 .PHONY : Class/Inheritor/Human/Cpp/Operator.cpp.s
 
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.obj: Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.obj
+
+# target to build an object file
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.obj
+
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.i: Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.i
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.i
+
+# target to preprocess a source file
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.i
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.i
+
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.s: Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.s
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.s
+
+# target to generate assembly for a file
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.s
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp.s
+
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.obj: Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.obj
+
+# target to build an object file
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.obj
+
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.i: Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.i
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.i
+
+# target to preprocess a source file
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.i
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.i
+
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.s: Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.s
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.s
+
+# target to generate assembly for a file
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.s
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp.s
+
 Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.obj: Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp.obj
 .PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.obj
 
@@ -513,6 +657,30 @@ Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.s: Class/Inheritor/Inh
 Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp.s
 .PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp.s
+
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.obj: Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.obj
+
+# target to build an object file
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.obj
+
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.i: Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.i
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.i
+
+# target to preprocess a source file
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.i
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.i
+
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.s: Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.s
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.s
+
+# target to generate assembly for a file
+Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.s
+.PHONY : Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp.s
 
 Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.obj: Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.cpp.obj
 .PHONY : Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.obj
@@ -681,6 +849,174 @@ Class/Logger/Cpp/System_logger.s: Class/Logger/Cpp/System_logger.cpp.s
 Class/Logger/Cpp/System_logger.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Logger/Cpp/System_logger.cpp.s
 .PHONY : Class/Logger/Cpp/System_logger.cpp.s
+
+Class/Manager/Authorization/Cpp/Authorization_manager.obj: Class/Manager/Authorization/Cpp/Authorization_manager.cpp.obj
+.PHONY : Class/Manager/Authorization/Cpp/Authorization_manager.obj
+
+# target to build an object file
+Class/Manager/Authorization/Cpp/Authorization_manager.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.obj
+.PHONY : Class/Manager/Authorization/Cpp/Authorization_manager.cpp.obj
+
+Class/Manager/Authorization/Cpp/Authorization_manager.i: Class/Manager/Authorization/Cpp/Authorization_manager.cpp.i
+.PHONY : Class/Manager/Authorization/Cpp/Authorization_manager.i
+
+# target to preprocess a source file
+Class/Manager/Authorization/Cpp/Authorization_manager.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.i
+.PHONY : Class/Manager/Authorization/Cpp/Authorization_manager.cpp.i
+
+Class/Manager/Authorization/Cpp/Authorization_manager.s: Class/Manager/Authorization/Cpp/Authorization_manager.cpp.s
+.PHONY : Class/Manager/Authorization/Cpp/Authorization_manager.s
+
+# target to generate assembly for a file
+Class/Manager/Authorization/Cpp/Authorization_manager.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Authorization_manager.cpp.s
+.PHONY : Class/Manager/Authorization/Cpp/Authorization_manager.cpp.s
+
+Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.obj: Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.obj
+.PHONY : Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.obj
+
+# target to build an object file
+Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.obj
+.PHONY : Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.obj
+
+Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.i: Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.i
+.PHONY : Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.i
+
+# target to preprocess a source file
+Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.i
+.PHONY : Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.i
+
+Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.s: Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.s
+.PHONY : Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.s
+
+# target to generate assembly for a file
+Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.s
+.PHONY : Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp.s
+
+Class/Manager/Bed_care/Cpp/Bed_care_service.obj: Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.obj
+.PHONY : Class/Manager/Bed_care/Cpp/Bed_care_service.obj
+
+# target to build an object file
+Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.obj
+.PHONY : Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.obj
+
+Class/Manager/Bed_care/Cpp/Bed_care_service.i: Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.i
+.PHONY : Class/Manager/Bed_care/Cpp/Bed_care_service.i
+
+# target to preprocess a source file
+Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.i
+.PHONY : Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.i
+
+Class/Manager/Bed_care/Cpp/Bed_care_service.s: Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.s
+.PHONY : Class/Manager/Bed_care/Cpp/Bed_care_service.s
+
+# target to generate assembly for a file
+Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.s
+.PHONY : Class/Manager/Bed_care/Cpp/Bed_care_service.cpp.s
+
+Class/Manager/Bed_management/Cpp/Bed_management_service.obj: Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.obj
+.PHONY : Class/Manager/Bed_management/Cpp/Bed_management_service.obj
+
+# target to build an object file
+Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.obj
+.PHONY : Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.obj
+
+Class/Manager/Bed_management/Cpp/Bed_management_service.i: Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.i
+.PHONY : Class/Manager/Bed_management/Cpp/Bed_management_service.i
+
+# target to preprocess a source file
+Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.i
+.PHONY : Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.i
+
+Class/Manager/Bed_management/Cpp/Bed_management_service.s: Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.s
+.PHONY : Class/Manager/Bed_management/Cpp/Bed_management_service.s
+
+# target to generate assembly for a file
+Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.s
+.PHONY : Class/Manager/Bed_management/Cpp/Bed_management_service.cpp.s
+
+Class/Manager/Equipment_service/Cpp/Equipment_repair_service.obj: Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.obj
+.PHONY : Class/Manager/Equipment_service/Cpp/Equipment_repair_service.obj
+
+# target to build an object file
+Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.obj
+.PHONY : Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.obj
+
+Class/Manager/Equipment_service/Cpp/Equipment_repair_service.i: Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.i
+.PHONY : Class/Manager/Equipment_service/Cpp/Equipment_repair_service.i
+
+# target to preprocess a source file
+Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.i
+.PHONY : Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.i
+
+Class/Manager/Equipment_service/Cpp/Equipment_repair_service.s: Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.s
+.PHONY : Class/Manager/Equipment_service/Cpp/Equipment_repair_service.s
+
+# target to generate assembly for a file
+Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.s
+.PHONY : Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp.s
+
+Class/Manager/Factory/Cpp/Equipment_factory.obj: Class/Manager/Factory/Cpp/Equipment_factory.cpp.obj
+.PHONY : Class/Manager/Factory/Cpp/Equipment_factory.obj
+
+# target to build an object file
+Class/Manager/Factory/Cpp/Equipment_factory.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.obj
+.PHONY : Class/Manager/Factory/Cpp/Equipment_factory.cpp.obj
+
+Class/Manager/Factory/Cpp/Equipment_factory.i: Class/Manager/Factory/Cpp/Equipment_factory.cpp.i
+.PHONY : Class/Manager/Factory/Cpp/Equipment_factory.i
+
+# target to preprocess a source file
+Class/Manager/Factory/Cpp/Equipment_factory.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.i
+.PHONY : Class/Manager/Factory/Cpp/Equipment_factory.cpp.i
+
+Class/Manager/Factory/Cpp/Equipment_factory.s: Class/Manager/Factory/Cpp/Equipment_factory.cpp.s
+.PHONY : Class/Manager/Factory/Cpp/Equipment_factory.s
+
+# target to generate assembly for a file
+Class/Manager/Factory/Cpp/Equipment_factory.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Equipment_factory.cpp.s
+.PHONY : Class/Manager/Factory/Cpp/Equipment_factory.cpp.s
+
+Class/Manager/Factory/Cpp/Human_factory.obj: Class/Manager/Factory/Cpp/Human_factory.cpp.obj
+.PHONY : Class/Manager/Factory/Cpp/Human_factory.obj
+
+# target to build an object file
+Class/Manager/Factory/Cpp/Human_factory.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.obj
+.PHONY : Class/Manager/Factory/Cpp/Human_factory.cpp.obj
+
+Class/Manager/Factory/Cpp/Human_factory.i: Class/Manager/Factory/Cpp/Human_factory.cpp.i
+.PHONY : Class/Manager/Factory/Cpp/Human_factory.i
+
+# target to preprocess a source file
+Class/Manager/Factory/Cpp/Human_factory.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.i
+.PHONY : Class/Manager/Factory/Cpp/Human_factory.cpp.i
+
+Class/Manager/Factory/Cpp/Human_factory.s: Class/Manager/Factory/Cpp/Human_factory.cpp.s
+.PHONY : Class/Manager/Factory/Cpp/Human_factory.s
+
+# target to generate assembly for a file
+Class/Manager/Factory/Cpp/Human_factory.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Factory/Cpp/Human_factory.cpp.s
+.PHONY : Class/Manager/Factory/Cpp/Human_factory.cpp.s
 
 Class/Manager/File_manager/Cpp/Bed_loader.obj: Class/Manager/File_manager/Cpp/Bed_loader.cpp.obj
 .PHONY : Class/Manager/File_manager/Cpp/Bed_loader.obj
@@ -898,6 +1234,78 @@ Class/Manager/Input_manager/Cpp/Input_reader.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Input_manager/Cpp/Input_reader.cpp.s
 .PHONY : Class/Manager/Input_manager/Cpp/Input_reader.cpp.s
 
+Class/Manager/Persistence/Cpp/Auto_save_manager.obj: Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.obj
+.PHONY : Class/Manager/Persistence/Cpp/Auto_save_manager.obj
+
+# target to build an object file
+Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.obj
+.PHONY : Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.obj
+
+Class/Manager/Persistence/Cpp/Auto_save_manager.i: Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.i
+.PHONY : Class/Manager/Persistence/Cpp/Auto_save_manager.i
+
+# target to preprocess a source file
+Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.i
+.PHONY : Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.i
+
+Class/Manager/Persistence/Cpp/Auto_save_manager.s: Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.s
+.PHONY : Class/Manager/Persistence/Cpp/Auto_save_manager.s
+
+# target to generate assembly for a file
+Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.s
+.PHONY : Class/Manager/Persistence/Cpp/Auto_save_manager.cpp.s
+
+Class/Manager/Planting/Cpp/Planting_service.obj: Class/Manager/Planting/Cpp/Planting_service.cpp.obj
+.PHONY : Class/Manager/Planting/Cpp/Planting_service.obj
+
+# target to build an object file
+Class/Manager/Planting/Cpp/Planting_service.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.obj
+.PHONY : Class/Manager/Planting/Cpp/Planting_service.cpp.obj
+
+Class/Manager/Planting/Cpp/Planting_service.i: Class/Manager/Planting/Cpp/Planting_service.cpp.i
+.PHONY : Class/Manager/Planting/Cpp/Planting_service.i
+
+# target to preprocess a source file
+Class/Manager/Planting/Cpp/Planting_service.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.i
+.PHONY : Class/Manager/Planting/Cpp/Planting_service.cpp.i
+
+Class/Manager/Planting/Cpp/Planting_service.s: Class/Manager/Planting/Cpp/Planting_service.cpp.s
+.PHONY : Class/Manager/Planting/Cpp/Planting_service.s
+
+# target to generate assembly for a file
+Class/Manager/Planting/Cpp/Planting_service.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Planting/Cpp/Planting_service.cpp.s
+.PHONY : Class/Manager/Planting/Cpp/Planting_service.cpp.s
+
+Class/Manager/Simulation/Cpp/Simulation_service.obj: Class/Manager/Simulation/Cpp/Simulation_service.cpp.obj
+.PHONY : Class/Manager/Simulation/Cpp/Simulation_service.obj
+
+# target to build an object file
+Class/Manager/Simulation/Cpp/Simulation_service.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.obj
+.PHONY : Class/Manager/Simulation/Cpp/Simulation_service.cpp.obj
+
+Class/Manager/Simulation/Cpp/Simulation_service.i: Class/Manager/Simulation/Cpp/Simulation_service.cpp.i
+.PHONY : Class/Manager/Simulation/Cpp/Simulation_service.i
+
+# target to preprocess a source file
+Class/Manager/Simulation/Cpp/Simulation_service.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.i
+.PHONY : Class/Manager/Simulation/Cpp/Simulation_service.cpp.i
+
+Class/Manager/Simulation/Cpp/Simulation_service.s: Class/Manager/Simulation/Cpp/Simulation_service.cpp.s
+.PHONY : Class/Manager/Simulation/Cpp/Simulation_service.s
+
+# target to generate assembly for a file
+Class/Manager/Simulation/Cpp/Simulation_service.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/Manager/Simulation/Cpp/Simulation_service.cpp.s
+.PHONY : Class/Manager/Simulation/Cpp/Simulation_service.cpp.s
+
 Class/Manager/Time_manager/Cpp/Time_manager.obj: Class/Manager/Time_manager/Cpp/Time_manager.cpp.obj
 .PHONY : Class/Manager/Time_manager/Cpp/Time_manager.obj
 
@@ -969,6 +1377,30 @@ Class/UI/Cpp/BottomPanelWidget.s: Class/UI/Cpp/BottomPanelWidget.cpp.s
 Class/UI/Cpp/BottomPanelWidget.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/BottomPanelWidget.cpp.s
 .PHONY : Class/UI/Cpp/BottomPanelWidget.cpp.s
+
+Class/UI/Cpp/EnvironmentIndicatorsWidget.obj: Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.obj
+.PHONY : Class/UI/Cpp/EnvironmentIndicatorsWidget.obj
+
+# target to build an object file
+Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.obj
+.PHONY : Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.obj
+
+Class/UI/Cpp/EnvironmentIndicatorsWidget.i: Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.i
+.PHONY : Class/UI/Cpp/EnvironmentIndicatorsWidget.i
+
+# target to preprocess a source file
+Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.i
+.PHONY : Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.i
+
+Class/UI/Cpp/EnvironmentIndicatorsWidget.s: Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.s
+.PHONY : Class/UI/Cpp/EnvironmentIndicatorsWidget.s
+
+# target to generate assembly for a file
+Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\GreenhouseSimulator.dir\build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.s
+.PHONY : Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.s
 
 Class/UI/Cpp/MainWindow.obj: Class/UI/Cpp/MainWindow.cpp.obj
 .PHONY : Class/UI/Cpp/MainWindow.obj
@@ -1056,6 +1488,9 @@ help:
 	@echo ... Class/Base/Cpp/Bed.obj
 	@echo ... Class/Base/Cpp/Bed.i
 	@echo ... Class/Base/Cpp/Bed.s
+	@echo ... Class/Base/Cpp/Bed_inventory.obj
+	@echo ... Class/Base/Cpp/Bed_inventory.i
+	@echo ... Class/Base/Cpp/Bed_inventory.s
 	@echo ... Class/Base/Cpp/Equipment.obj
 	@echo ... Class/Base/Cpp/Equipment.i
 	@echo ... Class/Base/Cpp/Equipment.s
@@ -1071,6 +1506,12 @@ help:
 	@echo ... Class/Base/Cpp/Plant.obj
 	@echo ... Class/Base/Cpp/Plant.i
 	@echo ... Class/Base/Cpp/Plant.s
+	@echo ... Class/Base/Cpp/Plant_identity.obj
+	@echo ... Class/Base/Cpp/Plant_identity.i
+	@echo ... Class/Base/Cpp/Plant_identity.s
+	@echo ... Class/Base/Cpp/Plant_traits.obj
+	@echo ... Class/Base/Cpp/Plant_traits.i
+	@echo ... Class/Base/Cpp/Plant_traits.s
 	@echo ... Class/Base/Cpp/Schedule.obj
 	@echo ... Class/Base/Cpp/Schedule.i
 	@echo ... Class/Base/Cpp/Schedule.s
@@ -1080,6 +1521,9 @@ help:
 	@echo ... Class/Base/Cpp/Weather.obj
 	@echo ... Class/Base/Cpp/Weather.i
 	@echo ... Class/Base/Cpp/Weather.s
+	@echo ... Class/Greenhouse/Cpp/Greenhouse_manager.obj
+	@echo ... Class/Greenhouse/Cpp/Greenhouse_manager.i
+	@echo ... Class/Greenhouse/Cpp/Greenhouse_manager.s
 	@echo ... Class/Inheritor/Equipment/Cpp/Permanent_Equipment.obj
 	@echo ... Class/Inheritor/Equipment/Cpp/Permanent_Equipment.i
 	@echo ... Class/Inheritor/Equipment/Cpp/Permanent_Equipment.s
@@ -1092,12 +1536,21 @@ help:
 	@echo ... Class/Inheritor/Human/Cpp/Operator.obj
 	@echo ... Class/Inheritor/Human/Cpp/Operator.i
 	@echo ... Class/Inheritor/Human/Cpp/Operator.s
+	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.obj
+	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.i
+	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.s
+	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.obj
+	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.i
+	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.s
 	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.obj
 	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.i
 	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.s
 	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.obj
 	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.i
 	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.s
+	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.obj
+	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.i
+	@echo ... Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.s
 	@echo ... Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.obj
 	@echo ... Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.i
 	@echo ... Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.s
@@ -1119,6 +1572,27 @@ help:
 	@echo ... Class/Logger/Cpp/System_logger.obj
 	@echo ... Class/Logger/Cpp/System_logger.i
 	@echo ... Class/Logger/Cpp/System_logger.s
+	@echo ... Class/Manager/Authorization/Cpp/Authorization_manager.obj
+	@echo ... Class/Manager/Authorization/Cpp/Authorization_manager.i
+	@echo ... Class/Manager/Authorization/Cpp/Authorization_manager.s
+	@echo ... Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.obj
+	@echo ... Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.i
+	@echo ... Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.s
+	@echo ... Class/Manager/Bed_care/Cpp/Bed_care_service.obj
+	@echo ... Class/Manager/Bed_care/Cpp/Bed_care_service.i
+	@echo ... Class/Manager/Bed_care/Cpp/Bed_care_service.s
+	@echo ... Class/Manager/Bed_management/Cpp/Bed_management_service.obj
+	@echo ... Class/Manager/Bed_management/Cpp/Bed_management_service.i
+	@echo ... Class/Manager/Bed_management/Cpp/Bed_management_service.s
+	@echo ... Class/Manager/Equipment_service/Cpp/Equipment_repair_service.obj
+	@echo ... Class/Manager/Equipment_service/Cpp/Equipment_repair_service.i
+	@echo ... Class/Manager/Equipment_service/Cpp/Equipment_repair_service.s
+	@echo ... Class/Manager/Factory/Cpp/Equipment_factory.obj
+	@echo ... Class/Manager/Factory/Cpp/Equipment_factory.i
+	@echo ... Class/Manager/Factory/Cpp/Equipment_factory.s
+	@echo ... Class/Manager/Factory/Cpp/Human_factory.obj
+	@echo ... Class/Manager/Factory/Cpp/Human_factory.i
+	@echo ... Class/Manager/Factory/Cpp/Human_factory.s
 	@echo ... Class/Manager/File_manager/Cpp/Bed_loader.obj
 	@echo ... Class/Manager/File_manager/Cpp/Bed_loader.i
 	@echo ... Class/Manager/File_manager/Cpp/Bed_loader.s
@@ -1146,6 +1620,15 @@ help:
 	@echo ... Class/Manager/Input_manager/Cpp/Input_reader.obj
 	@echo ... Class/Manager/Input_manager/Cpp/Input_reader.i
 	@echo ... Class/Manager/Input_manager/Cpp/Input_reader.s
+	@echo ... Class/Manager/Persistence/Cpp/Auto_save_manager.obj
+	@echo ... Class/Manager/Persistence/Cpp/Auto_save_manager.i
+	@echo ... Class/Manager/Persistence/Cpp/Auto_save_manager.s
+	@echo ... Class/Manager/Planting/Cpp/Planting_service.obj
+	@echo ... Class/Manager/Planting/Cpp/Planting_service.i
+	@echo ... Class/Manager/Planting/Cpp/Planting_service.s
+	@echo ... Class/Manager/Simulation/Cpp/Simulation_service.obj
+	@echo ... Class/Manager/Simulation/Cpp/Simulation_service.i
+	@echo ... Class/Manager/Simulation/Cpp/Simulation_service.s
 	@echo ... Class/Manager/Time_manager/Cpp/Time_manager.obj
 	@echo ... Class/Manager/Time_manager/Cpp/Time_manager.i
 	@echo ... Class/Manager/Time_manager/Cpp/Time_manager.s
@@ -1155,6 +1638,9 @@ help:
 	@echo ... Class/UI/Cpp/BottomPanelWidget.obj
 	@echo ... Class/UI/Cpp/BottomPanelWidget.i
 	@echo ... Class/UI/Cpp/BottomPanelWidget.s
+	@echo ... Class/UI/Cpp/EnvironmentIndicatorsWidget.obj
+	@echo ... Class/UI/Cpp/EnvironmentIndicatorsWidget.i
+	@echo ... Class/UI/Cpp/EnvironmentIndicatorsWidget.s
 	@echo ... Class/UI/Cpp/MainWindow.obj
 	@echo ... Class/UI/Cpp/MainWindow.i
 	@echo ... Class/UI/Cpp/MainWindow.s

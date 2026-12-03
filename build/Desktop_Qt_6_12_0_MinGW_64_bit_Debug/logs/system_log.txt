@@ -1,0 +1,18 @@
+[2026-12-03 00:11:05] === ЗАПУСК ПРОГРАММЫ ===
+[2026-12-03 00:12:29] Пользователь закрыл окно программы.
+[2026-12-03 00:12:29] === ЗАВЕРШЕНИЕ ПРОГРАММЫ ===
+[2026-12-03 00:12:31] === ЗАПУСК ПРОГРАММЫ ===
+[2026-12-03 00:12:46] Загружена папка исходных данных: C:/Users/Roman/Desktop/GreenhouseSimulator_RU_Greenhouse_Catalog_Delete/auth_work/sample_greenhouses/Теплица 1
+[2026-12-03 00:12:46] Загружено сотрудников: 5, операторов: 2, агрономов: 3
+[2026-12-03 00:12:46] Автоматическое сохранение: C:/Users/Roman/Desktop/GreenhouseSimulator_RU_Greenhouse_Catalog_Delete/auth_work/sample_greenhouses/Теплица 1
+[2026-12-03 00:12:46] Автоматическое сохранение: C:/Users/Roman/Desktop/GreenhouseSimulator_RU_Greenhouse_Catalog_Delete/auth_work/sample_greenhouses/Теплица 1
+[2026-12-03 00:12:46] Автоматическое сохранение: C:/Users/Roman/Desktop/GreenhouseSimulator_RU_Greenhouse_Catalog_Delete/auth_work/sample_greenhouses/Теплица 1
+[2026-12-03 00:13:03] Успешная авторизация оператора: Петров Пётр Петрович
+[2026-12-03 00:13:03] Автоматическое сохранение: C:/Users/Roman/Desktop/GreenhouseSimulator_RU_Greenhouse_Catalog_Delete/auth_work/sample_greenhouses/Теплица 1
+[2026-12-03 00:13:03] Выбрана теплица: C:/Users/Roman/Desktop/GreenhouseSimulator_RU_Greenhouse_Catalog_Delete/auth_work/sample_greenhouses/Теплица 1
+[2026-12-03 00:21:05] Автоматическое сохранение: C:/Users/Roman/Desktop/GreenhouseSimulator_RU_Greenhouse_Catalog_Delete/auth_work/sample_greenhouses/Теплица 1
+[2026-12-03 00:21:05] Пользователь закрыл окно программы.
+[2026-12-03 00:21:05] === ЗАВЕРШЕНИЕ ПРОГРАММЫ ===
+[2026-12-03 09:30:08] === ЗАПУСК ПРОГРАММЫ ===
+[2026-12-03 09:30:24] Пользователь закрыл окно программы.
+[2026-12-03 09:30:24] === ЗАВЕРШЕНИЕ ПРОГРАММЫ ===

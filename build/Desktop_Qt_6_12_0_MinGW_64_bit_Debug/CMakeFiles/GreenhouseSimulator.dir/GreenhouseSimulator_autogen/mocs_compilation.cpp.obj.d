@@ -401,7 +401,14 @@ CMakeFiles/GreenhouseSimulator.dir/GreenhouseSimulator_autogen/mocs_compilation.
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/QPushButton \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qpushbutton.h \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qabstractbutton.h \
+ C:/Qt/6.12.0/mingw_64/include/QtWidgets/QToolButton \
+ C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtoolbutton.h \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/QString \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/QStringList \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/QHash \
+ C:/Qt/6.12.0/mingw_64/include/QtGui/QPixmap \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Bed.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Bed_inventory.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Template/Collection.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/All_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Greenhouse_exception.h \
@@ -440,8 +447,12 @@ CMakeFiles/GreenhouseSimulator.dir/GreenhouseSimulator_autogen/mocs_compilation.
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/File_open_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/File_format_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Invalid_argument_exception.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Invalid_birth_year_exception.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Warehouse_permission_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Plant.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Growth_stage.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Plant_traits.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Plant_identity.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Equipment.h \
  C:/Qt/6.12.0/mingw_64/include/QtGui/qtextcursor.h \
  C:/Qt/6.12.0/mingw_64/include/QtGui/qtextformat.h \
@@ -470,6 +481,8 @@ CMakeFiles/GreenhouseSimulator.dir/GreenhouseSimulator_autogen/mocs_compilation.
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtabwidget.h \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qrubberband.h \
  C:/Qt/6.12.0/mingw_64/include/QtCore/qabstractitemmodel.h \
+ C:\Users\Roman\Desktop\course\ POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\GreenhouseSimulator_autogen\S2DYA7EHM4/moc_EnvironmentIndicatorsWidget.cpp \
+ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/UI/Header/EnvironmentIndicatorsWidget.h \
  C:\Users\Roman\Desktop\course\ POTHL\codeofcourse\build\Desktop_Qt_6_12_0_MinGW_64_bit_Debug\GreenhouseSimulator_autogen\S2DYA7EHM4/moc_MainWindow.cpp \
  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/UI/Header/MainWindow.h \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/QMainWindow \
@@ -484,7 +497,9 @@ CMakeFiles/GreenhouseSimulator.dir/GreenhouseSimulator_autogen/mocs_compilation.
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/QListWidget \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qlistwidget.h \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qlistview.h \
- C:/Qt/6.12.0/mingw_64/include/QtCore/QMap \
+ C:/Qt/6.12.0/mingw_64/include/QtWidgets/QTableWidget \
+ C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtablewidget.h \
+ C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtableview.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Manager/File_manager/Header/File_manager.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Manager/File_manager/Header/Plant_type_data.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Greenhouse.h \
@@ -499,4 +514,13 @@ CMakeFiles/GreenhouseSimulator.dir/GreenhouseSimulator_autogen/mocs_compilation.
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/x86_64-w64-mingw32/bits/basic_file.h \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/x86_64-w64-mingw32/bits/c++io.h \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/fstream.tcc \
- C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Logger/Header/Action_logger.h
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Logger/Header/Action_logger.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Greenhouse/Header/Greenhouse_manager.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Manager/Persistence/Header/Auto_save_manager.h \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/QObject \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/QTimer \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/qtimer.h \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/qbasictimer.h \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/qabstracteventdispatcher.h \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/qeventloop.h \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/qdeadlinetimer.h

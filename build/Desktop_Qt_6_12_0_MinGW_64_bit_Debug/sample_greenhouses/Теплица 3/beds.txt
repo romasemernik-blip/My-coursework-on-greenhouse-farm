@@ -1,0 +1,853 @@
+[BED]
+row=1
+crop_row=3
+length=7
+width=2.5
+light_intensity=70
+lighting_on=0
+agronomist=Кузнецов Павел Олегович
+ph=6.8
+moisture=74
+readiness=0
+  [PLANT]
+  id=tomato_3_1_1
+  type=Томат
+  visual_id=tomato
+  optimal_light=70
+  height=0.21
+  occupied_area=0.25
+  water_req=1.5
+  opt_temp=22.5
+  opt_hum=60
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=0
+  growth_speed=1.2
+  stage=3
+  stage_prog=0.7
+  stage_dur=300
+  [/PLANT]
+  [PLANT]
+  id=tomato_3_1_2
+  type=Томат
+  visual_id=tomato
+  optimal_light=70
+  height=0.28
+  occupied_area=0.25
+  water_req=1.5
+  opt_temp=22.5
+  opt_hum=60
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=1
+  growth_speed=1.2
+  stage=1
+  stage_prog=0.15
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=tomato_3_1_3
+  type=Томат
+  visual_id=tomato
+  optimal_light=70
+  height=0.35
+  occupied_area=0.25
+  water_req=1.5
+  opt_temp=22.5
+  opt_hum=60
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=2
+  growth_speed=1.2
+  stage=0
+  stage_prog=0
+  stage_dur=120
+  [/PLANT]
+  [PLANT]
+  id=tomato_3_1_4
+  type=Томат
+  visual_id=tomato
+  optimal_light=70
+  height=0.42
+  occupied_area=0.25
+  water_req=1.5
+  opt_temp=22.5
+  opt_hum=60
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=3
+  growth_speed=1.2
+  stage=1
+  stage_prog=0.25
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=tomato_3_1_5
+  type=Томат
+  visual_id=tomato
+  optimal_light=70
+  height=0.49
+  occupied_area=0.25
+  water_req=1.5
+  opt_temp=22.5
+  opt_hum=60
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=4
+  growth_speed=1.2
+  stage=1
+  stage_prog=0.55
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=tomato_3_1_6
+  type=Томат
+  visual_id=tomato
+  optimal_light=70
+  height=0.56
+  occupied_area=0.25
+  water_req=1.5
+  opt_temp=22.5
+  opt_hum=60
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=5
+  growth_speed=1.2
+  stage=2
+  stage_prog=0.35
+  stage_dur=180
+  [/PLANT]
+[/BED]
+
+
+[BED]
+row=2
+crop_row=3
+length=7
+width=2.5
+light_intensity=75
+lighting_on=0
+agronomist=Иванов Иван Иванович
+ph=6.5
+moisture=64
+readiness=0
+  [PLANT]
+  id=cucumber_3_2_1
+  type=Огурец
+  visual_id=cucumber
+  optimal_light=75
+  height=0.21
+  occupied_area=0.3
+  water_req=2
+  opt_temp=24
+  opt_hum=70
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=0
+  growth_speed=1.5
+  stage=1
+  stage_prog=0.15
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=cucumber_3_2_2
+  type=Огурец
+  visual_id=cucumber
+  optimal_light=75
+  height=0.28
+  occupied_area=0.3
+  water_req=2
+  opt_temp=24
+  opt_hum=70
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=1
+  growth_speed=1.5
+  stage=0
+  stage_prog=0
+  stage_dur=120
+  [/PLANT]
+  [PLANT]
+  id=cucumber_3_2_3
+  type=Огурец
+  visual_id=cucumber
+  optimal_light=75
+  height=0.35
+  occupied_area=0.3
+  water_req=2
+  opt_temp=24
+  opt_hum=70
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=2
+  growth_speed=1.5
+  stage=1
+  stage_prog=0.25
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=cucumber_3_2_4
+  type=Огурец
+  visual_id=cucumber
+  optimal_light=75
+  height=0.42
+  occupied_area=0.3
+  water_req=2
+  opt_temp=24
+  opt_hum=70
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=3
+  growth_speed=1.5
+  stage=1
+  stage_prog=0.55
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=cucumber_3_2_5
+  type=Огурец
+  visual_id=cucumber
+  optimal_light=75
+  height=0.49
+  occupied_area=0.3
+  water_req=2
+  opt_temp=24
+  opt_hum=70
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=4
+  growth_speed=1.5
+  stage=2
+  stage_prog=0.35
+  stage_dur=180
+  [/PLANT]
+  [PLANT]
+  id=cucumber_3_2_6
+  type=Огурец
+  visual_id=cucumber
+  optimal_light=75
+  height=0.56
+  occupied_area=0.3
+  water_req=2
+  opt_temp=24
+  opt_hum=70
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=5
+  growth_speed=1.5
+  stage=3
+  stage_prog=0.7
+  stage_dur=300
+  [/PLANT]
+[/BED]
+
+
+[BED]
+row=3
+crop_row=3
+length=7
+width=2.5
+light_intensity=65
+lighting_on=0
+agronomist=Смирнова Анна Сергеевна
+ph=6.5
+moisture=71
+readiness=0
+  [PLANT]
+  id=pepper_3_3_1
+  type=Перец
+  visual_id=pepper
+  optimal_light=65
+  height=0.21
+  occupied_area=0.2
+  water_req=1.8
+  opt_temp=25
+  opt_hum=65
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=0
+  growth_speed=1.1
+  stage=0
+  stage_prog=0
+  stage_dur=120
+  [/PLANT]
+  [PLANT]
+  id=pepper_3_3_2
+  type=Перец
+  visual_id=pepper
+  optimal_light=65
+  height=0.28
+  occupied_area=0.2
+  water_req=1.8
+  opt_temp=25
+  opt_hum=65
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=1
+  growth_speed=1.1
+  stage=1
+  stage_prog=0.25
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=pepper_3_3_3
+  type=Перец
+  visual_id=pepper
+  optimal_light=65
+  height=0.35
+  occupied_area=0.2
+  water_req=1.8
+  opt_temp=25
+  opt_hum=65
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=2
+  growth_speed=1.1
+  stage=1
+  stage_prog=0.55
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=pepper_3_3_4
+  type=Перец
+  visual_id=pepper
+  optimal_light=65
+  height=0.42
+  occupied_area=0.2
+  water_req=1.8
+  opt_temp=25
+  opt_hum=65
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=3
+  growth_speed=1.1
+  stage=2
+  stage_prog=0.35
+  stage_dur=180
+  [/PLANT]
+  [PLANT]
+  id=pepper_3_3_5
+  type=Перец
+  visual_id=pepper
+  optimal_light=65
+  height=0.49
+  occupied_area=0.2
+  water_req=1.8
+  opt_temp=25
+  opt_hum=65
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=4
+  growth_speed=1.1
+  stage=3
+  stage_prog=0.7
+  stage_dur=300
+  [/PLANT]
+  [PLANT]
+  id=pepper_3_3_6
+  type=Перец
+  visual_id=pepper
+  optimal_light=65
+  height=0.56
+  occupied_area=0.2
+  water_req=1.8
+  opt_temp=25
+  opt_hum=65
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=5
+  growth_speed=1.1
+  stage=1
+  stage_prog=0.15
+  stage_dur=240
+  [/PLANT]
+[/BED]
+
+
+[BED]
+row=4
+crop_row=3
+length=7
+width=2.5
+light_intensity=60
+lighting_on=0
+agronomist=Кузнецов Павел Олегович
+ph=6.8
+moisture=61
+readiness=0
+  [PLANT]
+  id=garlic_3_4_1
+  type=Чеснок
+  visual_id=garlic
+  optimal_light=60
+  height=0.21
+  occupied_area=0.25
+  water_req=1
+  opt_temp=18
+  opt_hum=55
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=0
+  growth_speed=0.8
+  stage=1
+  stage_prog=0.25
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=garlic_3_4_2
+  type=Чеснок
+  visual_id=garlic
+  optimal_light=60
+  height=0.28
+  occupied_area=0.25
+  water_req=1
+  opt_temp=18
+  opt_hum=55
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=1
+  growth_speed=0.8
+  stage=1
+  stage_prog=0.55
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=garlic_3_4_3
+  type=Чеснок
+  visual_id=garlic
+  optimal_light=60
+  height=0.35
+  occupied_area=0.25
+  water_req=1
+  opt_temp=18
+  opt_hum=55
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=2
+  growth_speed=0.8
+  stage=2
+  stage_prog=0.35
+  stage_dur=180
+  [/PLANT]
+  [PLANT]
+  id=garlic_3_4_4
+  type=Чеснок
+  visual_id=garlic
+  optimal_light=60
+  height=0.42
+  occupied_area=0.25
+  water_req=1
+  opt_temp=18
+  opt_hum=55
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=3
+  growth_speed=0.8
+  stage=3
+  stage_prog=0.7
+  stage_dur=300
+  [/PLANT]
+  [PLANT]
+  id=garlic_3_4_5
+  type=Чеснок
+  visual_id=garlic
+  optimal_light=60
+  height=0.49
+  occupied_area=0.25
+  water_req=1
+  opt_temp=18
+  opt_hum=55
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=4
+  growth_speed=0.8
+  stage=1
+  stage_prog=0.15
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=garlic_3_4_6
+  type=Чеснок
+  visual_id=garlic
+  optimal_light=60
+  height=0.56
+  occupied_area=0.25
+  water_req=1
+  opt_temp=18
+  opt_hum=55
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=5
+  growth_speed=0.8
+  stage=0
+  stage_prog=0
+  stage_dur=120
+  [/PLANT]
+[/BED]
+
+
+[BED]
+row=5
+crop_row=3
+length=7
+width=2.5
+light_intensity=75
+lighting_on=0
+agronomist=Иванов Иван Иванович
+ph=6.5
+moisture=68
+readiness=0
+  [PLANT]
+  id=eggplant_3_5_1
+  type=Баклажан
+  visual_id=eggplant
+  optimal_light=75
+  height=0.21
+  occupied_area=0.25
+  water_req=2.1
+  opt_temp=26
+  opt_hum=65
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=0
+  growth_speed=1
+  stage=1
+  stage_prog=0.55
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=eggplant_3_5_2
+  type=Баклажан
+  visual_id=eggplant
+  optimal_light=75
+  height=0.28
+  occupied_area=0.25
+  water_req=2.1
+  opt_temp=26
+  opt_hum=65
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=1
+  growth_speed=1
+  stage=2
+  stage_prog=0.35
+  stage_dur=180
+  [/PLANT]
+  [PLANT]
+  id=eggplant_3_5_3
+  type=Баклажан
+  visual_id=eggplant
+  optimal_light=75
+  height=0.35
+  occupied_area=0.25
+  water_req=2.1
+  opt_temp=26
+  opt_hum=65
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=2
+  growth_speed=1
+  stage=3
+  stage_prog=0.7
+  stage_dur=300
+  [/PLANT]
+  [PLANT]
+  id=eggplant_3_5_4
+  type=Баклажан
+  visual_id=eggplant
+  optimal_light=75
+  height=0.42
+  occupied_area=0.25
+  water_req=2.1
+  opt_temp=26
+  opt_hum=65
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=3
+  growth_speed=1
+  stage=1
+  stage_prog=0.15
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=eggplant_3_5_5
+  type=Баклажан
+  visual_id=eggplant
+  optimal_light=75
+  height=0.49
+  occupied_area=0.25
+  water_req=2.1
+  opt_temp=26
+  opt_hum=65
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=4
+  growth_speed=1
+  stage=0
+  stage_prog=0
+  stage_dur=120
+  [/PLANT]
+  [PLANT]
+  id=eggplant_3_5_6
+  type=Баклажан
+  visual_id=eggplant
+  optimal_light=75
+  height=0.56
+  occupied_area=0.25
+  water_req=2.1
+  opt_temp=26
+  opt_hum=65
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=5
+  growth_speed=1
+  stage=1
+  stage_prog=0.25
+  stage_dur=240
+  [/PLANT]
+[/BED]
+
+
+[BED]
+row=6
+crop_row=3
+length=7
+width=2.5
+light_intensity=65
+lighting_on=0
+agronomist=Смирнова Анна Сергеевна
+ph=6.8
+moisture=58
+readiness=0
+  [PLANT]
+  id=carrot_3_6_1
+  type=Морковь
+  visual_id=carrot
+  optimal_light=65
+  height=0.21
+  occupied_area=0.2
+  water_req=1
+  opt_temp=18
+  opt_hum=55
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=0
+  growth_speed=0.9
+  stage=2
+  stage_prog=0.35
+  stage_dur=180
+  [/PLANT]
+  [PLANT]
+  id=carrot_3_6_2
+  type=Морковь
+  visual_id=carrot
+  optimal_light=65
+  height=0.28
+  occupied_area=0.2
+  water_req=1
+  opt_temp=18
+  opt_hum=55
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=1
+  growth_speed=0.9
+  stage=3
+  stage_prog=0.7
+  stage_dur=300
+  [/PLANT]
+  [PLANT]
+  id=carrot_3_6_3
+  type=Морковь
+  visual_id=carrot
+  optimal_light=65
+  height=0.35
+  occupied_area=0.2
+  water_req=1
+  opt_temp=18
+  opt_hum=55
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=2
+  growth_speed=0.9
+  stage=1
+  stage_prog=0.15
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=carrot_3_6_4
+  type=Морковь
+  visual_id=carrot
+  optimal_light=65
+  height=0.42
+  occupied_area=0.2
+  water_req=1
+  opt_temp=18
+  opt_hum=55
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=3
+  growth_speed=0.9
+  stage=0
+  stage_prog=0
+  stage_dur=120
+  [/PLANT]
+  [PLANT]
+  id=carrot_3_6_5
+  type=Морковь
+  visual_id=carrot
+  optimal_light=65
+  height=0.49
+  occupied_area=0.2
+  water_req=1
+  opt_temp=18
+  opt_hum=55
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=4
+  growth_speed=0.9
+  stage=1
+  stage_prog=0.25
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=carrot_3_6_6
+  type=Морковь
+  visual_id=carrot
+  optimal_light=65
+  height=0.56
+  occupied_area=0.2
+  water_req=1
+  opt_temp=18
+  opt_hum=55
+  opt_ph=6.8
+  opt_co2=800
+  bed_slot=5
+  growth_speed=0.9
+  stage=1
+  stage_prog=0.55
+  stage_dur=240
+  [/PLANT]
+[/BED]
+
+
+[BED]
+row=7
+crop_row=3
+length=7
+width=2.5
+light_intensity=55
+lighting_on=0
+agronomist=Кузнецов Павел Олегович
+ph=6.5
+moisture=65
+readiness=0
+  [PLANT]
+  id=lettuce_3_7_1
+  type=Салат
+  visual_id=lettuce
+  optimal_light=55
+  height=0.21
+  occupied_area=0.2
+  water_req=1.2
+  opt_temp=17
+  opt_hum=70
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=0
+  growth_speed=1.3
+  stage=3
+  stage_prog=0.7
+  stage_dur=300
+  [/PLANT]
+  [PLANT]
+  id=lettuce_3_7_2
+  type=Салат
+  visual_id=lettuce
+  optimal_light=55
+  height=0.28
+  occupied_area=0.2
+  water_req=1.2
+  opt_temp=17
+  opt_hum=70
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=1
+  growth_speed=1.3
+  stage=1
+  stage_prog=0.15
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=lettuce_3_7_3
+  type=Салат
+  visual_id=lettuce
+  optimal_light=55
+  height=0.35
+  occupied_area=0.2
+  water_req=1.2
+  opt_temp=17
+  opt_hum=70
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=2
+  growth_speed=1.3
+  stage=0
+  stage_prog=0
+  stage_dur=120
+  [/PLANT]
+  [PLANT]
+  id=lettuce_3_7_4
+  type=Салат
+  visual_id=lettuce
+  optimal_light=55
+  height=0.42
+  occupied_area=0.2
+  water_req=1.2
+  opt_temp=17
+  opt_hum=70
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=3
+  growth_speed=1.3
+  stage=1
+  stage_prog=0.25
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=lettuce_3_7_5
+  type=Салат
+  visual_id=lettuce
+  optimal_light=55
+  height=0.49
+  occupied_area=0.2
+  water_req=1.2
+  opt_temp=17
+  opt_hum=70
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=4
+  growth_speed=1.3
+  stage=1
+  stage_prog=0.55
+  stage_dur=240
+  [/PLANT]
+  [PLANT]
+  id=lettuce_3_7_6
+  type=Салат
+  visual_id=lettuce
+  optimal_light=55
+  height=0.56
+  occupied_area=0.2
+  water_req=1.2
+  opt_temp=17
+  opt_hum=70
+  opt_ph=6.5
+  opt_co2=800
+  bed_slot=5
+  growth_speed=1.3
+  stage=2
+  stage_prog=0.35
+  stage_dur=180
+  [/PLANT]
+[/BED]
+

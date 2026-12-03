@@ -411,13 +411,15 @@ CMakeFiles/GreenhouseSimulator.dir/main.cpp.obj: \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/QListWidget \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qlistwidget.h \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qlistview.h \
+ C:/Qt/6.12.0/mingw_64/include/QtWidgets/QTableWidget \
+ C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtablewidget.h \
+ C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtableview.h \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/QLabel \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qlabel.h \
  C:/Qt/6.12.0/mingw_64/include/QtGui/qpicture.h \
  C:/Qt/6.12.0/mingw_64/include/QtCore/qiodevice.h \
  C:/Qt/6.12.0/mingw_64/include/QtGui/qtextdocument.h \
  C:/Qt/6.12.0/mingw_64/include/QtCore/qurl.h \
- C:/Qt/6.12.0/mingw_64/include/QtCore/QMap \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/UI/Header/BedsWidget.h \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/QWidget \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/QGridLayout \
@@ -428,7 +430,14 @@ CMakeFiles/GreenhouseSimulator.dir/main.cpp.obj: \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/QPushButton \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qpushbutton.h \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qabstractbutton.h \
+ C:/Qt/6.12.0/mingw_64/include/QtWidgets/QToolButton \
+ C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtoolbutton.h \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/QString \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/QStringList \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/QHash \
+ C:/Qt/6.12.0/mingw_64/include/QtGui/QPixmap \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Bed.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Bed_inventory.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Template/Collection.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/All_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Greenhouse_exception.h \
@@ -467,8 +476,12 @@ CMakeFiles/GreenhouseSimulator.dir/main.cpp.obj: \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/File_open_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/File_format_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Invalid_argument_exception.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Invalid_birth_year_exception.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Exception/Header/Warehouse_permission_exception.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Plant.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Growth_stage.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Plant_traits.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Plant_identity.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Equipment.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/UI/Header/BottomPanelWidget.h \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/QTextEdit \
@@ -479,6 +492,7 @@ CMakeFiles/GreenhouseSimulator.dir/main.cpp.obj: \
  C:/Qt/6.12.0/mingw_64/include/QtGui/qpen.h \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/QComboBox \
  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qcombobox.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/UI/Header/EnvironmentIndicatorsWidget.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Manager/File_manager/Header/File_manager.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Manager/File_manager/Header/Plant_type_data.h \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Base/Header/Greenhouse.h \
@@ -494,14 +508,19 @@ CMakeFiles/GreenhouseSimulator.dir/main.cpp.obj: \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/x86_64-w64-mingw32/bits/c++io.h \
  C:/Qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/bits/fstream.tcc \
  C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Logger/Header/Action_logger.h \
- C:/Qt/6.12.0/mingw_64/include/QtWidgets/QApplication \
- C:/Qt/6.12.0/mingw_64/include/QtWidgets/qapplication.h \
- C:/Qt/6.12.0/mingw_64/include/QtCore/qcoreapplication.h \
- C:/Qt/6.12.0/mingw_64/include/QtCore/qcoreevent.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Greenhouse/Header/Greenhouse_manager.h \
+ C:/Users/Roman/Desktop/COURSE~1/CODEOF~1/Class/Manager/Persistence/Header/Auto_save_manager.h \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/QObject \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/QTimer \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/qtimer.h \
  C:/Qt/6.12.0/mingw_64/include/QtCore/qbasictimer.h \
  C:/Qt/6.12.0/mingw_64/include/QtCore/qabstracteventdispatcher.h \
  C:/Qt/6.12.0/mingw_64/include/QtCore/qeventloop.h \
  C:/Qt/6.12.0/mingw_64/include/QtCore/qdeadlinetimer.h \
+ C:/Qt/6.12.0/mingw_64/include/QtWidgets/QApplication \
+ C:/Qt/6.12.0/mingw_64/include/QtWidgets/qapplication.h \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/qcoreapplication.h \
+ C:/Qt/6.12.0/mingw_64/include/QtCore/qcoreevent.h \
  C:/Qt/6.12.0/mingw_64/include/QtCore/qnativeinterface.h \
  C:/Qt/6.12.0/mingw_64/include/QtCore/qcoreapplication_platform.h \
  C:/Qt/6.12.0/mingw_64/include/QtGui/qguiapplication.h \

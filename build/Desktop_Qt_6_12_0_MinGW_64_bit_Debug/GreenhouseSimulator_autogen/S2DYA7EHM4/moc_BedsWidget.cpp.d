@@ -1,5 +1,8 @@
 C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_64_bit_Debug/GreenhouseSimulator_autogen/S2DYA7EHM4/moc_BedsWidget.cpp: C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/UI/Header/BedsWidget.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_64_bit_Debug/GreenhouseSimulator_autogen/moc_predefs.h \
+  C:/Qt/6.12.0/mingw_64/include/QtCore/QHash \
+  C:/Qt/6.12.0/mingw_64/include/QtCore/QString \
+  C:/Qt/6.12.0/mingw_64/include/QtCore/QStringList \
   C:/Qt/6.12.0/mingw_64/include/QtCore/q17memory.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/q20bit.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/q20functional.h \
@@ -131,6 +134,7 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Qt/6.12.0/mingw_64/include/QtCore/qversiontagging.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qxptype_traits.h \
   C:/Qt/6.12.0/mingw_64/include/QtCore/qyieldcpu.h \
+  C:/Qt/6.12.0/mingw_64/include/QtGui/QPixmap \
   C:/Qt/6.12.0/mingw_64/include/QtGui/qaction.h \
   C:/Qt/6.12.0/mingw_64/include/QtGui/qbitmap.h \
   C:/Qt/6.12.0/mingw_64/include/QtGui/qbrush.h \
@@ -162,6 +166,7 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/QGridLayout \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/QLabel \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/QPushButton \
+  C:/Qt/6.12.0/mingw_64/include/QtWidgets/QToolButton \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/QWidget \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qabstractbutton.h \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qboxlayout.h \
@@ -172,6 +177,7 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qlayoutitem.h \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qpushbutton.h \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qsizepolicy.h \
+  C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtoolbutton.h \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtwidgets-config.h \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtwidgetsexports.h \
   C:/Qt/6.12.0/mingw_64/include/QtWidgets/qtwidgetsglobal.h \
@@ -424,9 +430,12 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/wchar.h \
   C:/Qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/wctype.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Bed.h \
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Bed_inventory.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Equipment.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Growth_stage.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Plant.h \
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Plant_identity.h \
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Base/Header/Plant_traits.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/All_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Bed_not_found_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Equipment_failure_exception.h \
@@ -436,8 +445,10 @@ C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/build/Desktop_Qt_6_12_0_MinGW_
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Greenhouse_full_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Insufficient_energy_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Invalid_argument_exception.h \
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Invalid_birth_year_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Operation_conflict_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Plant_dead_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Sensor_read_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Storage_overflow_exception.h \
+  C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Exception/Header/Warehouse_permission_exception.h \
   C:/Users/Roman/Desktop/course\ POTHL/codeofcourse/Class/Template/Collection.h

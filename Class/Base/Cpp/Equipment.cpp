@@ -4,10 +4,7 @@
 
 Equipment::Equipment(const std::string_view name, double energy_requirement)
     : name_(name)
-    , is_broken_(false)
-    , is_on_(false)
     , energy_requirement_(energy_requirement)
-    , wear_level_(0.0)
 {
     if (name.empty())
         throw Invalid_argument_exception("name", "must not be empty");

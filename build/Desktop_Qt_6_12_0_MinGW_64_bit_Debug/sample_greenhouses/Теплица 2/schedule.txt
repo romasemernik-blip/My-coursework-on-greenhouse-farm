@@ -1,0 +1,7 @@
+[SCHEDULE]
+start=06:00
+end=22:00
+watering=06:30
+ventilation=08:00
+inspection=12:00
+feeding=18:00

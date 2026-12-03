@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <string_view>
 #include <cmath>
 #include <memory>
 #include "Class/Base/Header/Bed_inventory.h"
@@ -33,7 +34,7 @@ public:
     double get_area() const noexcept;
     double get_light_intensity() const noexcept;
     const std::string& get_agronomist_name() const noexcept;
-    void set_agronomist_name(const std::string& name);
+    void set_agronomist_name(std::string_view name);
     void set_light_intensity(double value);
     bool get_lighting_on() const noexcept;
     void set_lighting_on(bool value) noexcept;
