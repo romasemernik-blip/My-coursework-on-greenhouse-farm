@@ -1,12 +1,17 @@
-#include "Class/UI/Header/MainWindow.h"   // ← замените на имя вашего класса главного окна
+#include "Class/UI/Header/MainWindow.h"
 #include <QApplication>
 
 int main(int argc, char *argv[])
 {
-    QApplication a(argc, argv);   // создаём объект приложения
+    QApplication app(argc, argv);
 
-    MainWindow w;                 // ← создаём объект главного окна
-    w.show();                     // показываем окно
+    MainWindow window;
+    // Рабочее окно не показывается и игровой таймер не запускается,
+    // пока не загружены исходные файлы и не выбран оператор.
+    if (!window.initialize_startup()) {
+        return 0;
+    }
 
-    return a.exec();              // запускаем цикл обработки событий
+    window.show();
+    return app.exec();
 }

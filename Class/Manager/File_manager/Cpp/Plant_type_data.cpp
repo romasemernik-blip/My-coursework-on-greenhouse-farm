@@ -28,11 +28,11 @@ bool is_russian_label(const std::string& value) {
 }
 
 Plant_type_data::Plant_type_data()
-    : optimal_temperature_(Config::DEFAULT_OPTIMAL_TEMPERATURE)
+    : visual_id_("plant")
+    , optimal_temperature_(Config::DEFAULT_OPTIMAL_TEMPERATURE)
     , optimal_humidity_(Config::DEFAULT_OPTIMAL_HUMIDITY)
     , water_requirement_(Config::DEFAULT_WATER_REQUIREMENT)
     , growth_speed_(Config::DEFAULT_GROWTH_SPEED)
-    , visual_id_("plant")
 {}
 
 Plant_type_data::Plant_type_data(const std::string& type_name,
@@ -44,13 +44,13 @@ Plant_type_data::Plant_type_data(const std::string& type_name,
                                  double occupied_area,
                                  double optimal_light_intensity)
     : type_name_(type_name)
+    , visual_id_(visual_id.empty() ? type_name : visual_id)
+    , occupied_area_(Config::PLANT_FOOTPRINT_AREA)
+    , optimal_light_intensity_(optimal_light_intensity)
     , optimal_temperature_(optimal_temperature)
     , optimal_humidity_(optimal_humidity)
     , water_requirement_(water_requirement)
     , growth_speed_(growth_speed)
-    , visual_id_(visual_id.empty() ? type_name : visual_id)
-    , occupied_area_(Config::PLANT_FOOTPRINT_AREA)
-    , optimal_light_intensity_(optimal_light_intensity)
 {
     if (!is_russian_label(type_name))
         throw Invalid_argument_exception("type_name", "Название культуры должно содержать только русские буквы, цифры, пробелы и дефисы");

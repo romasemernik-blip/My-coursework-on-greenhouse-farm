@@ -23,7 +23,7 @@ void Equipment::apply_wear(double amount) {
     }
 }
 
-void Equipment::repair() {
+void Equipment::repair() const {
     if (is_broken_) throw Invalid_argument_exception("repair", "Ремонт должен запускаться через start_repair с назначенным агрономом");
 }
 

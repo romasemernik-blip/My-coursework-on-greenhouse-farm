@@ -35,7 +35,27 @@ void Bed_inventory::clear_plants() { plants_.clear(); }
 void Bed_inventory::clear_equipments() { equipments_.clear(); }
 std::size_t Bed_inventory::get_plant_count() const noexcept { return plants_.size(); }
 std::size_t Bed_inventory::get_equipment_count() const noexcept { return equipments_.size(); }
-Plant* Bed_inventory::get_plant(std::size_t index) { if (index >= plants_.size()) throw Invalid_argument_exception("index", "plant index out of range"); return plants_[index].get(); }
-const Plant* Bed_inventory::get_plant(std::size_t index) const { if (index >= plants_.size()) throw Invalid_argument_exception("index", "plant index out of range"); return plants_[index].get(); }
-Equipment* Bed_inventory::get_equipment(std::size_t index) { if (index >= equipments_.size()) throw Invalid_argument_exception("index", "equipment index out of range"); return equipments_[index].get(); }
-const Equipment* Bed_inventory::get_equipment(std::size_t index) const { if (index >= equipments_.size()) throw Invalid_argument_exception("index", "equipment index out of range"); return equipments_[index].get(); }
+Plant* Bed_inventory::get_plant(std::size_t index) {
+    if (index >= plants_.size()) {
+        throw Invalid_argument_exception("index", "plant index out of range");
+    }
+    return plants_[index].get();
+}
+const Plant* Bed_inventory::get_plant(std::size_t index) const {
+    if (index >= plants_.size()) {
+        throw Invalid_argument_exception("index", "plant index out of range");
+    }
+    return plants_[index].get();
+}
+Equipment* Bed_inventory::get_equipment(std::size_t index) {
+    if (index >= equipments_.size()) {
+        throw Invalid_argument_exception("index", "equipment index out of range");
+    }
+    return equipments_[index].get();
+}
+const Equipment* Bed_inventory::get_equipment(std::size_t index) const {
+    if (index >= equipments_.size()) {
+        throw Invalid_argument_exception("index", "equipment index out of range");
+    }
+    return equipments_[index].get();
+}

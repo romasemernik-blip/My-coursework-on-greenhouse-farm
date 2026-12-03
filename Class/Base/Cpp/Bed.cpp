@@ -69,9 +69,12 @@ void Bed::set_width(double value) {
     width_ = value;
 }
 
-void Bed::update(double dt) const {
+void Bed::update(double dt) {
     const double actual_light = lighting_on_ ? light_intensity_ : 0.0;
-    for (const auto& plant : plants_) {
-        plant->update(dt, moisture_, soil_ph_, actual_light, co2_level_, weather_growth_factor_);
+    for (std::size_t index = 0; index < get_plant_count(); ++index) {
+        Plant* plant = get_plant(index);
+        if (plant) {
+            plant->update(dt, moisture_, soil_ph_, actual_light, co2_level_, weather_growth_factor_);
+        }
     }
 }

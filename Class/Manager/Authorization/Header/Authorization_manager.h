@@ -19,5 +19,5 @@ public:
                       const std::string& password) const;
 private:
     std::string credentials_file_;
-    std::shared_ptr<const Password_hasher> password_hasher_;
+    std::shared_ptr<const Password_hasher> password_hasher_ = std::make_shared<Custom_aes_password_hasher>();
 };

@@ -1,14 +1,26 @@
 #include "Class/Manager/Bed_care/Header/Bed_care_service.h"
 #include "Class/Exception/Header/All_exception.h"
 #include <algorithm>
+#include <cmath>
 
 void Bed_care_service::water_bed(Bed& bed, double amount) const {
-    if (amount < 0.0) throw Invalid_argument_exception("water", "Количество воды не может быть отрицательным");
-    bed.set_moisture(std::min(100.0, bed.get_moisture() + amount));
+    if (!std::isfinite(amount) || amount < 0.0)
+        throw Invalid_argument_exception("water", "Количество воды должно быть конечным и неотрицательным");
+    const double current_moisture = bed.get_moisture();
+    if (current_moisture >= 100.0)
+        throw Invalid_argument_exception("water", "Влажность уже достигла 100%. Дальнейший полив недоступен.");
+    if (amount > 100.0 - current_moisture)
+        throw Invalid_argument_exception("water", "Полив превысит допустимую влажность 100%. Уменьшите объём воды.");
+    bed.set_moisture(current_moisture + amount);
 }
 void Bed_care_service::fertilize_bed(Bed& bed, double ph_delta) const {
-    if (ph_delta < 0.0) throw Invalid_argument_exception("fertilizer", "Изменение pH не может быть отрицательным");
-    bed.set_soil_ph(bed.get_soil_ph() + ph_delta);
+    if (!std::isfinite(ph_delta) || ph_delta < 0.0)
+        throw Invalid_argument_exception("fertilizer", "Изменение pH должно быть конечным и неотрицательным");
+    constexpr double maximum_soil_ph = 14.0;
+    const double next_ph = bed.get_soil_ph() + ph_delta;
+    if (next_ph > maximum_soil_ph)
+        throw Invalid_argument_exception("fertilizer", "Удобрение заблокировано: pH не может превышать 14.0");
+    bed.set_soil_ph(next_ph);
 }
 std::size_t Bed_care_service::collect_mature(Bed& bed, Storage& storage, double amount_per_plant,
         const std::function<void(Plant*)>& before_remove) const {

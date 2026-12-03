@@ -51,9 +51,9 @@ wear=2
 type=Fertilizer_equipment
 name=Дозатор удобрений
 energy=15
-broken=0
+broken=1
 on=0
-wear=4
+wear=100
 resource=80
 consumption=0.5
 [/EQUIPMENT]

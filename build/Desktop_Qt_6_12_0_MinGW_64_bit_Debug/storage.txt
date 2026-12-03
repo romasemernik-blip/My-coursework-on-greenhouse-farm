@@ -1,4 +1,0 @@
-[STORAGE_EXPORT]
-capacity=1000
-Cucumber=50
-Tomato=150

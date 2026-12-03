@@ -24,9 +24,9 @@ consumption=1
 type=Ventilation_equipment
 name=Приточно-вытяжная вентиляция
 energy=45
-broken=0
-on=1
-wear=12
+broken=1
+on=0
+wear=100
 [/EQUIPMENT]
 
 [EQUIPMENT]

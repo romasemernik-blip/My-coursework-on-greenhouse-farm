@@ -115,12 +115,12 @@ bool MainWindow::initialize_startup() {
         "С начала без загрузки — создать новое хозяйство и настроить администратора.\n"
         "С загрузкой — импортировать исходные файлы из выбранной папки.\n"
         "Продолжить работу — восстановить ранее сохранённое хозяйство и теплицу.");
-    QPushButton* fresh_button = choice.addButton("С начала без загрузки", QMessageBox::AcceptRole);
-    QPushButton* import_button = choice.addButton("С загрузкой", QMessageBox::ActionRole);
-    QPushButton* continue_button = choice.addButton("Продолжить работу", QMessageBox::YesRole);
+    const QPushButton* fresh_button = choice.addButton("С начала без загрузки", QMessageBox::AcceptRole);
+    const QPushButton* import_button = choice.addButton("С загрузкой", QMessageBox::ActionRole);
+    const QPushButton* continue_button = choice.addButton("Продолжить работу", QMessageBox::YesRole);
     choice.addButton("Выход", QMessageBox::RejectRole);
     choice.exec();
-    QAbstractButton* selected = choice.clickedButton();
+    const QAbstractButton* selected = choice.clickedButton();
 
     if (selected == fresh_button) {
         if (!create_initial_farm_without_files()) return false;
@@ -146,8 +146,8 @@ bool MainWindow::initialize_startup() {
         const QString selected_entry = QInputDialog::getItem(this, "Продолжить работу",
             "Выберите теплицу для восстановления:", labels, 0, false, &ok);
         if (!ok) return false;
-        const int index = labels.indexOf(selected_entry);
-        if (index < 0 || !load_source_folder(QString::fromUtf8(entries[static_cast<std::size_t>(index)].data_directory.c_str()))) {
+        if (const int index = labels.indexOf(selected_entry);
+            index < 0 || !load_source_folder(QString::fromUtf8(entries[static_cast<std::size_t>(index)].data_directory.c_str()))) {
             QMessageBox::warning(this, "Не удалось продолжить работу",
                 "Не удалось восстановить выбранную теплицу. Проверьте доступность папки и файлов, затем повторите запуск.");
             return false;
@@ -170,10 +170,12 @@ bool MainWindow::initialize_startup() {
             return false;
         }
         if (!load_source_folder(dir)) {
-            const auto retry = QMessageBox::question(this, "Не удалось загрузить исходные данные",
-                "Проверьте папку и обязательные файлы. Повторить выбор папки?",
-                QMessageBox::Retry | QMessageBox::Cancel, QMessageBox::Retry);
-            if (retry != QMessageBox::Retry) return false;
+            if (const auto retry = QMessageBox::question(this, "Не удалось загрузить исходные данные",
+                    "Проверьте папку и обязательные файлы. Повторить выбор папки?",
+                    QMessageBox::Retry | QMessageBox::Cancel, QMessageBox::Retry);
+                retry != QMessageBox::Retry) {
+                return false;
+            }
             continue;
         }
         if (!select_operator_dialog(true)) {
@@ -330,6 +332,34 @@ bool MainWindow::load_source_folder(const QString& dir) {
             throw std::runtime_error("Не найден общий каталог культур: " + shared_plant_catalogue.toUtf8().toStdString());
         }
         file_manager_.load_plant_types(shared_plant_catalogue.toUtf8().toStdString());
+        // Размеры и энергетический лимит, введённые в едином диалоге создания,
+        // применяются до загрузки грядок, чтобы геометрия проверялась по реальным размерам.
+        greenhouse_->set_name(QFileInfo(dir).fileName().toUtf8().toStdString());
+        greenhouse_->set_length(20.0);
+        greenhouse_->set_width(10.0);
+        greenhouse_->set_height(4.0);
+        greenhouse_->set_max_energy(10000.0);
+        greenhouse_->set_current_energy(10000.0);
+        QFile greenhouse_config(QDir(dir).filePath("greenhouse.txt"));
+        if (greenhouse_config.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            QTextStream config_in(&greenhouse_config);
+            while (!config_in.atEnd()) {
+                const QString line = config_in.readLine().trimmed();
+                const int separator = line.indexOf('=');
+                if (separator <= 0) continue;
+                const QString key = line.left(separator).trimmed();
+                bool ok = false;
+                const double value = line.mid(separator + 1).trimmed().toDouble(&ok);
+                if (!ok) continue;
+                if (key == "length" && value > 0.0) greenhouse_->set_length(value);
+                else if (key == "width" && value > 0.0) greenhouse_->set_width(value);
+                else if (key == "height" && value > 0.0) greenhouse_->set_height(value);
+                else if (key == "max_energy" && value > 0.0) {
+                    greenhouse_->set_max_energy(value);
+                    greenhouse_->set_current_energy(value);
+                }
+            }
+        }
         file_manager_.load_all(dir.toUtf8().toStdString(), *greenhouse_, storage_, time_manager_);
         load_farm_shared_state();
         current_save_folder_ = dir;
@@ -499,6 +529,134 @@ void MainWindowCore::setup_ui() {
     beds_widget_ = new BedsWidget(this);
     tab_widget_->addTab(beds_widget_, "Грядки");
 
+    auto* plant_tab = new QWidget(this);
+    auto* plant_tab_layout = new QHBoxLayout(plant_tab);
+    plant_catalog_widget_ = new QListWidget(plant_tab);
+    plant_catalog_widget_->setMinimumWidth(220);
+    plant_catalog_widget_->setAlternatingRowColors(true);
+    plant_catalog_widget_->setSpacing(4);
+    auto* plant_info_panel = new QWidget(plant_tab);
+    auto* plant_info_layout = new QVBoxLayout(plant_info_panel);
+    plant_visual_label_ = new QLabel("Выберите растение", plant_info_panel);
+    plant_visual_label_->setAlignment(Qt::AlignCenter);
+    plant_visual_label_->setMinimumSize(380, 300);
+    plant_visual_label_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    plant_visual_label_->setStyleSheet("QLabel { background: #edf5ed; border: 1px solid #c8d9c8; border-radius: 14px; padding: 10px; color: #456; }");
+    plant_visual_label_->setScaledContents(false);
+    plant_details_label_ = new QLabel("<h2>Карточка растения</h2><p>Выберите растение в списке, чтобы увидеть его состояние, параметры и рекомендации.</p>", plant_info_panel);
+    plant_details_label_->setWordWrap(true);
+    plant_details_label_->setTextFormat(Qt::RichText);
+    plant_details_label_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    plant_details_label_->setStyleSheet("QLabel { background: #f7faf7; border: 1px solid #dce8dc; border-radius: 12px; padding: 14px; color: #24352b; }");
+    auto* plant_actions = new QHBoxLayout();
+    plant_collect_button_ = new QPushButton("Собрать урожай", plant_info_panel);
+    plant_remove_button_ = new QPushButton("Удалить сгнившее", plant_info_panel);
+    plant_collect_button_->setEnabled(false);
+    plant_remove_button_->setEnabled(false);
+    plant_collect_button_->setStyleSheet("QPushButton { background: #347b4b; color: white; padding: 9px 16px; border-radius: 8px; font-weight: 600; } QPushButton:disabled { background: #aab8ad; }");
+    plant_remove_button_->setStyleSheet("QPushButton { background: #a64b45; color: white; padding: 9px 16px; border-radius: 8px; font-weight: 600; } QPushButton:disabled { background: #c6b1af; }");
+    plant_actions->addWidget(plant_collect_button_);
+    plant_actions->addWidget(plant_remove_button_);
+    plant_actions->addStretch(1);
+    plant_info_layout->addWidget(plant_visual_label_, 3);
+    plant_info_layout->addWidget(plant_details_label_, 2);
+    plant_info_layout->addLayout(plant_actions);
+    plant_tab_layout->addWidget(plant_catalog_widget_, 1);
+    plant_tab_layout->addWidget(plant_info_panel, 3);
+    tab_widget_->addTab(plant_tab, "Растения");
+    connect(plant_catalog_widget_, &QListWidget::currentRowChanged, this, [this](int row) {
+        if (!greenhouse_ || row < 0) return;
+        auto* item = plant_catalog_widget_->item(row);
+        if (!item) return;
+        const int bed_index = item->data(Qt::UserRole).toInt();
+        const int plant_index = item->data(Qt::UserRole + 1).toInt();
+        if (bed_index < 0 || plant_index < 0 ||
+            static_cast<std::size_t>(bed_index) >= greenhouse_->get_bed_count()) return;
+        const Bed* bed = greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+        const Plant* plant = bed ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
+        if (!plant) return;
+        const QString state = plant->get_is_dead() ? "Сгнило" :
+            (plant->get_is_mature() ? "Готово к сбору" : QString::fromStdString(growth_stage_to_string(plant->get_stage())));
+        const QString culture_name = QString::fromStdString(plant->get_type()).toHtmlEscaped();
+        const QString stage_name = QString::fromStdString(growth_stage_to_string(plant->get_stage())).toHtmlEscaped();
+        const QString state_color = plant->get_is_dead() ? "#a64b45" : (plant->get_is_mature() ? "#347b4b" : "#477da5");
+        const QString progress = QString::number(std::clamp(plant->get_stage_progress() * 100.0, 0.0, 100.0), 'f', 1);
+        plant_details_label_->setText(QString(
+            "<div style='font-size:19px;font-weight:700;color:#203b2a'>%1</div>"
+            "<div style='margin:5px 0 12px;color:%2;font-weight:700'>● %3</div>"
+            "<table width='100%' cellspacing='7'>"
+            "<tr><td><b>Здоровье</b><br><span style='font-size:16px'>%4%</span></td><td><b>Высота</b><br><span style='font-size:16px'>%5 см</span></td><td><b>Прогресс стадии</b><br><span style='font-size:16px'>%6%</span></td></tr>"
+            "<tr><td colspan='3'><div style='height:8px;background:#dce8dc;border-radius:4px'><div style='height:8px;width:%6%;background:#5b9b68;border-radius:4px'></div></div></td></tr>"
+            "<tr><td><b>Стадия</b><br>%7</td><td><b>До созревания</b><br>%8 ч</td><td><b>Требование к воде</b><br>%9%</td></tr>"
+            "</table><hr style='border:0;border-top:1px solid #dce8dc'>"
+            "<b>Оптимальные условия выращивания</b><br>"
+            "Температура: %10 °C&nbsp;&nbsp; · &nbsp;&nbsp;Влажность: %11%<br>"
+            "Кислотность почвы (pH): %12&nbsp;&nbsp; · &nbsp;&nbsp;CO₂: %13 ppm<br>"
+            "Скорость роста: %14<br>Занимаемая площадь: %15 м²")
+            .arg(culture_name, state_color, state)
+            .arg(plant->get_current_health(), 0, 'f', 1)
+            .arg(plant->get_height(), 0, 'f', 1).arg(progress).arg(stage_name)
+            .arg(plant->get_hours_until_mature(), 0, 'f', 1)
+            .arg(plant->get_water_requirement(), 0, 'f', 1)
+            .arg(plant->get_optimal_temperature(), 0, 'f', 1)
+            .arg(plant->get_optimal_humidity(), 0, 'f', 1)
+            .arg(plant->get_optimal_ph(), 0, 'f', 1)
+            .arg(plant->get_optimal_co2(), 0, 'f', 0)
+            .arg(plant->get_culture_growth_speed(), 0, 'f', 2)
+            .arg(plant->get_occupied_area(), 0, 'f', 2));
+        if (plant_collect_button_) plant_collect_button_->setEnabled(plant->get_is_mature() && !plant->get_is_dead());
+        if (plant_remove_button_) plant_remove_button_->setEnabled(plant->get_is_dead());
+        const QString visual_id = QString::fromStdString(plant->get_visual_id());
+        QString suffix = plant->get_is_dead() ? "_died.jpg" :
+            (plant->get_is_mature() ? "_adult.jpg" : "_begin.jpg");
+        QString image_path = QDir(current_save_folder_).filePath("visuals/plants/" + visual_id + "/" + visual_id + suffix);
+        if (!QFileInfo::exists(image_path))
+            image_path = QDir(QCoreApplication::applicationDirPath()).filePath("visuals/plants/" + visual_id + "/" + visual_id + suffix);
+        QPixmap pixmap(image_path);
+        if (!pixmap.isNull()) plant_visual_label_->setPixmap(pixmap.scaled(640, 480, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        else { plant_visual_label_->setPixmap(QPixmap()); plant_visual_label_->setText("Изображение растения не найдено"); }
+    });
+
+    connect(plant_collect_button_, &QPushButton::clicked, this, [this]() {
+        const auto* item = plant_catalog_widget_ ? plant_catalog_widget_->currentItem() : nullptr;
+        if (!greenhouse_ || !item) return;
+        const int bed_index = item->data(Qt::UserRole).toInt();
+        const int plant_index = item->data(Qt::UserRole + 1).toInt();
+        if (bed_index < 0 || plant_index < 0 || static_cast<std::size_t>(bed_index) >= greenhouse_->get_bed_count()) return;
+        Bed* bed = greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+        Plant* plant = bed ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
+        if (!plant || !plant->get_is_mature() || plant->get_is_dead()) return;
+        if (bed->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Назначьте агронома этой грядке перед сбором урожая."); return; }
+        if (is_agronomist_repairing(bed->get_agronomist_name())) { QMessageBox::warning(this, "Агроном занят", "Ответственный агроном сейчас ремонтирует оборудование."); return; }
+        const QString type = QString::fromStdString(plant->get_type());
+        try {
+            Bed_care_service{}.collect_plant(*bed, static_cast<std::size_t>(plant_index), storage_, 1.5, [](Plant*) {});
+            log(QString("Собрано растение «%1» из вкладки «Растения».").arg(type));
+            log_business_action(QString("Сбор растения «%1» из карточки культуры").arg(type), "Агроном");
+            refresh_all_views();
+            save_current_data(false);
+        } catch (const std::exception& e) { handle_exception(e, "Сбор растения"); }
+    });
+    connect(plant_remove_button_, &QPushButton::clicked, this, [this]() {
+        const auto* item = plant_catalog_widget_ ? plant_catalog_widget_->currentItem() : nullptr;
+        if (!greenhouse_ || !item) return;
+        const int bed_index = item->data(Qt::UserRole).toInt();
+        const int plant_index = item->data(Qt::UserRole + 1).toInt();
+        if (bed_index < 0 || plant_index < 0 || static_cast<std::size_t>(bed_index) >= greenhouse_->get_bed_count()) return;
+        Bed* bed = greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+        Plant* plant = bed ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
+        if (!plant || !plant->get_is_dead()) return;
+        const QString type = QString::fromStdString(plant->get_type());
+        if (QMessageBox::question(this, "Удаление сгнившего растения",
+                QString("Удалить сгнившее растение «%1» с грядки %2?").arg(type).arg(bed_index + 1),
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+        bed->remove_plant(static_cast<std::size_t>(plant_index));
+        log(QString("Сгнившее растение «%1» удалено из вкладки «Растения».").arg(type));
+        log_business_action(QString("Удаление сгнившего растения «%1» из карточки культуры").arg(type));
+        refresh_all_views();
+        save_current_data(false);
+    });
+
     auto* storage_tab = new QWidget();
     auto* storage_layout = new QVBoxLayout(storage_tab);
     storage_capacity_label_ = new QLabel("Склад: 0 / 0 кг", this);
@@ -641,7 +799,7 @@ void MainWindow::on_game_tick() {
             current_selected_bed_->get_co2_level(), current_selected_bed_->get_readiness());
     }
 
-    if (tab_widget_->currentIndex() == 4) {
+    if (tab_widget_->currentIndex() == 5) {
         refresh_schedule_view();
     }
     schedule_auto_save();
@@ -971,13 +1129,38 @@ void MainWindow::on_water_clicked() {
     if (!current_selected_bed_) return;
     if (is_agronomist_repairing(current_selected_bed_->get_agronomist_name())) { QMessageBox::warning(this, "Агроном занят", "Ответственный агроном ремонтирует оборудование и временно не может выполнять полив."); return; }
     if (current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
+    Single_use_equipment* selected_equipment = nullptr;
+    QStringList equipment_names;
+    std::vector<Single_use_equipment*> watering_devices;
+    for (std::size_t i = 0; greenhouse_ && i < greenhouse_->get_equipment_count(); ++i) {
+        Equipment* equipment = greenhouse_->get_equipment(i);
+        if (equipment && equipment->get_type() == "Watering_equipment") {
+            if (auto* device = dynamic_cast<Single_use_equipment*>(equipment)) {
+                watering_devices.push_back(device);
+                equipment_names << QString::fromStdString(device->get_name());
+            }
+        }
+    }
+    if (watering_devices.size() > 1) {
+        bool chosen = false;
+        const QString name = QInputDialog::getItem(this, "Выбор системы полива",
+            "Какое оборудование использовать для выбранной грядки?", equipment_names, 0, false, &chosen);
+        if (!chosen) return;
+        const int index = equipment_names.indexOf(name);
+        if (index >= 0) selected_equipment = watering_devices[static_cast<std::size_t>(index)];
+    } else if (!watering_devices.empty()) selected_equipment = watering_devices.front();
     try {
+        if (selected_equipment && selected_equipment->get_resource_left() < selected_equipment->get_resource_consumption())
+            throw Invalid_argument_exception("watering_resource", "В выбранной системе недостаточно воды");
+        if (selected_equipment) selected_equipment->turn_on();
         Bed_care_service{}.water_bed(*current_selected_bed_, 15.0);
+        if (selected_equipment) selected_equipment->use(selected_equipment->get_resource_consumption());
         log("Грядка полита.");
         log_business_action("Полив грядки; агроном: " + QString::fromStdString(current_selected_bed_->get_agronomist_name()), "Агроном");
         refresh_all_views();
-    } catch (const Invalid_argument_exception& e) {
-        handle_exception(e, "Полив (влажность > 100%)");
+    } catch (const std::exception& e) {
+        if (selected_equipment) selected_equipment->turn_off();
+        handle_exception(e, "Полив (влажность > 100% или проблема оборудования)");
     }
 }
 
@@ -985,13 +1168,38 @@ void MainWindow::on_fertilize_clicked() {
     if (!current_selected_bed_) return;
     if (is_agronomist_repairing(current_selected_bed_->get_agronomist_name())) { QMessageBox::warning(this, "Агроном занят", "Ответственный агроном ремонтирует оборудование и временно не может удобрять грядку."); return; }
     if (current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
+    Single_use_equipment* selected_equipment = nullptr;
+    QStringList equipment_names;
+    std::vector<Single_use_equipment*> fertilizer_devices;
+    for (std::size_t i = 0; greenhouse_ && i < greenhouse_->get_equipment_count(); ++i) {
+        Equipment* equipment = greenhouse_->get_equipment(i);
+        if (equipment && equipment->get_type() == "Fertilizer_equipment") {
+            if (auto* device = dynamic_cast<Single_use_equipment*>(equipment)) {
+                fertilizer_devices.push_back(device);
+                equipment_names << QString::fromStdString(device->get_name());
+            }
+        }
+    }
+    if (fertilizer_devices.size() > 1) {
+        bool chosen = false;
+        const QString name = QInputDialog::getItem(this, "Выбор дозатора удобрений",
+            "Какое оборудование использовать для выбранной грядки?", equipment_names, 0, false, &chosen);
+        if (!chosen) return;
+        const int index = equipment_names.indexOf(name);
+        if (index >= 0) selected_equipment = fertilizer_devices[static_cast<std::size_t>(index)];
+    } else if (!fertilizer_devices.empty()) selected_equipment = fertilizer_devices.front();
     try {
+        if (selected_equipment && selected_equipment->get_resource_left() < selected_equipment->get_resource_consumption())
+            throw Invalid_argument_exception("fertilizer_resource", "В выбранном дозаторе недостаточно удобрения");
+        if (selected_equipment) selected_equipment->turn_on();
         Bed_care_service{}.fertilize_bed(*current_selected_bed_, 0.5);
+        if (selected_equipment) selected_equipment->use(selected_equipment->get_resource_consumption());
         log("Грядка удобрена.");
         log_business_action("Удобрение грядки; агроном: " + QString::fromStdString(current_selected_bed_->get_agronomist_name()), "Агроном");
         refresh_all_views();
-    } catch (const Invalid_argument_exception& e) {
-        handle_exception(e, "Удобрение (pH вышел за пределы)");
+    } catch (const std::exception& e) {
+        if (selected_equipment) selected_equipment->turn_off();
+        handle_exception(e, "Удобрение (pH вышел за пределы или проблема оборудования)");
     }
 }
 
@@ -1734,11 +1942,40 @@ void MainWindow::on_load_all_clicked() {
 }
 
 void MainWindow::on_create_greenhouse_clicked() {
-    bool ok = false;
-    const QString name = QInputDialog::getText(this, "Создание теплицы", "Название новой теплицы:", QLineEdit::Normal, "Новая теплица", &ok).trimmed();
-    if (!ok || name.isEmpty()) return;
-    if (!QRegularExpression("^[А-Яа-яЁё0-9\\s-]+$").match(name).hasMatch()) {
-        QMessageBox::warning(this, "Недопустимый тип аргумента", "Название теплицы должно содержать русские буквы, цифры, пробелы или дефис.");
+    QDialog details(this);
+    details.setWindowTitle("Параметры новой теплицы");
+    details.setMinimumWidth(420);
+    auto* form = new QFormLayout(&details);
+    auto* name_edit = new QLineEdit("Новая теплица", &details);
+    auto make_dimension = [&details](double value, double maximum) {
+        auto* spin = new QDoubleSpinBox(&details);
+        spin->setRange(1.0, maximum);
+        spin->setDecimals(1);
+        spin->setValue(value);
+        spin->setSuffix(" м");
+        return spin;
+    };
+    auto* length_spin = make_dimension(20.0, 10000.0);
+    auto* width_spin = make_dimension(10.0, 10000.0);
+    auto* height_spin = make_dimension(4.0, 1000.0);
+    auto* energy_spin = new QDoubleSpinBox(&details);
+    energy_spin->setRange(1.0, 100000000.0);
+    energy_spin->setDecimals(1);
+    energy_spin->setValue(10000.0);
+    energy_spin->setSuffix(" ед.");
+    form->addRow("Название:", name_edit);
+    form->addRow("Длина:", length_spin);
+    form->addRow("Ширина:", width_spin);
+    form->addRow("Высота:", height_spin);
+    form->addRow("Энергетический лимит:", energy_spin);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &details);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &details, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &details, &QDialog::reject);
+    if (details.exec() != QDialog::Accepted) return;
+    const QString name = name_edit->text().trimmed();
+    if (name.isEmpty() || !QRegularExpression("^[А-Яа-яЁё0-9\\s-]+$").match(name).hasMatch()) {
+        QMessageBox::warning(this, "Недопустимое название", "Введите название из русских букв, цифр, пробелов или дефиса.");
         return;
     }
     const QString parent = QFileDialog::getExistingDirectory(this, "Выберите место для новой теплицы", current_save_folder_);
@@ -1755,6 +1992,16 @@ void MainWindow::on_create_greenhouse_clicked() {
         }
         target.close();
     }
+    QFile greenhouse_config(QDir(dir).filePath("greenhouse.txt"));
+    if (!greenhouse_config.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate)) {
+        QMessageBox::warning(this, "Ошибка создания", "Не удалось сохранить параметры теплицы.");
+        return;
+    }
+    QTextStream greenhouse_out(&greenhouse_config);
+    greenhouse_out << "name=" << name << "\\nlength=" << length_spin->value()
+                   << "\\nwidth=" << width_spin->value() << "\\nheight=" << height_spin->value()
+                   << "\\nmax_energy=" << energy_spin->value() << "\\n";
+    greenhouse_config.close();
     // Кадровые данные и учётные записи хранятся отдельно от каталогов теплиц.
     if (!greenhouse_manager_.add_greenhouse(name.toUtf8().toStdString(), dir.toUtf8().toStdString())) {
         QMessageBox::warning(this, "Ошибка", "Не удалось добавить теплицу в реестр."); return;
@@ -1936,6 +2183,35 @@ void MainWindowCore::refresh_all_views() {
     refresh_schedule_view();
     if (current_selected_bed_) is_bed_light_on_ = current_selected_bed_->get_lighting_on();
     beds_widget_->set_bed(current_selected_bed_, is_bed_light_on_, time_manager_.get_total_hours());
+    if (plant_catalog_widget_) {
+        if (plant_collect_button_) plant_collect_button_->setEnabled(false);
+        if (plant_remove_button_) plant_remove_button_->setEnabled(false);
+        const int previous_row = plant_catalog_widget_->currentRow();
+        plant_catalog_widget_->clear();
+        if (greenhouse_) {
+            for (std::size_t bi = 0; bi < greenhouse_->get_bed_count(); ++bi) {
+                const Bed* bed = greenhouse_->get_bed(bi);
+                for (std::size_t pi = 0; bed && pi < bed->get_plant_count(); ++pi) {
+                    const Plant* plant = bed->get_plant(pi);
+                    if (!plant) continue;
+                    QString state = plant->get_is_dead() ? "сгнило" :
+                        (plant->get_is_mature() ? "готово" : "растёт");
+                    auto* item = new QListWidgetItem(QString("Грядка %1 — %2 (%3)")
+                        .arg(bi + 1).arg(QString::fromStdString(plant->get_type()), state), plant_catalog_widget_);
+                    item->setData(Qt::UserRole, static_cast<int>(bi));
+                    item->setData(Qt::UserRole + 1, static_cast<int>(pi));
+                }
+            }
+        }
+        if (plant_catalog_widget_->count() > 0)
+            plant_catalog_widget_->setCurrentRow(std::clamp(previous_row, 0, plant_catalog_widget_->count() - 1));
+        else {
+            if (plant_details_label_) plant_details_label_->setText("<h2>Карточка растения</h2><p>В теплице пока нет растений.</p>");
+            if (plant_visual_label_) { plant_visual_label_->setPixmap(QPixmap()); plant_visual_label_->setText("Нет растений"); }
+            if (plant_collect_button_) plant_collect_button_->setEnabled(false);
+            if (plant_remove_button_) plant_remove_button_->setEnabled(false);
+        }
+    }
     if (environment_indicators_) {
         const Bed* b = current_selected_bed_;
         environment_indicators_->set_values(b ? (b->get_lighting_on() ? b->get_light_intensity() : 0.0) : 0.0,
@@ -2188,9 +2464,10 @@ void MainWindow::on_plant_context_action(int plant_index, const QString& action)
     }
     if (action == "remove_rotten") {
         if (!plant->get_is_dead()) { QMessageBox::information(this, "Удаление сгнившего растения", "Это растение ещё не погибло."); return; }
+        const QString plant_type = QString::fromStdString(plant->get_type());
         current_selected_bed_->remove_plant(static_cast<std::size_t>(plant_index));
         log("Сгнившее растение удалено с грядки.");
-        log_business_action("Удалено сгнившее растение «" + QString::fromStdString(plant->get_type()) + "»");
+        log_business_action("Удалено сгнившее растение «" + plant_type + "»");
         refresh_all_views();
         return;
     }
@@ -2211,10 +2488,11 @@ void MainWindow::on_plant_context_action(int plant_index, const QString& action)
             log_business_action("Удобрение отдельного растения «" + QString::fromStdString(plant->get_type()) + "»", "Агроном");
         } else if (action == "collect") {
             if (!plant->get_is_mature()) { QMessageBox::information(this, "Сбор урожая", "Растение ещё не созрело."); return; }
+            const QString plant_type = QString::fromStdString(plant->get_type());
             Bed_care_service{}.collect_plant(*current_selected_bed_, static_cast<std::size_t>(plant_index), storage_, 1.5,
                 [](Plant*) {});
             log("Растение собрано и отправлено на склад.");
-            log_business_action("Сбор отдельного растения «" + QString::fromStdString(plant->get_type()) + "»", "Агроном");
+            log_business_action("Сбор отдельного растения «" + plant_type + "»", "Агроном");
         }
         refresh_all_views();
     } catch (const std::exception& e) { handle_exception(e, "Операция с растением"); }
@@ -2230,6 +2508,9 @@ std::function<void()> MainWindowCore::build_schedule_action(const QString& type,
             Bed* target_bed = greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
             if (equipment_index >= 0 && static_cast<std::size_t>(equipment_index) < greenhouse_->get_equipment_count())
                 equipment = greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index));
+            if (type == "Watering" && (!std::isfinite(effect) || effect < 0.0 ||
+                target_bed->get_moisture() >= 100.0 || effect > 100.0 - target_bed->get_moisture()))
+                throw std::runtime_error("Полив недоступен: операция превысит допустимую влажность 100% либо задан некорректный объём воды.");
             greenhouse_->consume_energy(energy_cost);
             if (type == "Watering") {
                 if (equipment) {
@@ -2237,7 +2518,7 @@ std::function<void()> MainWindowCore::build_schedule_action(const QString& type,
                     if (!watering) throw std::runtime_error("Оборудование не является системой полива.");
                     watering->turn_on(); watering->water(watering->get_resource_consumption());
                 }
-                target_bed->set_moisture(std::min(100.0, target_bed->get_moisture() + effect));
+                target_bed->set_moisture(target_bed->get_moisture() + effect);
             } else if (type == "Fertilizer") {
                 if (equipment) {
                     auto* fertilizer = dynamic_cast<Fertilizer_equipment*>(equipment);
@@ -2324,7 +2605,11 @@ void MainWindowCore::load_schedule_data() {
             else if (key == "interval") interval = std::stod(value); else if (key == "first") first = std::stod(value);
             else if (key == "priority") priority = std::stoi(value); else if (key == "elapsed") elapsed = std::stod(value);
             else if (key == "pending") pending = std::stoi(value);
-        } catch (...) { /* damaged row is skipped at closing tag */ }
+        } catch (const std::invalid_argument& error) {
+            qWarning() << "Пропущено повреждённое поле операции:" << key.c_str() << error.what();
+        } catch (const std::out_of_range& error) {
+            qWarning() << "Значение поля операции вне диапазона:" << key.c_str() << error.what();
+        }
     }
     refresh_schedule_view();
 }

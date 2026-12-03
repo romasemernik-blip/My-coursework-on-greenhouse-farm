@@ -24,18 +24,17 @@ Simulation_tick_result Simulation_service::advance(Greenhouse& greenhouse, Sched
 
     if (light_sensor) {
         light_sensor->set_environment_value(ambient_light);
-        const double measured_ambient = light_sensor->read();
+        light_sensor->read();
         result.sensor_updated = true;
-        if (main_lamp && !main_lamp->get_is_broken() && !main_lamp->get_repair_in_progress()) {
-            if (measured_ambient < 35.0) main_lamp->turn_on();
-            else main_lamp->turn_off();
-        }
-        const double lamp_output = (main_lamp && main_lamp->get_is_on()) ? main_lamp->get_brightness() : 0.0;
-        result.effective_light = std::min(100.0, measured_ambient + lamp_output);
-        for (std::size_t i = 0; i < greenhouse.get_bed_count(); ++i) {
-            Bed* bed = greenhouse.get_bed(i);
-            bed->set_lighting_on(result.effective_light > 0.0);
-            bed->set_light_intensity(result.effective_light);
+        // Датчик только измеряет освещённость. Переключение ламп выполняется
+        // исключительно вручную пользователем, поэтому симуляция не меняет
+        // состояние света и освещённость грядок автоматически.
+        if (main_lamp) {
+            result.effective_light = main_lamp->get_is_on()
+                ? std::min(100.0, light_sensor->get_last_value() + main_lamp->get_brightness())
+                : light_sensor->get_last_value();
+        } else {
+            result.effective_light = light_sensor->get_last_value();
         }
     }
 

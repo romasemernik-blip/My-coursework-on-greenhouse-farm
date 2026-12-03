@@ -9,6 +9,8 @@
 #include <vector>
 #include <functional>
 
+class QPushButton;
+
 #include "Class/UI/Header/BedsWidget.h"
 #include "Class/UI/Header/BottomPanelWidget.h"
 #include "Class/UI/Header/EnvironmentIndicatorsWidget.h"
@@ -91,6 +93,11 @@ protected:
     QListWidget* equipment_list_widget_ = nullptr;
     QListWidget* humans_list_widget_ = nullptr;
     QTableWidget* schedule_table_widget_ = nullptr;
+    QListWidget* plant_catalog_widget_ = nullptr;
+    QLabel* plant_details_label_ = nullptr;
+    QLabel* plant_visual_label_ = nullptr;
+    QPushButton* plant_collect_button_ = nullptr;
+    QPushButton* plant_remove_button_ = nullptr;
 };
 
 // Окно отвечает за обработчики пользовательских событий и сценарии диалогов.

@@ -7,7 +7,7 @@
 
 // Состав грядки отделён от её геометрии и микроклимата.
 class Bed_inventory {
-protected:
+private:
     Collection<std::unique_ptr<Plant>> plants_;
     Collection<std::unique_ptr<Equipment>> equipments_;
 public:

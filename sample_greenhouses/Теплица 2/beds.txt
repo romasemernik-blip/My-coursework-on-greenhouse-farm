@@ -59,7 +59,7 @@ readiness=0
   opt_co2=800
   bed_slot=2
   growth_speed=1.2
-  stage=1
+  stage=4
   stage_prog=0.25
   stage_dur=240
   [/PLANT]

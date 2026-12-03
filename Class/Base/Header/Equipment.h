@@ -29,7 +29,7 @@ public:
     virtual std::string get_type() const = 0;
 
     void apply_wear(double amount);
-    void repair();
+    void repair() const;
     void start_repair(std::string_view agronomist_name, double duration_hours = 8.0);
     void advance_repair(double elapsed_hours);
     void add_repair_agronomist(std::string_view agronomist_name);

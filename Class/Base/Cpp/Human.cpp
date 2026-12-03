@@ -1,12 +1,23 @@
 #include "Class/Base/Header/Human.h"
 #include "Class/Exception/Header/All_exception.h"
+#include <chrono>
 #include <ctime>
 
 namespace {
-std::size_t current_year() {
-    const std::time_t now = std::time(nullptr);
-    const std::tm* local_time = std::localtime(&now);
-    return local_time ? static_cast<std::size_t>(local_time->tm_year + 1900) : 1970U;
+std::size_t current_local_year() {
+    const std::time_t now = std::chrono::system_clock::to_time_t(
+        std::chrono::system_clock::now());
+    std::tm local_time{};
+#if defined(_WIN32)
+    if (localtime_s(&local_time, &now) != 0) {
+        return 2100;
+    }
+#else
+    if (localtime_r(&now, &local_time) == nullptr) {
+        return 2100;
+    }
+#endif
+    return static_cast<std::size_t>(local_time.tm_year + 1900);
 }
 }
 
@@ -15,7 +26,8 @@ Human::Human(std::string_view first_name, std::string_view last_name, std::strin
 {
     if (first_name.empty()) throw Invalid_argument_exception("first_name", "must not be empty");
     if (last_name.empty()) throw Invalid_argument_exception("last_name", "must not be empty");
-    if (birth_date < 1900 || birth_date > current_year()) throw Invalid_birth_year_exception(birth_date);
+    const std::size_t current_year = current_local_year();
+    if (birth_date < 1900 || birth_date > current_year) throw Invalid_birth_year_exception(birth_date);
 }
 
 std::string Human::get_full_name() const {
@@ -42,7 +54,8 @@ void Human::set_last_name(std::string_view value) {
 
 void Human::set_middle_name(std::string_view value) { middle_name_ = value; }
 void Human::set_birth_date(std::size_t value) {
-    if (value < 1900 || value > current_year()) throw Invalid_birth_year_exception(value);
+    const std::size_t current_year = current_local_year();
+    if (value < 1900 || value > current_year) throw Invalid_birth_year_exception(value);
     birth_date_ = value;
 }
 void Human::set_gender(std::string_view value) { gender_ = value; }

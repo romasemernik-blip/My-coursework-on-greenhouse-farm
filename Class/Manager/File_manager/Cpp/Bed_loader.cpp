@@ -67,7 +67,7 @@ Collection<std::unique_ptr<Bed>> Bed_loader::load(const std::string& path) {
     
     std::string p_id, p_type, p_visual_id;
     double p_optimal_light = 60.0, p_growth_speed = 1.0;
-    double p_h = 1, p_w = 1, p_t = 20, p_hu = 50, p_ph = 6.5, p_co2 = 800, p_sp = 0, p_sd = 100, p_area = 0.25;
+    double p_h = 1, p_w = 1, p_t = 20, p_hu = 50, p_ph = 6.5, p_co2 = 800, p_sp = 0, p_sd = 100;
     int p_bed_slot = -1;
     int p_st = 0;
 
@@ -83,7 +83,7 @@ Collection<std::unique_ptr<Bed>> Bed_loader::load(const std::string& path) {
                 result.push_back(std::move(current_bed));
             }
         } else if (line == "[PLANT]") { 
-            p_id = "id"; p_type = "type"; p_visual_id.clear(); p_optimal_light = 60.0; p_growth_speed = 1.0; p_h = 1; p_w = 1; p_t = 20; p_hu = 50; p_ph = 6.5; p_co2 = 800; p_bed_slot = -1; p_sp = 0; p_sd = 100; p_st = 0; p_area = 0.25; 
+            p_id = "id"; p_type = "type"; p_visual_id.clear(); p_optimal_light = 60.0; p_growth_speed = 1.0; p_h = 1; p_w = 1; p_t = 20; p_hu = 50; p_ph = 6.5; p_co2 = 800; p_bed_slot = -1; p_sp = 0; p_sd = 100; p_st = 0; 
         } else if (line == "[/PLANT]") {
             if (current_bed) {
                 auto plant = std::make_unique<Plant>(p_id, p_type, p_h, p_w, p_t, p_hu);
@@ -126,7 +126,7 @@ Collection<std::unique_ptr<Bed>> Bed_loader::load(const std::string& path) {
                     else if (key == "visual_id") p_visual_id = val;
                     else if (key == "optimal_light") p_optimal_light = std::stod(val);
                     else if (key == "height") p_h = std::stod(val);
-                    else if (key == "occupied_area") p_area = std::stod(val);
+                    else if (key == "occupied_area") { (void)std::stod(val); }
                     else if (key == "water_req") p_w = std::stod(val);
                     else if (key == "opt_temp") p_t = std::stod(val);
                     else if (key == "opt_hum") p_hu = std::stod(val);
@@ -138,7 +138,10 @@ Collection<std::unique_ptr<Bed>> Bed_loader::load(const std::string& path) {
                     else if (key == "stage_prog") p_sp = std::stod(val);
                     else if (key == "stage_dur") p_sd = std::stod(val);
                 }
-            } catch (...) { throw File_format_exception(path, line_num, "invalid value for key " + key); }
+            } catch (const std::exception& error) {
+                throw File_format_exception(path, line_num,
+                    "invalid value for key " + key + ": " + error.what());
+            }
         }
     }
     return result;

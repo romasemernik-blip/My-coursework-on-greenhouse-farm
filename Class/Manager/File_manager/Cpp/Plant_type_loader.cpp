@@ -42,7 +42,10 @@ std::vector<Plant_type_data> Plant_type_loader::load(const std::string& path) {
                 else if (key == "visual_id") visual_id = val;
                 else if (key == "occupied_area") { (void)std::stod(val); area = 0.25; }
                 else if (key == "optimal_light") light = std::stod(val);
-            } catch (...) { throw File_format_exception(path, line_num, "invalid numeric value"); }
+            } catch (const std::exception& error) {
+                throw File_format_exception(path, line_num,
+                    std::string("invalid numeric value: ") + error.what());
+            }
         }
     }
     return result;

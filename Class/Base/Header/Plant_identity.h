@@ -2,7 +2,7 @@
 #include <string>
 #include <string_view>
 class Plant_identity {
-protected:
+private:
     std::string id_;
     std::string type_;
 public:

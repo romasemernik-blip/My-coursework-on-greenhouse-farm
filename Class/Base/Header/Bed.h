@@ -23,6 +23,10 @@ private:
     std::string agronomist_name_;
 
 public:
+    using Bed_inventory::get_free_plant_area;
+    using Bed_inventory::can_fit_plants;
+    using Bed_inventory::add_plant;
+
     Bed() = default;
     Bed(int numb_row, int numb_crop_row, double length, double width);
     Bed(const Bed& other) = delete;
@@ -57,8 +61,18 @@ public:
     void set_moisture(double value);
     void set_readiness(double value);
     void set_co2_level(double value);
-    void set_weather_growth_factor(double value) noexcept { weather_growth_factor_ = std::isfinite(value) ? (value < 0.0 ? 0.0 : (value > 2.0 ? 2.0 : value)) : 1.0; }
+    void set_weather_growth_factor(double value) noexcept {
+        if (!std::isfinite(value)) {
+            weather_growth_factor_ = 1.0;
+        } else if (value < 0.0) {
+            weather_growth_factor_ = 0.0;
+        } else if (value > 2.0) {
+            weather_growth_factor_ = 2.0;
+        } else {
+            weather_growth_factor_ = value;
+        }
+    }
     void set_length(double value);
     void set_width(double value);
-    void update (double dt) const;
+    void update (double dt);
 };

@@ -4,7 +4,7 @@
 
 // Физические и визуальные параметры культуры отделены от её жизненного цикла.
 class Plant_traits {
-protected:
+private:
     std::string visual_id_;
     double optimal_light_intensity_ = 60.0;
     double occupied_area_ = 0.25;

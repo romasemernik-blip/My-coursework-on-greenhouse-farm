@@ -1544,8 +1544,8 @@ events:
     checks:
       - "Detecting CXX compiler ABI info"
     directories:
-      source: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-eda8bw"
-      binary: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-eda8bw"
+      source: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-3xaoi8"
+      binary: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-3xaoi8"
     cmakeVariables:
       CMAKE_CXX_FLAGS: ""
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -1556,13 +1556,13 @@ events:
       variable: "CMAKE_CXX_ABI_COMPILED"
       cached: false
       stdout: |
-        Change Dir: 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-eda8bw'
+        Change Dir: 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-3xaoi8'
         
-        Run Build Command(s): "C:/Program Files/CMake/bin/cmake.exe" -E env VERBOSE=1 C:/Users/Roman/gcc/bin/make.exe -f Makefile cmTC_9f1a0/fast
-        C:/Users/Roman/gcc/bin/make.exe  -f CMakeFiles/cmTC_9f1a0.dir/build.make CMakeFiles/cmTC_9f1a0.dir/build
-        make[1]: Entering directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-eda8bw'
-        Building CXX object CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.obj
-        C:/Users/Roman/gcc/bin/g++.exe   -v -o CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.obj -c "C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeCXXCompilerABI.cpp"
+        Run Build Command(s): "C:/Program Files/CMake/bin/cmake.exe" -E env VERBOSE=1 C:/Users/Roman/gcc/bin/make.exe -f Makefile cmTC_ba8a7/fast
+        C:/Users/Roman/gcc/bin/make.exe  -f CMakeFiles/cmTC_ba8a7.dir/build.make CMakeFiles/cmTC_ba8a7.dir/build
+        make[1]: Entering directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-3xaoi8'
+        Building CXX object CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.obj
+        C:/Users/Roman/gcc/bin/g++.exe   -v -o CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.obj -c "C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeCXXCompilerABI.cpp"
         Built by Equation Solution <http://www.Equation.com>.
         Using built-in specs.
         COLLECT_GCC=C:/Users/Roman/gcc/bin/g++.exe
@@ -1571,8 +1571,8 @@ events:
         Thread model: win32
         Supported LTO compression algorithms: zlib
         gcc version 14.2.0 (GCC) 
-        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_9f1a0.dir/'
-         C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/cc1plus.exe -quiet -v -iprefix C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/ -U_REENTRANT C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeCXXCompilerABI.cpp -quiet -dumpdir CMakeFiles/cmTC_9f1a0.dir/ -dumpbase CMakeCXXCompilerABI.cpp.cpp -dumpbase-ext .cpp -mtune=generic -march=x86-64 -version -o C:\\Temp\\ccbqv08h.s
+        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_ba8a7.dir/'
+         C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/cc1plus.exe -quiet -v -iprefix C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/ -U_REENTRANT C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeCXXCompilerABI.cpp -quiet -dumpdir CMakeFiles/cmTC_ba8a7.dir/ -dumpbase CMakeCXXCompilerABI.cpp.cpp -dumpbase-ext .cpp -mtune=generic -march=x86-64 -version -o C:\\Temp\\ccQMAlud.s
         GNU C++17 (GCC) version 14.2.0 (x86_64-w64-mingw32)
         	compiled by GNU C version 14.1.0, GMP version 6.2.1, MPFR version 4.1.0, MPC version 1.2.1, isl version none
         GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072
@@ -1594,16 +1594,16 @@ events:
          C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/include
         End of search list.
         Compiler executable checksum: 2cdd3e89952d411c6c1bf705b5926036
-        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_9f1a0.dir/'
-         C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/as.exe -v -o CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.obj C:\\Temp\\ccbqv08h.s
+        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_ba8a7.dir/'
+         C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/as.exe -v -o CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.obj C:\\Temp\\ccQMAlud.s
         GNU assembler version 2.41 (x86_64-w64-mingw32) using BFD version (GNU Binutils) 2.41
         COMPILER_PATH=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/;C:/Users/Roman/gcc/bin/../libexec/gcc/;C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/
         LIBRARY_PATH=C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/;C:/Users/Roman/gcc/bin/../lib/gcc/;C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/;C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib/;C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/;C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../
-        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.'
-        Linking CXX executable cmTC_9f1a0.exe
-        "C:/Program Files/CMake/bin/cmake.exe" -E rm -f CMakeFiles/cmTC_9f1a0.dir/objects.a
-        C:/Users/Roman/gcc/bin/ar.exe qc CMakeFiles/cmTC_9f1a0.dir/objects.a @CMakeFiles/cmTC_9f1a0.dir/objects1.rsp
-        C:/Users/Roman/gcc/bin/g++.exe  -v -Wl,-v -Wl,--whole-archive CMakeFiles/cmTC_9f1a0.dir/objects.a -Wl,--no-whole-archive -o cmTC_9f1a0.exe -Wl,--out-implib,libcmTC_9f1a0.dll.a -Wl,--major-image-version,0,--minor-image-version,0
+        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.'
+        Linking CXX executable cmTC_ba8a7.exe
+        "C:/Program Files/CMake/bin/cmake.exe" -E rm -f CMakeFiles/cmTC_ba8a7.dir/objects.a
+        C:/Users/Roman/gcc/bin/ar.exe qc CMakeFiles/cmTC_ba8a7.dir/objects.a @CMakeFiles/cmTC_ba8a7.dir/objects1.rsp
+        C:/Users/Roman/gcc/bin/g++.exe  -v -Wl,-v -Wl,--whole-archive CMakeFiles/cmTC_ba8a7.dir/objects.a -Wl,--no-whole-archive -o cmTC_ba8a7.exe -Wl,--out-implib,libcmTC_ba8a7.dll.a -Wl,--major-image-version,0,--minor-image-version,0
         Built by Equation Solution <http://www.Equation.com>.
         Using built-in specs.
         COLLECT_GCC=C:/Users/Roman/gcc/bin/g++.exe
@@ -1615,13 +1615,13 @@ events:
         gcc version 14.2.0 (GCC) 
         COMPILER_PATH=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/;C:/Users/Roman/gcc/bin/../libexec/gcc/;C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/
         LIBRARY_PATH=C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/;C:/Users/Roman/gcc/bin/../lib/gcc/;C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/;C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib/;C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/;C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../
-        COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_9f1a0.exe' '-mtune=generic' '-march=x86-64' '-dumpdir' 'cmTC_9f1a0.'
-         C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/collect2.exe -plugin C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/liblto_plugin.dll -plugin-opt=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/lto-wrapper.exe -plugin-opt=-fresolution=C:\\Temp\\cc3JTYAE.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=/home/gfortran/gcc-home/binary/mingw32/cross/x86_64/gcc/14.1.0 -m i386pep -Bdynamic -o cmTC_9f1a0.exe C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0 -LC:/Users/Roman/gcc/bin/../lib/gcc -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../.. -v --whole-archive CMakeFiles/cmTC_9f1a0.dir/objects.a --no-whole-archive --out-implib libcmTC_9f1a0.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o
+        COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_ba8a7.exe' '-mtune=generic' '-march=x86-64' '-dumpdir' 'cmTC_ba8a7.'
+         C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/collect2.exe -plugin C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/liblto_plugin.dll -plugin-opt=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/lto-wrapper.exe -plugin-opt=-fresolution=C:\\Temp\\cc5BYnWD.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=/home/gfortran/gcc-home/binary/mingw32/cross/x86_64/gcc/14.1.0 -m i386pep -Bdynamic -o cmTC_ba8a7.exe C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0 -LC:/Users/Roman/gcc/bin/../lib/gcc -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../.. -v --whole-archive CMakeFiles/cmTC_ba8a7.dir/objects.a --no-whole-archive --out-implib libcmTC_ba8a7.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o
         collect2 version 14.2.0
-        C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/liblto_plugin.dll -plugin-opt=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/lto-wrapper.exe -plugin-opt=-fresolution=C:\\Temp\\cc3JTYAE.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=/home/gfortran/gcc-home/binary/mingw32/cross/x86_64/gcc/14.1.0 -m i386pep -Bdynamic -o cmTC_9f1a0.exe C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0 -LC:/Users/Roman/gcc/bin/../lib/gcc -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../.. -v --whole-archive CMakeFiles/cmTC_9f1a0.dir/objects.a --no-whole-archive --out-implib libcmTC_9f1a0.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o
+        C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/liblto_plugin.dll -plugin-opt=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/lto-wrapper.exe -plugin-opt=-fresolution=C:\\Temp\\cc5BYnWD.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=/home/gfortran/gcc-home/binary/mingw32/cross/x86_64/gcc/14.1.0 -m i386pep -Bdynamic -o cmTC_ba8a7.exe C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0 -LC:/Users/Roman/gcc/bin/../lib/gcc -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../.. -v --whole-archive CMakeFiles/cmTC_ba8a7.dir/objects.a --no-whole-archive --out-implib libcmTC_ba8a7.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o
         GNU ld (GNU Binutils) 2.41
-        COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_9f1a0.exe' '-mtune=generic' '-march=x86-64' '-dumpdir' 'cmTC_9f1a0.'
-        make[1]: Leaving directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-eda8bw'
+        COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_ba8a7.exe' '-mtune=generic' '-march=x86-64' '-dumpdir' 'cmTC_ba8a7.'
+        make[1]: Leaving directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-3xaoi8'
         
       exitCode: 0
   -
@@ -1660,13 +1660,13 @@ events:
       Parsed CXX implicit link information:
         link line regex: [^( *|.*[/\\])(ld[0-9]*(|\\.[a-rt-z][a-z]*|\\.s[a-np-z][a-z]*|\\.so[a-z]+)|wild|CMAKE_LINK_STARTFILE-NOTFOUND|([^/\\]+-)?ld|collect2)(\\.exe)?"?( |$)]
         linker tool regex: [^[ 	]*(->|"|[0-9]+>[ 	-]*Build:[ 	0-9]+ ms[ 	]*)?[ 	]*(([^"]*[/\\])?(ld[0-9]*(|\\.[a-rt-z][a-z]*|\\.s[a-np-z][a-z]*|\\.so[a-z]+)|wild))("|,| |$)]
-        ignore line: [Change Dir: 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-eda8bw']
+        ignore line: [Change Dir: 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-3xaoi8']
         ignore line: []
-        ignore line: [Run Build Command(s): "C:/Program Files/CMake/bin/cmake.exe" -E env VERBOSE=1 C:/Users/Roman/gcc/bin/make.exe -f Makefile cmTC_9f1a0/fast]
-        ignore line: [C:/Users/Roman/gcc/bin/make.exe  -f CMakeFiles/cmTC_9f1a0.dir/build.make CMakeFiles/cmTC_9f1a0.dir/build]
-        ignore line: [make[1]: Entering directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-eda8bw']
-        ignore line: [Building CXX object CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.obj]
-        ignore line: [C:/Users/Roman/gcc/bin/g++.exe   -v -o CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.obj -c "C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeCXXCompilerABI.cpp"]
+        ignore line: [Run Build Command(s): "C:/Program Files/CMake/bin/cmake.exe" -E env VERBOSE=1 C:/Users/Roman/gcc/bin/make.exe -f Makefile cmTC_ba8a7/fast]
+        ignore line: [C:/Users/Roman/gcc/bin/make.exe  -f CMakeFiles/cmTC_ba8a7.dir/build.make CMakeFiles/cmTC_ba8a7.dir/build]
+        ignore line: [make[1]: Entering directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-3xaoi8']
+        ignore line: [Building CXX object CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.obj]
+        ignore line: [C:/Users/Roman/gcc/bin/g++.exe   -v -o CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.obj -c "C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeCXXCompilerABI.cpp"]
         ignore line: [Built by Equation Solution <http://www.Equation.com>.]
         ignore line: [Using built-in specs.]
         ignore line: [COLLECT_GCC=C:/Users/Roman/gcc/bin/g++.exe]
@@ -1675,8 +1675,8 @@ events:
         ignore line: [Thread model: win32]
         ignore line: [Supported LTO compression algorithms: zlib]
         ignore line: [gcc version 14.2.0 (GCC) ]
-        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_9f1a0.dir/']
-        ignore line: [ C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/cc1plus.exe -quiet -v -iprefix C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/ -U_REENTRANT C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeCXXCompilerABI.cpp -quiet -dumpdir CMakeFiles/cmTC_9f1a0.dir/ -dumpbase CMakeCXXCompilerABI.cpp.cpp -dumpbase-ext .cpp -mtune=generic -march=x86-64 -version -o C:\\Temp\\ccbqv08h.s]
+        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_ba8a7.dir/']
+        ignore line: [ C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/cc1plus.exe -quiet -v -iprefix C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/ -U_REENTRANT C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeCXXCompilerABI.cpp -quiet -dumpdir CMakeFiles/cmTC_ba8a7.dir/ -dumpbase CMakeCXXCompilerABI.cpp.cpp -dumpbase-ext .cpp -mtune=generic -march=x86-64 -version -o C:\\Temp\\ccQMAlud.s]
         ignore line: [GNU C++17 (GCC) version 14.2.0 (x86_64-w64-mingw32)]
         ignore line: [	compiled by GNU C version 14.1.0  GMP version 6.2.1  MPFR version 4.1.0  MPC version 1.2.1  isl version none]
         ignore line: [GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072]
@@ -1698,8 +1698,8 @@ events:
         ignore line: [ C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/include]
         ignore line: [End of search list.]
         ignore line: [Compiler executable checksum: 2cdd3e89952d411c6c1bf705b5926036]
-        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_9f1a0.dir/']
-        ignore line: [ C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/as.exe -v -o CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.obj C:\\Temp\\ccbqv08h.s]
+        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_ba8a7.dir/']
+        ignore line: [ C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/as.exe -v -o CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.obj C:\\Temp\\ccQMAlud.s]
         ignore line: [GNU assembler version 2.41 (x86_64-w64-mingw32) using BFD version (GNU Binutils) 2.41]
         ignore line: [COMPILER_PATH=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/]
         ignore line: [C:/Users/Roman/gcc/bin/../libexec/gcc/]
@@ -1710,11 +1710,11 @@ events:
         ignore line: [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib/]
         ignore line: [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/]
         ignore line: [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../]
-        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_9f1a0.dir/CMakeCXXCompilerABI.cpp.']
-        ignore line: [Linking CXX executable cmTC_9f1a0.exe]
-        ignore line: ["C:/Program Files/CMake/bin/cmake.exe" -E rm -f CMakeFiles/cmTC_9f1a0.dir/objects.a]
-        ignore line: [C:/Users/Roman/gcc/bin/ar.exe qc CMakeFiles/cmTC_9f1a0.dir/objects.a @CMakeFiles/cmTC_9f1a0.dir/objects1.rsp]
-        ignore line: [C:/Users/Roman/gcc/bin/g++.exe  -v -Wl -v -Wl --whole-archive CMakeFiles/cmTC_9f1a0.dir/objects.a -Wl --no-whole-archive -o cmTC_9f1a0.exe -Wl --out-implib libcmTC_9f1a0.dll.a -Wl --major-image-version 0 --minor-image-version 0]
+        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-mtune=generic' '-march=x86-64' '-dumpdir' 'CMakeFiles/cmTC_ba8a7.dir/CMakeCXXCompilerABI.cpp.']
+        ignore line: [Linking CXX executable cmTC_ba8a7.exe]
+        ignore line: ["C:/Program Files/CMake/bin/cmake.exe" -E rm -f CMakeFiles/cmTC_ba8a7.dir/objects.a]
+        ignore line: [C:/Users/Roman/gcc/bin/ar.exe qc CMakeFiles/cmTC_ba8a7.dir/objects.a @CMakeFiles/cmTC_ba8a7.dir/objects1.rsp]
+        ignore line: [C:/Users/Roman/gcc/bin/g++.exe  -v -Wl -v -Wl --whole-archive CMakeFiles/cmTC_ba8a7.dir/objects.a -Wl --no-whole-archive -o cmTC_ba8a7.exe -Wl --out-implib libcmTC_ba8a7.dll.a -Wl --major-image-version 0 --minor-image-version 0]
         ignore line: [Built by Equation Solution <http://www.Equation.com>.]
         ignore line: [Using built-in specs.]
         ignore line: [COLLECT_GCC=C:/Users/Roman/gcc/bin/g++.exe]
@@ -1733,13 +1733,13 @@ events:
         ignore line: [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib/]
         ignore line: [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/]
         ignore line: [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../]
-        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_9f1a0.exe' '-mtune=generic' '-march=x86-64' '-dumpdir' 'cmTC_9f1a0.']
-        link line: [ C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/collect2.exe -plugin C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/liblto_plugin.dll -plugin-opt=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/lto-wrapper.exe -plugin-opt=-fresolution=C:\\Temp\\cc3JTYAE.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=/home/gfortran/gcc-home/binary/mingw32/cross/x86_64/gcc/14.1.0 -m i386pep -Bdynamic -o cmTC_9f1a0.exe C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0 -LC:/Users/Roman/gcc/bin/../lib/gcc -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../.. -v --whole-archive CMakeFiles/cmTC_9f1a0.dir/objects.a --no-whole-archive --out-implib libcmTC_9f1a0.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o]
+        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_ba8a7.exe' '-mtune=generic' '-march=x86-64' '-dumpdir' 'cmTC_ba8a7.']
+        link line: [ C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/collect2.exe -plugin C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/liblto_plugin.dll -plugin-opt=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/lto-wrapper.exe -plugin-opt=-fresolution=C:\\Temp\\cc5BYnWD.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=/home/gfortran/gcc-home/binary/mingw32/cross/x86_64/gcc/14.1.0 -m i386pep -Bdynamic -o cmTC_ba8a7.exe C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0 -LC:/Users/Roman/gcc/bin/../lib/gcc -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../.. -v --whole-archive CMakeFiles/cmTC_ba8a7.dir/objects.a --no-whole-archive --out-implib libcmTC_ba8a7.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o]
           arg [C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/collect2.exe] ==> ignore
           arg [-plugin] ==> ignore, skip following value
           arg [C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/liblto_plugin.dll] ==> skip value of -plugin
           arg [-plugin-opt=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/lto-wrapper.exe] ==> ignore
-          arg [-plugin-opt=-fresolution=C:\\Temp\\cc3JTYAE.res] ==> ignore
+          arg [-plugin-opt=-fresolution=C:\\Temp\\cc5BYnWD.res] ==> ignore
           arg [-plugin-opt=-pass-through=-lmingw32] ==> ignore
           arg [-plugin-opt=-pass-through=-lgcc] ==> ignore
           arg [-plugin-opt=-pass-through=-lmingwex] ==> ignore
@@ -1759,7 +1759,7 @@ events:
           arg [i386pep] ==> ignore
           arg [-Bdynamic] ==> search dynamic
           arg [-o] ==> ignore, skip following value
-          arg [cmTC_9f1a0.exe] ==> skip value of -o
+          arg [cmTC_ba8a7.exe] ==> skip value of -o
           arg [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o] ==> obj [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o]
           arg [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o] ==> obj [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o]
           arg [-LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0] ==> dir [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0]
@@ -1770,10 +1770,10 @@ events:
           arg [-LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../..] ==> dir [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../..]
           arg [-v] ==> ignore
           arg [--whole-archive] ==> ignore
-          arg [CMakeFiles/cmTC_9f1a0.dir/objects.a] ==> ignore
+          arg [CMakeFiles/cmTC_ba8a7.dir/objects.a] ==> ignore
           arg [--no-whole-archive] ==> ignore
           arg [--out-implib] ==> ignore
-          arg [libcmTC_9f1a0.dll.a] ==> ignore
+          arg [libcmTC_ba8a7.dll.a] ==> ignore
           arg [--major-image-version] ==> ignore
           arg [0] ==> ignore
           arg [--minor-image-version] ==> ignore
@@ -1795,9 +1795,9 @@ events:
           arg [-lkernel32] ==> lib [kernel32]
           arg [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o] ==> obj [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o]
         ignore line: [collect2 version 14.2.0]
-        link line: [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/liblto_plugin.dll -plugin-opt=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/lto-wrapper.exe -plugin-opt=-fresolution=C:\\Temp\\cc3JTYAE.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=/home/gfortran/gcc-home/binary/mingw32/cross/x86_64/gcc/14.1.0 -m i386pep -Bdynamic -o cmTC_9f1a0.exe C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0 -LC:/Users/Roman/gcc/bin/../lib/gcc -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../.. -v --whole-archive CMakeFiles/cmTC_9f1a0.dir/objects.a --no-whole-archive --out-implib libcmTC_9f1a0.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o] ==> linker [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe]
-        link line: [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/liblto_plugin.dll -plugin-opt=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/lto-wrapper.exe -plugin-opt=-fresolution=C:\\Temp\\cc3JTYAE.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=/home/gfortran/gcc-home/binary/mingw32/cross/x86_64/gcc/14.1.0 -m i386pep -Bdynamic -o cmTC_9f1a0.exe C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0 -LC:/Users/Roman/gcc/bin/../lib/gcc -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../.. -v --whole-archive CMakeFiles/cmTC_9f1a0.dir/objects.a --no-whole-archive --out-implib libcmTC_9f1a0.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o] ==> linker architecture flags [-m;i386pep]
-        ignore line: [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/liblto_plugin.dll -plugin-opt=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/lto-wrapper.exe -plugin-opt=-fresolution=C:\\Temp\\cc3JTYAE.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=/home/gfortran/gcc-home/binary/mingw32/cross/x86_64/gcc/14.1.0 -m i386pep -Bdynamic -o cmTC_9f1a0.exe C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0 -LC:/Users/Roman/gcc/bin/../lib/gcc -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../.. -v --whole-archive CMakeFiles/cmTC_9f1a0.dir/objects.a --no-whole-archive --out-implib libcmTC_9f1a0.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o]
+        link line: [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/liblto_plugin.dll -plugin-opt=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/lto-wrapper.exe -plugin-opt=-fresolution=C:\\Temp\\cc5BYnWD.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=/home/gfortran/gcc-home/binary/mingw32/cross/x86_64/gcc/14.1.0 -m i386pep -Bdynamic -o cmTC_ba8a7.exe C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0 -LC:/Users/Roman/gcc/bin/../lib/gcc -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../.. -v --whole-archive CMakeFiles/cmTC_ba8a7.dir/objects.a --no-whole-archive --out-implib libcmTC_ba8a7.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o] ==> linker [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe]
+        link line: [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/liblto_plugin.dll -plugin-opt=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/lto-wrapper.exe -plugin-opt=-fresolution=C:\\Temp\\cc5BYnWD.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=/home/gfortran/gcc-home/binary/mingw32/cross/x86_64/gcc/14.1.0 -m i386pep -Bdynamic -o cmTC_ba8a7.exe C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0 -LC:/Users/Roman/gcc/bin/../lib/gcc -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../.. -v --whole-archive CMakeFiles/cmTC_ba8a7.dir/objects.a --no-whole-archive --out-implib libcmTC_ba8a7.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o] ==> linker architecture flags [-m;i386pep]
+        ignore line: [C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/liblto_plugin.dll -plugin-opt=C:/Users/Roman/gcc/bin/../libexec/gcc/x86_64-w64-mingw32/14.2.0/lto-wrapper.exe -plugin-opt=-fresolution=C:\\Temp\\cc5BYnWD.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=/home/gfortran/gcc-home/binary/mingw32/cross/x86_64/gcc/14.1.0 -m i386pep -Bdynamic -o cmTC_ba8a7.exe C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib/crt2.o C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtbegin.o -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0 -LC:/Users/Roman/gcc/bin/../lib/gcc -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/lib -LC:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../.. -v --whole-archive CMakeFiles/cmTC_ba8a7.dir/objects.a --no-whole-archive --out-implib libcmTC_ba8a7.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc -lmingwex -lmsvcrt -lkernel32 C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/crtend.o]
         linker tool for 'CXX': C:/Users/Roman/gcc/x86_64-w64-mingw32/bin/ld.exe -m;i386pep
         remove lib [msvcrt]
         remove lib [msvcrt]
@@ -1840,8 +1840,8 @@ events:
       - "C:/Qt/6.12.0/mingw_64/lib/cmake/Qt6/Qt6Config.cmake:196 (include)"
       - "CMakeLists.txt:24 (find_package)"
     directories:
-      source: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-gbbzd1"
-      binary: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-gbbzd1"
+      source: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-ag0wnd"
+      binary: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-ag0wnd"
     cmakeVariables:
       CMAKE_CXX_FLAGS: ""
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -1852,18 +1852,21 @@ events:
       variable: "CMAKE_HAVE_LIBC_PTHREAD"
       cached: true
       stdout: |
-        Change Dir: 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-gbbzd1'
+        Change Dir: 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-ag0wnd'
         
-        Run Build Command(s): "C:/Program Files/CMake/bin/cmake.exe" -E env VERBOSE=1 C:/Users/Roman/gcc/bin/make.exe -f Makefile cmTC_f9f5a/fast
-        C:/Users/Roman/gcc/bin/make.exe  -f CMakeFiles/cmTC_f9f5a.dir/build.make CMakeFiles/cmTC_f9f5a.dir/build
-        make[1]: Entering directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-gbbzd1'
-        Building CXX object CMakeFiles/cmTC_f9f5a.dir/src.cxx.obj
-        C:/Users/Roman/gcc/bin/g++.exe -DCMAKE_HAVE_LIBC_PTHREAD  -std=gnu++17 -o CMakeFiles/cmTC_f9f5a.dir/src.cxx.obj -c "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-gbbzd1/src.cxx"
-        
-        cc1plus.exe: out of memory allocating 16781311 bytes
-        make[1]: *** [CMakeFiles/cmTC_f9f5a.dir/build.make:84: CMakeFiles/cmTC_f9f5a.dir/src.cxx.obj] Error 1
-        make[1]: Leaving directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-gbbzd1'
-        make: *** [Makefile:137: cmTC_f9f5a/fast] Error 2
+        Run Build Command(s): "C:/Program Files/CMake/bin/cmake.exe" -E env VERBOSE=1 C:/Users/Roman/gcc/bin/make.exe -f Makefile cmTC_ede23/fast
+        C:/Users/Roman/gcc/bin/make.exe  -f CMakeFiles/cmTC_ede23.dir/build.make CMakeFiles/cmTC_ede23.dir/build
+        make[1]: Entering directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-ag0wnd'
+        Building CXX object CMakeFiles/cmTC_ede23.dir/src.cxx.obj
+        C:/Users/Roman/gcc/bin/g++.exe -DCMAKE_HAVE_LIBC_PTHREAD  -std=gnu++17 -o CMakeFiles/cmTC_ede23.dir/src.cxx.obj -c "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-ag0wnd/src.cxx"
+        C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-ag0wnd/src.cxx: In function 'int main()':
+        C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-ag0wnd/src.cxx:15:3: error: 'pthread_atfork' was not declared in this scope; did you mean 'pthread_attr_t'?
+           15 |   pthread_atfork(NULL, NULL, NULL);
+              |   ^~~~~~~~~~~~~~
+              |   pthread_attr_t
+        make[1]: *** [CMakeFiles/cmTC_ede23.dir/build.make:84: CMakeFiles/cmTC_ede23.dir/src.cxx.obj] Error 1
+        make[1]: Leaving directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-ag0wnd'
+        make: *** [Makefile:137: cmTC_ede23/fast] Error 2
         
       exitCode: 2
   -
@@ -1880,8 +1883,8 @@ events:
     checks:
       - "Check if compiler accepts -pthread"
     directories:
-      source: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-oe1kom"
-      binary: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-oe1kom"
+      source: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-cgr9vo"
+      binary: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-cgr9vo"
     cmakeVariables:
       CMAKE_CXX_FLAGS: ""
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -1892,100 +1895,18 @@ events:
       variable: "THREADS_HAVE_PTHREAD_ARG"
       cached: true
       stdout: |
-        Change Dir: 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-oe1kom'
+        Change Dir: 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-cgr9vo'
         
-        Run Build Command(s): "C:/Program Files/CMake/bin/cmake.exe" -E env VERBOSE=1 C:/Users/Roman/gcc/bin/make.exe -f Makefile cmTC_2d0ce/fast
-        C:/Users/Roman/gcc/bin/make.exe  -f CMakeFiles/cmTC_2d0ce.dir/build.make CMakeFiles/cmTC_2d0ce.dir/build
-        make[1]: Entering directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-oe1kom'
-        Building CXX object CMakeFiles/cmTC_2d0ce.dir/CheckForPthreads.cxx.obj
-        C:/Users/Roman/gcc/bin/g++.exe   -std=gnu++17 -o CMakeFiles/cmTC_2d0ce.dir/CheckForPthreads.cxx.obj -c "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-oe1kom/CheckForPthreads.cxx"
-        
-        cc1plus.exe: out of memory allocating 65536 bytes
-        make[1]: *** [CMakeFiles/cmTC_2d0ce.dir/build.make:84: CMakeFiles/cmTC_2d0ce.dir/CheckForPthreads.cxx.obj] Error 1
-        make[1]: Leaving directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-oe1kom'
-        make: *** [Makefile:137: cmTC_2d0ce/fast] Error 2
-        
-      exitCode: 2
-  -
-    kind: "try_compile-v1"
-    backtrace:
-      - "C:/Program Files/CMake/share/cmake-4.5/Modules/CheckLibraryExists.cmake:142 (try_compile)"
-      - "C:/Program Files/CMake/share/cmake-4.5/Modules/FindThreads.cmake:175 (check_library_exists)"
-      - "C:/Program Files/CMake/share/cmake-4.5/Modules/FindThreads.cmake:238 (_threads_check_lib)"
-      - "C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeFindDependencyMacro.cmake:93 (find_package)"
-      - "C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeFindDependencyMacro.cmake:125 (__find_dependency_common)"
-      - "C:/Qt/6.12.0/mingw_64/lib/cmake/Qt6/QtPublicDependencyHelpers.cmake:36 (find_dependency)"
-      - "C:/Qt/6.12.0/mingw_64/lib/cmake/Qt6/Qt6Dependencies.cmake:38 (_qt_internal_find_third_party_dependencies)"
-      - "C:/Qt/6.12.0/mingw_64/lib/cmake/Qt6/Qt6Config.cmake:196 (include)"
-      - "CMakeLists.txt:24 (find_package)"
-    directories:
-      source: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-e3lyp0"
-      binary: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-e3lyp0"
-    cmakeVariables:
-      CMAKE_CXX_FLAGS: ""
-      CMAKE_CXX_FLAGS_DEBUG: "-g"
-      CMAKE_CXX_STDLIB_MODULES_JSON: ""
-      CMAKE_EXE_LINKER_FLAGS: ""
-      CMAKE_MODULE_PATH: "C:/Qt/6.12.0/mingw_64/lib/cmake/Qt6;C:/Qt/6.12.0/mingw_64/lib/cmake/Qt6/3rdparty/extra-cmake-modules/find-modules;C:/Qt/6.12.0/mingw_64/lib/cmake/Qt6/3rdparty/kwin"
-    buildResult:
-      variable: "CMAKE_HAVE_PTHREADS_CREATE"
-      cached: true
-      stdout: |
-        Change Dir: 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-e3lyp0'
-        
-        Run Build Command(s): "C:/Program Files/CMake/bin/cmake.exe" -E env VERBOSE=1 C:/Users/Roman/gcc/bin/make.exe -f Makefile cmTC_7b47b/fast
-        C:/Users/Roman/gcc/bin/make.exe  -f CMakeFiles/cmTC_7b47b.dir/build.make CMakeFiles/cmTC_7b47b.dir/build
-        make[1]: Entering directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-e3lyp0'
-        Building CXX object CMakeFiles/cmTC_7b47b.dir/CheckFunctionExists.cxx.obj
-        C:/Users/Roman/gcc/bin/g++.exe -DCHECK_FUNCTION_EXISTS=pthread_create  -std=gnu++17 -o CMakeFiles/cmTC_7b47b.dir/CheckFunctionExists.cxx.obj -c "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-e3lyp0/CheckFunctionExists.cxx"
-        Linking CXX executable cmTC_7b47b.exe
-        "C:/Program Files/CMake/bin/cmake.exe" -E rm -f CMakeFiles/cmTC_7b47b.dir/objects.a
-        C:/Users/Roman/gcc/bin/ar.exe qc CMakeFiles/cmTC_7b47b.dir/objects.a @CMakeFiles/cmTC_7b47b.dir/objects1.rsp
-        C:/Users/Roman/gcc/bin/g++.exe -Wl,--whole-archive CMakeFiles/cmTC_7b47b.dir/objects.a -Wl,--no-whole-archive -o cmTC_7b47b.exe -Wl,--out-implib,libcmTC_7b47b.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles/cmTC_7b47b.dir/linkLibs.rsp
-        C:/Users/Roman/gcc/bin/../lib/gcc/x86_64-w64-mingw32/14.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: cannot find -lpthreads: No such file or directory
-        collect2.exe: error: ld returned 1 exit status
-        make[1]: *** [CMakeFiles/cmTC_7b47b.dir/build.make:108: cmTC_7b47b.exe] Error 1
-        make[1]: Leaving directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-e3lyp0'
-        make: *** [Makefile:137: cmTC_7b47b/fast] Error 2
-        
-      exitCode: 2
-  -
-    kind: "try_compile-v1"
-    backtrace:
-      - "C:/Program Files/CMake/share/cmake-4.5/Modules/CheckLibraryExists.cmake:142 (try_compile)"
-      - "C:/Program Files/CMake/share/cmake-4.5/Modules/FindThreads.cmake:175 (check_library_exists)"
-      - "C:/Program Files/CMake/share/cmake-4.5/Modules/FindThreads.cmake:239 (_threads_check_lib)"
-      - "C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeFindDependencyMacro.cmake:93 (find_package)"
-      - "C:/Program Files/CMake/share/cmake-4.5/Modules/CMakeFindDependencyMacro.cmake:125 (__find_dependency_common)"
-      - "C:/Qt/6.12.0/mingw_64/lib/cmake/Qt6/QtPublicDependencyHelpers.cmake:36 (find_dependency)"
-      - "C:/Qt/6.12.0/mingw_64/lib/cmake/Qt6/Qt6Dependencies.cmake:38 (_qt_internal_find_third_party_dependencies)"
-      - "C:/Qt/6.12.0/mingw_64/lib/cmake/Qt6/Qt6Config.cmake:196 (include)"
-      - "CMakeLists.txt:24 (find_package)"
-    directories:
-      source: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-0hmgtz"
-      binary: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-0hmgtz"
-    cmakeVariables:
-      CMAKE_CXX_FLAGS: ""
-      CMAKE_CXX_FLAGS_DEBUG: "-g"
-      CMAKE_CXX_STDLIB_MODULES_JSON: ""
-      CMAKE_EXE_LINKER_FLAGS: ""
-      CMAKE_MODULE_PATH: "C:/Qt/6.12.0/mingw_64/lib/cmake/Qt6;C:/Qt/6.12.0/mingw_64/lib/cmake/Qt6/3rdparty/extra-cmake-modules/find-modules;C:/Qt/6.12.0/mingw_64/lib/cmake/Qt6/3rdparty/kwin"
-    buildResult:
-      variable: "CMAKE_HAVE_PTHREAD_CREATE"
-      cached: true
-      stdout: |
-        Change Dir: 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-0hmgtz'
-        
-        Run Build Command(s): "C:/Program Files/CMake/bin/cmake.exe" -E env VERBOSE=1 C:/Users/Roman/gcc/bin/make.exe -f Makefile cmTC_59e81/fast
-        C:/Users/Roman/gcc/bin/make.exe  -f CMakeFiles/cmTC_59e81.dir/build.make CMakeFiles/cmTC_59e81.dir/build
-        make[1]: Entering directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-0hmgtz'
-        Building CXX object CMakeFiles/cmTC_59e81.dir/CheckFunctionExists.cxx.obj
-        C:/Users/Roman/gcc/bin/g++.exe -DCHECK_FUNCTION_EXISTS=pthread_create  -std=gnu++17 -o CMakeFiles/cmTC_59e81.dir/CheckFunctionExists.cxx.obj -c "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-0hmgtz/CheckFunctionExists.cxx"
-        Linking CXX executable cmTC_59e81.exe
-        "C:/Program Files/CMake/bin/cmake.exe" -E rm -f CMakeFiles/cmTC_59e81.dir/objects.a
-        C:/Users/Roman/gcc/bin/ar.exe qc CMakeFiles/cmTC_59e81.dir/objects.a @CMakeFiles/cmTC_59e81.dir/objects1.rsp
-        C:/Users/Roman/gcc/bin/g++.exe -Wl,--whole-archive CMakeFiles/cmTC_59e81.dir/objects.a -Wl,--no-whole-archive -o cmTC_59e81.exe -Wl,--out-implib,libcmTC_59e81.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles/cmTC_59e81.dir/linkLibs.rsp
-        make[1]: Leaving directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-0hmgtz'
+        Run Build Command(s): "C:/Program Files/CMake/bin/cmake.exe" -E env VERBOSE=1 C:/Users/Roman/gcc/bin/make.exe -f Makefile cmTC_96646/fast
+        C:/Users/Roman/gcc/bin/make.exe  -f CMakeFiles/cmTC_96646.dir/build.make CMakeFiles/cmTC_96646.dir/build
+        make[1]: Entering directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-cgr9vo'
+        Building CXX object CMakeFiles/cmTC_96646.dir/CheckForPthreads.cxx.obj
+        C:/Users/Roman/gcc/bin/g++.exe   -std=gnu++17 -o CMakeFiles/cmTC_96646.dir/CheckForPthreads.cxx.obj -c "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-cgr9vo/CheckForPthreads.cxx"
+        Linking CXX executable cmTC_96646.exe
+        "C:/Program Files/CMake/bin/cmake.exe" -E rm -f CMakeFiles/cmTC_96646.dir/objects.a
+        C:/Users/Roman/gcc/bin/ar.exe qc CMakeFiles/cmTC_96646.dir/objects.a @CMakeFiles/cmTC_96646.dir/objects1.rsp
+        C:/Users/Roman/gcc/bin/g++.exe -Wl,--whole-archive CMakeFiles/cmTC_96646.dir/objects.a -Wl,--no-whole-archive -o cmTC_96646.exe -Wl,--out-implib,libcmTC_96646.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles/cmTC_96646.dir/linkLibs.rsp
+        make[1]: Leaving directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-cgr9vo'
         
       exitCode: 0
   -
@@ -2447,8 +2368,8 @@ events:
     checks:
       - "Performing Test HAVE_STDATOMIC"
     directories:
-      source: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-2nm4d3"
-      binary: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-2nm4d3"
+      source: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-1kvuve"
+      binary: "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-1kvuve"
     cmakeVariables:
       CMAKE_CXX_FLAGS: ""
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -2459,18 +2380,18 @@ events:
       variable: "HAVE_STDATOMIC"
       cached: true
       stdout: |
-        Change Dir: 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-2nm4d3'
+        Change Dir: 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-1kvuve'
         
-        Run Build Command(s): "C:/Program Files/CMake/bin/cmake.exe" -E env VERBOSE=1 C:/Users/Roman/gcc/bin/make.exe -f Makefile cmTC_43b9a/fast
-        C:/Users/Roman/gcc/bin/make.exe  -f CMakeFiles/cmTC_43b9a.dir/build.make CMakeFiles/cmTC_43b9a.dir/build
-        make[1]: Entering directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-2nm4d3'
-        Building CXX object CMakeFiles/cmTC_43b9a.dir/src.cxx.obj
-        C:/Users/Roman/gcc/bin/g++.exe -DHAVE_STDATOMIC  -std=gnu++17 -o CMakeFiles/cmTC_43b9a.dir/src.cxx.obj -c "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-2nm4d3/src.cxx"
-        Linking CXX executable cmTC_43b9a.exe
-        "C:/Program Files/CMake/bin/cmake.exe" -E rm -f CMakeFiles/cmTC_43b9a.dir/objects.a
-        C:/Users/Roman/gcc/bin/ar.exe qc CMakeFiles/cmTC_43b9a.dir/objects.a @CMakeFiles/cmTC_43b9a.dir/objects1.rsp
-        C:/Users/Roman/gcc/bin/g++.exe -Wl,--whole-archive CMakeFiles/cmTC_43b9a.dir/objects.a -Wl,--no-whole-archive -o cmTC_43b9a.exe -Wl,--out-implib,libcmTC_43b9a.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles/cmTC_43b9a.dir/linkLibs.rsp
-        make[1]: Leaving directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-2nm4d3'
+        Run Build Command(s): "C:/Program Files/CMake/bin/cmake.exe" -E env VERBOSE=1 C:/Users/Roman/gcc/bin/make.exe -f Makefile cmTC_2425d/fast
+        C:/Users/Roman/gcc/bin/make.exe  -f CMakeFiles/cmTC_2425d.dir/build.make CMakeFiles/cmTC_2425d.dir/build
+        make[1]: Entering directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-1kvuve'
+        Building CXX object CMakeFiles/cmTC_2425d.dir/src.cxx.obj
+        C:/Users/Roman/gcc/bin/g++.exe -DHAVE_STDATOMIC  -std=gnu++17 -o CMakeFiles/cmTC_2425d.dir/src.cxx.obj -c "C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-1kvuve/src.cxx"
+        Linking CXX executable cmTC_2425d.exe
+        "C:/Program Files/CMake/bin/cmake.exe" -E rm -f CMakeFiles/cmTC_2425d.dir/objects.a
+        C:/Users/Roman/gcc/bin/ar.exe qc CMakeFiles/cmTC_2425d.dir/objects.a @CMakeFiles/cmTC_2425d.dir/objects1.rsp
+        C:/Users/Roman/gcc/bin/g++.exe -Wl,--whole-archive CMakeFiles/cmTC_2425d.dir/objects.a -Wl,--no-whole-archive -o cmTC_2425d.exe -Wl,--out-implib,libcmTC_2425d.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles/cmTC_2425d.dir/linkLibs.rsp
+        make[1]: Leaving directory 'C:/Users/Roman/Desktop/course POTHL/codeofcourse/build/CMakeFiles/CMakeScratch/TryCompile-1kvuve'
         
       exitCode: 0
   -

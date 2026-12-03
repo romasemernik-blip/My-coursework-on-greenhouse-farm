@@ -14,7 +14,6 @@ System_logger::System_logger(const std::string& filepath) {
     file_.open(std::filesystem::u8path(filepath), std::ios::out | std::ios::app);
     if (!file_.is_open()) {
         qWarning() << "System_logger: не удалось открыть файл журнала" << path;
-    } else {
     }
 }
 

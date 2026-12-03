@@ -9,8 +9,7 @@
 #include <utility>
 
 Authorization_manager::Authorization_manager(std::string path)
-    : credentials_file_(std::move(path)),
-      password_hasher_(std::make_shared<Custom_aes_password_hasher>()) {}
+    : credentials_file_(std::move(path)) {}
 
 bool Authorization_manager::has_account(const std::string& operator_name) const {
     QFile file(QString::fromStdString(credentials_file_));

@@ -7,7 +7,7 @@
 #include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h"
 #include "Class/Exception/Header/All_exception.h"
 
-std::unique_ptr<Equipment> Equipment_factory::create(const std::string& type, const std::string& name,
+std::unique_ptr<Equipment> Equipment_factory::create(std::string_view type, std::string_view name,
         double energy, double brightness, double spectrum, double resource, double consumption) const {
     if (type == "Lighting") return std::make_unique<Lighting>(name, energy, brightness, spectrum);
     if (type == "Ventilation_equipment") return std::make_unique<Ventilation_equipment>(name, energy);

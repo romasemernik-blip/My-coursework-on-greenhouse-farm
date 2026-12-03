@@ -89,7 +89,7 @@ void Plant::update(double dt, double bed_moisture, double bed_ph, double light_i
 
     const double moisture_factor = std::clamp(1.0 - std::abs(bed_moisture - optimal_humidity_) / std::max(1.0, optimal_humidity_), 0.0, 1.0);
     const double ph_factor = std::clamp(1.0 - std::abs(bed_ph - optimal_ph_) / 3.5, 0.0, 1.0);
-    const double light_factor = std::clamp(light_intensity / std::max(1.0, optimal_light_intensity_), 0.0, 1.2);
+    const double light_factor = std::clamp(light_intensity / std::max(1.0, get_optimal_light_intensity()), 0.0, 1.2);
     const double co2_factor = std::clamp(bed_co2 / std::max(1.0, optimal_co2_), 0.15, 1.15);
     const double condition = moisture_factor * ph_factor * std::min(1.0, light_factor) * std::min(1.0, co2_factor);
     if (condition < 0.48) damage((0.8 + (0.48 - condition) * 8.0) * dt);

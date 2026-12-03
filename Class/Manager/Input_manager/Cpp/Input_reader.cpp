@@ -4,12 +4,14 @@
 #include <sstream>
 #include <limits>
 #include <algorithm>
+#include <cctype>
 
 std::string Input_reader::read_line(const std::string& prompt) {
     std::cout << prompt;
     std::string line;
-    if (!std::getline(std::cin, line))
+    if (!std::getline(std::cin, line)) {
         throw File_open_exception("stdin", "reading");
+    }
     return line;
 }
 
@@ -18,27 +20,28 @@ int Input_reader::read_int(const std::string& prompt,
                            int max_value,
                            bool allow_cancel,
                            int cancel_value) {
-    while (true) {
-        std::string line = read_line(prompt);
-        if (allow_cancel && line == "cancel")
-            return cancel_value;
-
-        std::stringstream ss(line);
-        int value;
-        if (!(ss >> value))
-            throw Invalid_argument_exception("input", "not an integer: " + line);
-
-        std::string rest;
-        if (ss >> rest)
-            throw Invalid_argument_exception("input",
-                "unexpected trailing characters: '" + rest + "'");
-
-        if (value < min_value || value > max_value)
-            throw Invalid_argument_exception("input",
-                "value out of range: " + std::to_string(value));
-
-        return value;
+    const std::string line = read_line(prompt);
+    if (allow_cancel && line == "cancel") {
+        return cancel_value;
     }
+
+    std::stringstream stream(line);
+    int value = 0;
+    if (!(stream >> value)) {
+        throw Invalid_argument_exception("input", "not an integer: " + line);
+    }
+
+    std::string rest;
+    if (stream >> rest) {
+        throw Invalid_argument_exception("input",
+            "unexpected trailing characters: '" + rest + "'");
+    }
+
+    if (value < min_value || value > max_value) {
+        throw Invalid_argument_exception("input",
+            "value out of range: " + std::to_string(value));
+    }
+    return value;
 }
 
 std::size_t Input_reader::read_size_t(const std::string& prompt,
@@ -46,27 +49,28 @@ std::size_t Input_reader::read_size_t(const std::string& prompt,
                                       std::size_t max_value,
                                       bool allow_cancel,
                                       std::size_t cancel_value) {
-    while (true) {
-        std::string line = read_line(prompt);
-        if (allow_cancel && line == "cancel")
-            return cancel_value;
-
-        std::stringstream ss(line);
-        std::size_t value;
-        if (!(ss >> value))
-            throw Invalid_argument_exception("input", "not a positive integer: " + line);
-
-        std::string rest;
-        if (ss >> rest)
-            throw Invalid_argument_exception("input",
-                "unexpected trailing characters: '" + rest + "'");
-
-        if (value < min_value || value > max_value)
-            throw Invalid_argument_exception("input",
-                "value out of range: " + std::to_string(value));
-
-        return value;
+    const std::string line = read_line(prompt);
+    if (allow_cancel && line == "cancel") {
+        return cancel_value;
     }
+
+    std::stringstream stream(line);
+    std::size_t value = 0;
+    if (!(stream >> value)) {
+        throw Invalid_argument_exception("input", "not a positive integer: " + line);
+    }
+
+    std::string rest;
+    if (stream >> rest) {
+        throw Invalid_argument_exception("input",
+            "unexpected trailing characters: '" + rest + "'");
+    }
+
+    if (value < min_value || value > max_value) {
+        throw Invalid_argument_exception("input",
+            "value out of range: " + std::to_string(value));
+    }
+    return value;
 }
 
 double Input_reader::read_double(const std::string& prompt,
@@ -74,63 +78,67 @@ double Input_reader::read_double(const std::string& prompt,
                                  double max_value,
                                  bool allow_cancel,
                                  double cancel_value) {
-    while (true) {
-        std::string line = read_line(prompt);
-        if (allow_cancel && line == "cancel")
-            return cancel_value;
-
-        std::stringstream ss(line);
-        double value;
-        if (!(ss >> value))
-            throw Invalid_argument_exception("input", "not a number: " + line);
-
-        std::string rest;
-        if (ss >> rest)
-            throw Invalid_argument_exception("input",
-                "unexpected trailing characters: '" + rest + "'");
-
-        if (value < min_value || value > max_value)
-            throw Invalid_argument_exception("input",
-                "value out of range: " + std::to_string(value));
-
-        return value;
+    const std::string line = read_line(prompt);
+    if (allow_cancel && line == "cancel") {
+        return cancel_value;
     }
+
+    std::stringstream stream(line);
+    double value = 0.0;
+    if (!(stream >> value)) {
+        throw Invalid_argument_exception("input", "not a number: " + line);
+    }
+
+    std::string rest;
+    if (stream >> rest) {
+        throw Invalid_argument_exception("input",
+            "unexpected trailing characters: '" + rest + "'");
+    }
+
+    if (value < min_value || value > max_value) {
+        throw Invalid_argument_exception("input",
+            "value out of range: " + std::to_string(value));
+    }
+    return value;
 }
 
 std::string Input_reader::read_string(const std::string& prompt,
                                       bool allow_empty,
                                       bool allow_cancel,
                                       const std::string& cancel_value) {
-    while (true) {
-        std::string line = read_line(prompt);
-        if (allow_cancel && line == "cancel")
-            return cancel_value;
-
-        if (!allow_empty && line.empty())
-            throw Invalid_argument_exception("input", "string must not be empty");
-
-        return line;
+    std::string line = read_line(prompt);
+    if (allow_cancel && line == "cancel") {
+        return cancel_value;
     }
+
+    if (!allow_empty && line.empty()) {
+        throw Invalid_argument_exception("input", "string must not be empty");
+    }
+    return line;
 }
 
 bool Input_reader::read_bool(const std::string& prompt,
                              bool allow_cancel,
                              bool cancel_value) {
-    while (true) {
-        std::string line = read_line(prompt);
-        if (allow_cancel && line == "cancel")
-            return cancel_value;
-
-        std::transform(line.begin(), line.end(), line.begin(), ::tolower);
-
-        if (line == "y" || line == "yes" || line == "1" || line == "true")
-            return true;
-        if (line == "n" || line == "no" || line == "0" || line == "false")
-            return false;
-
-        throw Invalid_argument_exception("input",
-            "not a boolean value: '" + line + "' (use y/n)");
+    std::string line = read_line(prompt);
+    if (allow_cancel && line == "cancel") {
+        return cancel_value;
     }
+
+    std::transform(line.begin(), line.end(), line.begin(),
+                   [](unsigned char ch) {
+                       return static_cast<char>(std::tolower(ch));
+                   });
+
+    if (line == "y" || line == "yes" || line == "1" || line == "true") {
+        return true;
+    }
+    if (line == "n" || line == "no" || line == "0" || line == "false") {
+        return false;
+    }
+
+    throw Invalid_argument_exception("input",
+        "not a boolean value: '" + line + "' (use y/n)");
 }
 
 int Input_reader::read_choice(const std::string& prompt,
@@ -139,6 +147,6 @@ int Input_reader::read_choice(const std::string& prompt,
                               int max_value,
                               bool allow_cancel,
                               int cancel_value) {
-    std::cout << options << "\n";
+    std::cout << options << "\\n";
     return read_int(prompt, min_value, max_value, allow_cancel, cancel_value);
 }
