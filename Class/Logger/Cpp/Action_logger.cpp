@@ -17,10 +17,14 @@ Action_logger::Action_logger(const std::string& filepath) {
     }
 }
 
-Action_logger::~Action_logger() {
-    if (file_.is_open()) {
-        file_.flush();
-        file_.close();
+Action_logger::~Action_logger() noexcept {
+    try {
+        if (file_.is_open()) {
+            file_.flush();
+            file_.close();
+        }
+    } catch (...) {
+        // Ошибка финальной записи не должна прерывать уничтожение объекта.
     }
 }
 

@@ -31,8 +31,7 @@ int Input_reader::read_int(const std::string& prompt,
         throw Invalid_argument_exception("input", "not an integer: " + line);
     }
 
-    std::string rest;
-    if (stream >> rest) {
+    if (std::string rest; stream >> rest) {
         throw Invalid_argument_exception("input",
             "unexpected trailing characters: '" + rest + "'");
     }
@@ -60,8 +59,7 @@ std::size_t Input_reader::read_size_t(const std::string& prompt,
         throw Invalid_argument_exception("input", "not a positive integer: " + line);
     }
 
-    std::string rest;
-    if (stream >> rest) {
+    if (std::string rest; stream >> rest) {
         throw Invalid_argument_exception("input",
             "unexpected trailing characters: '" + rest + "'");
     }
@@ -89,8 +87,7 @@ double Input_reader::read_double(const std::string& prompt,
         throw Invalid_argument_exception("input", "not a number: " + line);
     }
 
-    std::string rest;
-    if (stream >> rest) {
+    if (std::string rest; stream >> rest) {
         throw Invalid_argument_exception("input",
             "unexpected trailing characters: '" + rest + "'");
     }

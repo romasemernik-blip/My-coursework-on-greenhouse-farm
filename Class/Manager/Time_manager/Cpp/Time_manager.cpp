@@ -19,7 +19,7 @@ void Time_manager::set_speed_multiplier(double speed) {
         return;
     }
     // Поддерживаем расширенный диапазон скорости, включая старые сохранения.
-    speed_multiplier_ = std::clamp(speed, 0.1, 100.0);
+    speed_multiplier_ = std::clamp(speed, 0.1, 2500.0);
 }
 double Time_manager::get_speed_multiplier() const noexcept { return speed_multiplier_; }
 void Time_manager::set_paused(bool paused) { is_paused_ = paused; }

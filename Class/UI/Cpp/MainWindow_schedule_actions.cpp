@@ -1,0 +1,261 @@
+#include "Class/UI/Header/MainWindow.h"
+#include "Class/Manager/File_manager/Header/Storage_loader.h"
+#include "Class/Manager/File_manager/Header/Human_loader.h"
+#include "Class/Exception/Header/All_exception.h"
+#include "Class/Inheritor/Weather/Header/Clear.h"
+#include "Class/Inheritor/Weather/Header/Rain.h"
+#include "Class/Inheritor/Weather/Header/Storm.h"
+#include "Class/Inheritor/Weather/Header/Snow.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
+#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h"
+#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h"
+#include "Class/Inheritor/Operation/Header/Auto_Operation.h"
+#include "Class/Inheritor/Human/Header/Agronomist.h"
+#include "Class/Inheritor/Human/Header/Operator.h"
+#include "Class/Manager/Authorization/Header/Authorization_manager.h"
+#include "Class/Manager/Visual_loader/Header/Visual_asset_loader.h"
+#include "Class/Manager/Planting/Header/Planting_service.h"
+#include "Class/Manager/Equipment_service/Header/Equipment_repair_service.h"
+#include "Class/Manager/Bed_care/Header/Bed_care_service.h"
+#include "Class/Manager/Bed_management/Header/Bed_management_service.h"
+#include "Class/Manager/Simulation/Header/Simulation_service.h"
+#include "Class/Manager/Factory/Header/Equipment_factory.h"
+#include "Class/Manager/Factory/Header/Human_factory.h"
+
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QPushButton>
+#include <QComboBox>
+#include <QMap>
+#include <QFileDialog>
+#include <QMessageBox>
+#include <QSplitter>
+#include <QInputDialog>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QLineEdit>
+#include <QRegularExpression>
+#include <QRegularExpressionValidator>
+#include <QSpinBox>
+#include <QDoubleSpinBox>
+#include <QDate>
+#include <QFileInfo>
+#include <QFile>
+#include <QLabel>
+#include <QPixmap>
+#include <QMenu>
+#include <QTableWidgetItem>
+#include <QHeaderView>
+#include <QTimer>
+#include <QCloseEvent>
+#include <cmath>
+#include <QDateTime>
+#include <QCoreApplication>
+#include <QStandardPaths>
+#include <QDir>
+#include <QDebug>
+#include <QColor>
+#include <QFont>
+#include <fstream>
+#include <filesystem>
+#include <algorithm>
+#include <random>
+#include <stdexcept>
+#include <QStringList>
+#include <QTextStream>
+
+void MainWindow::on_add_schedule_operation_clicked() {
+    if (state_.model.greenhouse_->get_bed_count() == 0) {
+        QMessageBox::warning(this, "Нет грядок", "Сначала загрузите или создайте хотя бы одну грядку.");
+        return;
+    }
+
+    QDialog dialog(this);
+    dialog.setWindowTitle("Создание автоматической операции");
+    dialog.setMinimumWidth(500);
+
+    auto* form = new QFormLayout(&dialog);
+    auto* name_edit = new QLineEdit("Автоматическая операция", &dialog);
+    name_edit->setValidator(new QRegularExpressionValidator(QRegularExpression("^[А-Яа-яЁё0-9 _-]*$"), name_edit));
+
+    auto* type_box = new QComboBox(&dialog);
+    type_box->addItem("Автополив", "Watering");
+    type_box->addItem("Автоудобрение", "Fertilizer");
+    type_box->addItem("Автовключение освещения", "LightingOn");
+    type_box->addItem("Автовыключение освещения", "LightingOff");
+    type_box->addItem("Автовключение вентиляции", "VentilationOn");
+    type_box->addItem("Автовыключение вентиляции", "VentilationOff");
+
+    auto* bed_box = new QComboBox(&dialog);
+    int selected_bed_index = 0;
+    for (std::size_t i = 0; i < state_.model.greenhouse_->get_bed_count(); ++i) {
+        const Bed* bed = state_.model.greenhouse_->get_bed(i);
+        bed_box->addItem(QString("Грядка %1 (рядов: %2)")
+                            .arg(static_cast<qulonglong>(i + 1))
+                            .arg(bed ? bed->get_numb_row() : 0),
+                        static_cast<int>(i));
+        if (bed == state_.model.current_selected_bed_) selected_bed_index = static_cast<int>(i);
+    }
+    bed_box->setCurrentIndex(selected_bed_index);
+
+    auto* equipment_box = new QComboBox(&dialog);
+    auto* first_run_spin = new QDoubleSpinBox(&dialog);
+    first_run_spin->setRange(0.0, 1000000.0);
+    first_run_spin->setDecimals(2);
+    first_run_spin->setValue(0.0);
+    first_run_spin->setSuffix(" ч после запуска");
+    first_run_spin->setToolTip("Через сколько игровых часов выполнить операцию первый раз.");
+
+    auto* interval_spin = new QDoubleSpinBox(&dialog);
+    interval_spin->setRange(0.1, 1000000.0);
+    interval_spin->setDecimals(2);
+    interval_spin->setValue(24.0);
+    interval_spin->setSuffix(" ч");
+    interval_spin->setToolTip("Через сколько игровых часов повторять операцию после первого выполнения.");
+
+    auto* priority_spin = new QSpinBox(&dialog);
+    priority_spin->setRange(0, 100);
+    priority_spin->setValue(1);
+
+    auto* energy_spin = new QDoubleSpinBox(&dialog);
+    energy_spin->setRange(0.0, 1000000.0);
+    energy_spin->setDecimals(2);
+    energy_spin->setValue(5.0);
+    energy_spin->setSuffix(" ед.");
+
+    auto* effect_spin = new QDoubleSpinBox(&dialog);
+    effect_spin->setRange(0.1, 100.0);
+    effect_spin->setDecimals(1);
+    effect_spin->setValue(20.0);
+    effect_spin->setSuffix(" %");
+
+    form->addRow("Название:", name_edit);
+    form->addRow("Тип операции:", type_box);
+    form->addRow("Целевая грядка:", bed_box);
+    form->addRow("Оборудование:", equipment_box);
+    form->addRow("Первый запуск:", first_run_spin);
+    form->addRow("Частота повторения:", interval_spin);
+    form->addRow("Приоритет (0–100):", priority_spin);
+    form->addRow("Затраты энергии:", energy_spin);
+    form->addRow("Эффект операции:", effect_spin);
+
+    auto update_equipment_options = [this, type_box, equipment_box, effect_spin, form]() {
+        const QString operation_type = type_box->currentData().toString();
+        QString required_type;
+        QString effect_label;
+        if (operation_type == "Watering") {
+            required_type = "Watering_equipment";
+            effect_label = "Увеличение влажности:";
+            effect_spin->setValue(20.0);
+            effect_spin->setToolTip("На сколько процентных пунктов увеличить влажность грядки.");
+        } else if (operation_type == "Fertilizer") {
+            required_type = "Fertilizer_equipment";
+            effect_label = "Ускорение созревания (часы):";
+            effect_spin->setValue(5.0);
+            effect_spin->setToolTip("Дополнительное количество часов роста для растений на грядке.");
+        } else if (operation_type == "VentilationOn" || operation_type == "VentilationOff") {
+            required_type = "Ventilation_equipment";
+            effect_label = "Эффект операции:";
+        } else {
+            required_type = "Lighting";
+            effect_label = "Эффект операции:";
+        }
+        if (auto* label = qobject_cast<QLabel*>(form->labelForField(effect_spin))) label->setText(effect_label);
+        const bool uses_effect = operation_type == "Watering" || operation_type == "Fertilizer";
+        effect_spin->setVisible(uses_effect);
+        if (QWidget* label = form->labelForField(effect_spin)) label->setVisible(uses_effect);
+
+        equipment_box->clear();
+        equipment_box->addItem("Без привязки к устройству", -1);
+        for (std::size_t i = 0; i < state_.model.greenhouse_->get_equipment_count(); ++i) {
+            Equipment* equipment = state_.model.greenhouse_->get_equipment(i);
+            if (equipment && QString::fromStdString(equipment->get_type()) == required_type) {
+                equipment_box->addItem(
+                    QString::fromStdString(equipment->get_name()) +
+                    QString(" (%1)").arg(QString::fromStdString(equipment->get_type())),
+                    static_cast<int>(i));
+            }
+        }
+    };
+    connect(type_box, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            &dialog, [update_equipment_options](int) { update_equipment_options(); });
+    update_equipment_options();
+
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Ok)->setText("Создать операцию");
+    buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
+    form->addRow(buttons);
+
+    connect(buttons, &QDialogButtonBox::accepted, &dialog,
+            [&dialog, name_edit, interval_spin]() {
+        if (name_edit->text().trimmed().isEmpty()) {
+            QMessageBox::warning(&dialog, "Не указано название", "Введите название операции.");
+            name_edit->setFocus();
+            return;
+        }
+        if (interval_spin->value() <= 0.0) {
+            QMessageBox::warning(&dialog, "Неверная частота", "Интервал повторения должен быть больше нуля.");
+            return;
+        }
+        dialog.accept();
+    });
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    if (dialog.exec() != QDialog::Accepted) return;
+
+    const QString operation_type = type_box->currentData().toString();
+    const int bed_index = bed_box->currentData().toInt();
+    Bed* target_bed = (bed_index >= 0) ? state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index)) : nullptr;
+    if (!target_bed) {
+        QMessageBox::warning(this, "Грядка не выбрана", "Выберите существующую грядку.");
+        return;
+    }
+
+    const int equipment_index = equipment_box->currentData().toInt();
+
+    try {
+        const QString operation_name = name_edit->text().trimmed();
+        const double effect = effect_spin->value();
+        const double interval = interval_spin->value();
+        const double first_run_delay = first_run_spin->value();
+        const double energy_cost = energy_spin->value();
+        const int priority = priority_spin->value();
+        const QString operation_type_for_log = type_box->currentText();
+
+        const int equipment_index_for_save = equipment_index;
+        auto action = build_schedule_action(operation_type, operation_name, bed_index, equipment_index_for_save, effect, energy_cost);
+
+        Auto_operation_options options;
+        options.interval = interval;
+        options.priority_level = priority;
+        options.action = std::move(action);
+        options.first_run_delay = first_run_delay;
+        options.operation_type = operation_type.toUtf8().toStdString();
+        options.bed_index = bed_index;
+        options.equipment_index = equipment_index_for_save;
+        options.effect = effect;
+        auto auto_operation = std::make_unique<Auto_operation>(
+            operation_name.toUtf8().toStdString(), energy_cost, nullptr, nullptr, std::move(options));
+        state_.model.schedule_.add_operation(std::move(auto_operation));
+        save_schedule_data();
+
+        log_business_action(QString("Создана автоматическая операция «%1»").arg(operation_name), "Администратор");
+        log(QString("Создана автооперация '%1': первый запуск через %2 ч, повтор каждые %3 ч.")
+                .arg(operation_name).arg(first_run_delay, 0, 'f', 2).arg(interval, 0, 'f', 2));
+        if (state_.model.sys_log_) {
+            state_.model.sys_log_->log("Создана автооперация: " + operation_name.toUtf8().toStdString() +
+                          "; тип: " + operation_type_for_log.toUtf8().toStdString() +
+                          "; первый запуск через " + std::to_string(first_run_delay) +
+                          " ч; интервал " + std::to_string(interval) + " ч.");
+        }
+        refresh_schedule_view();
+    } catch (const std::exception& e) {
+        handle_exception(e, "Создание автоматической операции");
+    }
+}
+

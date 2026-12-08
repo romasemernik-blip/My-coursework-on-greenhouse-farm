@@ -8,8 +8,12 @@
 #include <memory>
 #include <vector>
 #include <functional>
+#include <exception>
+#include <string>
 
 class QPushButton;
+class QTimer;
+class QCloseEvent;
 
 #include "Class/UI/Header/BedsWidget.h"
 #include "Class/UI/Header/BottomPanelWidget.h"
@@ -25,6 +29,63 @@ class QPushButton;
 #include "Class/Logger/Header/Action_logger.h"
 #include "Class/Greenhouse/Header/Greenhouse_manager.h"
 #include "Class/Manager/Persistence/Header/Auto_save_manager.h"
+
+struct MainWindowPathState {
+    QString greenhouse_registry_path_;
+    QString farm_data_directory_;
+    QString farm_humans_path_;
+    QString farm_state_path_;
+    QString current_save_folder_;
+};
+
+struct MainWindowModelState {
+    File_manager file_manager_;
+    Greenhouse_manager greenhouse_manager_;
+    Greenhouse* greenhouse_ = nullptr;
+    Storage storage_;
+    Time_manager time_manager_;
+    Schedule schedule_;
+    Bed* current_selected_bed_ = nullptr;
+    QString current_operator_name_;
+    bool is_bed_light_on_ = false;
+    std::unique_ptr<Weather> current_weather_;
+    std::vector<std::unique_ptr<Human>> humans_;
+    std::unique_ptr<System_logger> sys_log_;
+    std::unique_ptr<Action_logger> act_log_;
+};
+
+struct MainWindowRuntimeState {
+    double weather_timer_ = 0.0;
+    QTimer* game_timer_ = nullptr;
+    Auto_save_manager auto_save_manager_;
+};
+
+struct MainWindowWidgetState {
+    QTreeWidget* tree_widget_ = nullptr;
+    QTabWidget* tab_widget_ = nullptr;
+    BedsWidget* beds_widget_ = nullptr;
+    BottomPanelWidget* bottom_panel_ = nullptr;
+    EnvironmentIndicatorsWidget* environment_indicators_ = nullptr;
+    QLabel* operator_label_ = nullptr;
+    QLabel* weather_visual_label_ = nullptr;
+    QLabel* storage_capacity_label_ = nullptr;
+    QListWidget* storage_list_widget_ = nullptr;
+    QListWidget* equipment_list_widget_ = nullptr;
+    QListWidget* humans_list_widget_ = nullptr;
+    QTableWidget* schedule_table_widget_ = nullptr;
+    QListWidget* plant_catalog_widget_ = nullptr;
+    QLabel* plant_details_label_ = nullptr;
+    QLabel* plant_visual_label_ = nullptr;
+    QPushButton* plant_collect_button_ = nullptr;
+    QPushButton* plant_remove_button_ = nullptr;
+};
+
+struct MainWindowState {
+    MainWindowPathState paths;
+    MainWindowModelState model;
+    MainWindowRuntimeState runtime;
+    MainWindowWidgetState widgets;
+};
 
 // Общий слой состояния и представления. Вынесен из окна, чтобы UI-класс
 // не превышал лимит ответственности и количества методов.
@@ -55,49 +116,10 @@ protected:
     std::function<void()> build_schedule_action(const QString& type, const QString& name,
         int bed_index, int equipment_index, double effect, double energy_cost);
 
-    File_manager file_manager_;
-    Greenhouse_manager greenhouse_manager_;
-    QString greenhouse_registry_path_;
-    QString farm_data_directory_;
-    QString farm_humans_path_;
-    QString farm_state_path_;
-    Greenhouse* greenhouse_ = nullptr;
-    Storage storage_;
-    Time_manager time_manager_;
-    Schedule schedule_;
+private:
+    MainWindowState state_;
+    friend class MainWindow;
 
-    Bed* current_selected_bed_ = nullptr;
-    QString current_save_folder_;
-    QString current_operator_name_;
-    bool is_bed_light_on_ = false;
-
-    std::unique_ptr<Weather> current_weather_;
-    double weather_timer_ = 0.0;
-    std::vector<std::unique_ptr<Human>> humans_;
-
-    std::unique_ptr<System_logger> sys_log_;
-    std::unique_ptr<Action_logger> act_log_;
-
-    QTimer* game_timer_ = nullptr;
-    Auto_save_manager auto_save_manager_;
-    QTreeWidget* tree_widget_ = nullptr;
-    QTabWidget* tab_widget_ = nullptr;
-    BedsWidget* beds_widget_ = nullptr;
-    BottomPanelWidget* bottom_panel_ = nullptr;
-    EnvironmentIndicatorsWidget* environment_indicators_ = nullptr;
-
-    QLabel* operator_label_ = nullptr;
-    QLabel* weather_visual_label_ = nullptr;
-    QLabel* storage_capacity_label_ = nullptr;
-    QListWidget* storage_list_widget_ = nullptr;
-    QListWidget* equipment_list_widget_ = nullptr;
-    QListWidget* humans_list_widget_ = nullptr;
-    QTableWidget* schedule_table_widget_ = nullptr;
-    QListWidget* plant_catalog_widget_ = nullptr;
-    QLabel* plant_details_label_ = nullptr;
-    QLabel* plant_visual_label_ = nullptr;
-    QPushButton* plant_collect_button_ = nullptr;
-    QPushButton* plant_remove_button_ = nullptr;
 };
 
 // Окно отвечает за обработчики пользовательских событий и сценарии диалогов.

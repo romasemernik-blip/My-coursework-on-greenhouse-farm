@@ -9,9 +9,8 @@ void Bed_care_service::water_bed(Bed& bed, double amount) const {
     const double current_moisture = bed.get_moisture();
     if (current_moisture >= 100.0)
         throw Invalid_argument_exception("water", "Влажность уже достигла 100%. Дальнейший полив недоступен.");
-    if (amount > 100.0 - current_moisture)
-        throw Invalid_argument_exception("water", "Полив превысит допустимую влажность 100%. Уменьшите объём воды.");
-    bed.set_moisture(current_moisture + amount);
+    // Последний полив доводит влажность ровно до 100%, но не превышает предел.
+    bed.set_moisture(std::min(100.0, current_moisture + amount));
 }
 void Bed_care_service::fertilize_bed(Bed& bed, double ph_delta) const {
     if (!std::isfinite(ph_delta) || ph_delta < 0.0)
@@ -21,6 +20,13 @@ void Bed_care_service::fertilize_bed(Bed& bed, double ph_delta) const {
     if (next_ph > maximum_soil_ph)
         throw Invalid_argument_exception("fertilizer", "Удобрение заблокировано: pH не может превышать 14.0");
     bed.set_soil_ph(next_ph);
+    // Удобрение даёт растениям дополнительный эквивалент времени роста.
+    constexpr double growth_boost_hours = 18.0;
+    for (std::size_t i = 0; i < bed.get_plant_count(); ++i) {
+        Plant* plant = bed.get_plant(i);
+        if (plant && !plant->get_is_dead() && !plant->get_is_mature())
+            plant->accelerate_growth(growth_boost_hours);
+    }
 }
 std::size_t Bed_care_service::collect_mature(Bed& bed, Storage& storage, double amount_per_plant,
         const std::function<void(Plant*)>& before_remove) const {
@@ -51,7 +57,8 @@ std::size_t Bed_care_service::remove_dead(Bed& bed, const std::function<void(Pla
 void Bed_care_service::water_plant(Bed& bed, Plant&, double delta) const { water_bed(bed, delta); }
 void Bed_care_service::fertilize_plant(Bed& bed, Plant& plant, double health_delta, double readiness_delta) const {
     plant.heal(health_delta);
-    bed.set_readiness(std::min(100.0, bed.get_readiness() + readiness_delta));
+    plant.accelerate_growth(18.0);
+    (void)readiness_delta;
 }
 void Bed_care_service::collect_plant(Bed& bed, std::size_t index, Storage& storage, double amount,
         const std::function<void(Plant*)>& before_remove) const {

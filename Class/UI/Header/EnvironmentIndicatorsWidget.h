@@ -6,7 +6,7 @@ class EnvironmentIndicatorsWidget : public QWidget {
     Q_OBJECT
 public:
     explicit EnvironmentIndicatorsWidget(QWidget* parent = nullptr);
-    void set_values(double light, double humidity, double ph, double co2, double readiness);
+    void set_values(double light, double humidity, double ph, double co2);
 private:
-    std::array<QLabel*,5> values_{};
+    std::array<QLabel*,4> values_{};
 };

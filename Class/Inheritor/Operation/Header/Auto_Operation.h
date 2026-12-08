@@ -1,7 +1,19 @@
 #pragma once
 #include "Class/Base/Header/Operation.h"
+#include <string>
 #include <string_view>
 #include <functional>
+
+struct Auto_operation_options {
+    double interval = 1.0;
+    int priority_level = 0;
+    std::function<void()> action;
+    double first_run_delay = 0.0;
+    std::string operation_type;
+    int bed_index = -1;
+    int equipment_index = -1;
+    double effect = 0.0;
+};
 
 class Auto_operation : public Operation {
 private:
@@ -19,16 +31,11 @@ private:
 public:
     Auto_operation() = default;
     
-    Auto_operation(std::string_view name, 
-                   double energy_cost, 
-                   std::unique_ptr<Human> worker, 
-                   std::unique_ptr<Equipment> equipment, 
-                   double interval, 
-                   int priority_level,
-                   std::function<void()> action = nullptr,
-                   double first_run_delay = 0.0,
-                   std::string_view operation_type = {},
-                   int bed_index = -1, int equipment_index = -1, double effect = 0.0);
+    Auto_operation(std::string_view name,
+                   double energy_cost,
+                   std::unique_ptr<Human> worker,
+                   std::unique_ptr<Equipment> equipment,
+                   Auto_operation_options options = {});
 
     Auto_operation(const Auto_operation& other) = delete;
     Auto_operation(Auto_operation&& other) noexcept = default;

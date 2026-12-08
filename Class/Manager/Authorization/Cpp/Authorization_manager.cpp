@@ -47,7 +47,7 @@ bool Authorization_manager::create_account(const std::string& operator_name,
             return false;
         }
     }
-    const QString salt = QString::number(QRandomGenerator::global()->generate64(), 16);
+    const QString salt = QString::number(QRandomGenerator::system()->generate64(), 16) + QString::number(QRandomGenerator::system()->generate64(), 16);
     const std::string encoded = password_hasher_->hash_password(password, salt.toStdString());
     if (encoded.empty()) {
         if (error) *error = "Не удалось сформировать проверочную запись пароля.";
@@ -87,7 +87,7 @@ bool Authorization_manager::update_account(const std::string& operator_name,
         QString line = in.readLine();
         const QStringList fields = line.split('|');
         if (fields.size() == 4 && fields[0] == QString::fromStdString(operator_name)) {
-            const QString salt = QString::number(QRandomGenerator::global()->generate64(), 16);
+            const QString salt = QString::number(QRandomGenerator::system()->generate64(), 16) + QString::number(QRandomGenerator::system()->generate64(), 16);
             const std::string hash = password_hasher_->hash_password(password, salt.toStdString());
             line = fields[0] + '|' + qlogin + '|' + salt + '|' + QString::fromStdString(hash);
             found = true;
@@ -119,6 +119,23 @@ bool Authorization_manager::authenticate(const std::string& operator_name,
             fields[1] == QString::fromStdString(login)) {
             return password_hasher_->verify_password(password, fields[2].toStdString(), fields[3].toStdString());
         }
+    }
+    return false;
+}
+
+
+bool Authorization_manager::authenticate_by_login(const std::string& login,
+        const std::string& password, std::string* operator_name) const {
+    QFile file(QString::fromStdString(credentials_file_));
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return false;
+    QTextStream in(&file);
+    while (!in.atEnd()) {
+        const QStringList fields = in.readLine().split('|');
+        if (fields.size() != 4 || fields[1] != QString::fromStdString(login)) continue;
+        if (!password_hasher_->verify_password(password, fields[2].toStdString(), fields[3].toStdString()))
+            return false;
+        if (operator_name) *operator_name = fields[0].toStdString();
+        return true;
     }
     return false;
 }

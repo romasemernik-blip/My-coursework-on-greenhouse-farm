@@ -262,6 +262,30 @@ Class/Base/Cpp/Greenhouse.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse.cpp.s
 .PHONY : Class/Base/Cpp/Greenhouse.cpp.s
 
+Class/Base/Cpp/Greenhouse_properties.obj: Class/Base/Cpp/Greenhouse_properties.cpp.obj
+.PHONY : Class/Base/Cpp/Greenhouse_properties.obj
+
+# target to build an object file
+Class/Base/Cpp/Greenhouse_properties.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse_properties.cpp.obj
+.PHONY : Class/Base/Cpp/Greenhouse_properties.cpp.obj
+
+Class/Base/Cpp/Greenhouse_properties.i: Class/Base/Cpp/Greenhouse_properties.cpp.i
+.PHONY : Class/Base/Cpp/Greenhouse_properties.i
+
+# target to preprocess a source file
+Class/Base/Cpp/Greenhouse_properties.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse_properties.cpp.i
+.PHONY : Class/Base/Cpp/Greenhouse_properties.cpp.i
+
+Class/Base/Cpp/Greenhouse_properties.s: Class/Base/Cpp/Greenhouse_properties.cpp.s
+.PHONY : Class/Base/Cpp/Greenhouse_properties.s
+
+# target to generate assembly for a file
+Class/Base/Cpp/Greenhouse_properties.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Greenhouse_properties.cpp.s
+.PHONY : Class/Base/Cpp/Greenhouse_properties.cpp.s
+
 Class/Base/Cpp/Human.obj: Class/Base/Cpp/Human.cpp.obj
 .PHONY : Class/Base/Cpp/Human.obj
 
@@ -333,6 +357,30 @@ Class/Base/Cpp/Plant.s: Class/Base/Cpp/Plant.cpp.s
 Class/Base/Cpp/Plant.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant.cpp.s
 .PHONY : Class/Base/Cpp/Plant.cpp.s
+
+Class/Base/Cpp/Plant_environment.obj: Class/Base/Cpp/Plant_environment.cpp.obj
+.PHONY : Class/Base/Cpp/Plant_environment.obj
+
+# target to build an object file
+Class/Base/Cpp/Plant_environment.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_environment.cpp.obj
+.PHONY : Class/Base/Cpp/Plant_environment.cpp.obj
+
+Class/Base/Cpp/Plant_environment.i: Class/Base/Cpp/Plant_environment.cpp.i
+.PHONY : Class/Base/Cpp/Plant_environment.i
+
+# target to preprocess a source file
+Class/Base/Cpp/Plant_environment.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_environment.cpp.i
+.PHONY : Class/Base/Cpp/Plant_environment.cpp.i
+
+Class/Base/Cpp/Plant_environment.s: Class/Base/Cpp/Plant_environment.cpp.s
+.PHONY : Class/Base/Cpp/Plant_environment.s
+
+# target to generate assembly for a file
+Class/Base/Cpp/Plant_environment.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/Base/Cpp/Plant_environment.cpp.s
+.PHONY : Class/Base/Cpp/Plant_environment.cpp.s
 
 Class/Base/Cpp/Plant_identity.obj: Class/Base/Cpp/Plant_identity.cpp.obj
 .PHONY : Class/Base/Cpp/Plant_identity.obj
@@ -1414,29 +1462,269 @@ Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.s
 .PHONY : Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp.s
 
-Class/UI/Cpp/MainWindow.obj: Class/UI/Cpp/MainWindow.cpp.obj
-.PHONY : Class/UI/Cpp/MainWindow.obj
+Class/UI/Cpp/MainWindow_bed_actions.obj: Class/UI/Cpp/MainWindow_bed_actions.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_bed_actions.obj
 
 # target to build an object file
-Class/UI/Cpp/MainWindow.cpp.obj:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.obj
-.PHONY : Class/UI/Cpp/MainWindow.cpp.obj
+Class/UI/Cpp/MainWindow_bed_actions.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_bed_actions.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_bed_actions.cpp.obj
 
-Class/UI/Cpp/MainWindow.i: Class/UI/Cpp/MainWindow.cpp.i
-.PHONY : Class/UI/Cpp/MainWindow.i
+Class/UI/Cpp/MainWindow_bed_actions.i: Class/UI/Cpp/MainWindow_bed_actions.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_bed_actions.i
 
 # target to preprocess a source file
-Class/UI/Cpp/MainWindow.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.i
-.PHONY : Class/UI/Cpp/MainWindow.cpp.i
+Class/UI/Cpp/MainWindow_bed_actions.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_bed_actions.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_bed_actions.cpp.i
 
-Class/UI/Cpp/MainWindow.s: Class/UI/Cpp/MainWindow.cpp.s
-.PHONY : Class/UI/Cpp/MainWindow.s
+Class/UI/Cpp/MainWindow_bed_actions.s: Class/UI/Cpp/MainWindow_bed_actions.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_bed_actions.s
 
 # target to generate assembly for a file
-Class/UI/Cpp/MainWindow.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow.cpp.s
-.PHONY : Class/UI/Cpp/MainWindow.cpp.s
+Class/UI/Cpp/MainWindow_bed_actions.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_bed_actions.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_bed_actions.cpp.s
+
+Class/UI/Cpp/MainWindow_data.obj: Class/UI/Cpp/MainWindow_data.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_data.obj
+
+# target to build an object file
+Class/UI/Cpp/MainWindow_data.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_data.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_data.cpp.obj
+
+Class/UI/Cpp/MainWindow_data.i: Class/UI/Cpp/MainWindow_data.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_data.i
+
+# target to preprocess a source file
+Class/UI/Cpp/MainWindow_data.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_data.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_data.cpp.i
+
+Class/UI/Cpp/MainWindow_data.s: Class/UI/Cpp/MainWindow_data.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_data.s
+
+# target to generate assembly for a file
+Class/UI/Cpp/MainWindow_data.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_data.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_data.cpp.s
+
+Class/UI/Cpp/MainWindow_equipment_actions.obj: Class/UI/Cpp/MainWindow_equipment_actions.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_equipment_actions.obj
+
+# target to build an object file
+Class/UI/Cpp/MainWindow_equipment_actions.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_equipment_actions.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_equipment_actions.cpp.obj
+
+Class/UI/Cpp/MainWindow_equipment_actions.i: Class/UI/Cpp/MainWindow_equipment_actions.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_equipment_actions.i
+
+# target to preprocess a source file
+Class/UI/Cpp/MainWindow_equipment_actions.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_equipment_actions.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_equipment_actions.cpp.i
+
+Class/UI/Cpp/MainWindow_equipment_actions.s: Class/UI/Cpp/MainWindow_equipment_actions.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_equipment_actions.s
+
+# target to generate assembly for a file
+Class/UI/Cpp/MainWindow_equipment_actions.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_equipment_actions.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_equipment_actions.cpp.s
+
+Class/UI/Cpp/MainWindow_greenhouse_actions.obj: Class/UI/Cpp/MainWindow_greenhouse_actions.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_greenhouse_actions.obj
+
+# target to build an object file
+Class/UI/Cpp/MainWindow_greenhouse_actions.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_greenhouse_actions.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_greenhouse_actions.cpp.obj
+
+Class/UI/Cpp/MainWindow_greenhouse_actions.i: Class/UI/Cpp/MainWindow_greenhouse_actions.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_greenhouse_actions.i
+
+# target to preprocess a source file
+Class/UI/Cpp/MainWindow_greenhouse_actions.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_greenhouse_actions.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_greenhouse_actions.cpp.i
+
+Class/UI/Cpp/MainWindow_greenhouse_actions.s: Class/UI/Cpp/MainWindow_greenhouse_actions.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_greenhouse_actions.s
+
+# target to generate assembly for a file
+Class/UI/Cpp/MainWindow_greenhouse_actions.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_greenhouse_actions.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_greenhouse_actions.cpp.s
+
+Class/UI/Cpp/MainWindow_persistence.obj: Class/UI/Cpp/MainWindow_persistence.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_persistence.obj
+
+# target to build an object file
+Class/UI/Cpp/MainWindow_persistence.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_persistence.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_persistence.cpp.obj
+
+Class/UI/Cpp/MainWindow_persistence.i: Class/UI/Cpp/MainWindow_persistence.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_persistence.i
+
+# target to preprocess a source file
+Class/UI/Cpp/MainWindow_persistence.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_persistence.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_persistence.cpp.i
+
+Class/UI/Cpp/MainWindow_persistence.s: Class/UI/Cpp/MainWindow_persistence.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_persistence.s
+
+# target to generate assembly for a file
+Class/UI/Cpp/MainWindow_persistence.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_persistence.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_persistence.cpp.s
+
+Class/UI/Cpp/MainWindow_runtime_actions.obj: Class/UI/Cpp/MainWindow_runtime_actions.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_runtime_actions.obj
+
+# target to build an object file
+Class/UI/Cpp/MainWindow_runtime_actions.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_runtime_actions.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_runtime_actions.cpp.obj
+
+Class/UI/Cpp/MainWindow_runtime_actions.i: Class/UI/Cpp/MainWindow_runtime_actions.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_runtime_actions.i
+
+# target to preprocess a source file
+Class/UI/Cpp/MainWindow_runtime_actions.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_runtime_actions.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_runtime_actions.cpp.i
+
+Class/UI/Cpp/MainWindow_runtime_actions.s: Class/UI/Cpp/MainWindow_runtime_actions.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_runtime_actions.s
+
+# target to generate assembly for a file
+Class/UI/Cpp/MainWindow_runtime_actions.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_runtime_actions.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_runtime_actions.cpp.s
+
+Class/UI/Cpp/MainWindow_schedule_actions.obj: Class/UI/Cpp/MainWindow_schedule_actions.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_schedule_actions.obj
+
+# target to build an object file
+Class/UI/Cpp/MainWindow_schedule_actions.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_schedule_actions.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_schedule_actions.cpp.obj
+
+Class/UI/Cpp/MainWindow_schedule_actions.i: Class/UI/Cpp/MainWindow_schedule_actions.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_schedule_actions.i
+
+# target to preprocess a source file
+Class/UI/Cpp/MainWindow_schedule_actions.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_schedule_actions.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_schedule_actions.cpp.i
+
+Class/UI/Cpp/MainWindow_schedule_actions.s: Class/UI/Cpp/MainWindow_schedule_actions.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_schedule_actions.s
+
+# target to generate assembly for a file
+Class/UI/Cpp/MainWindow_schedule_actions.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_schedule_actions.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_schedule_actions.cpp.s
+
+Class/UI/Cpp/MainWindow_staff_actions.obj: Class/UI/Cpp/MainWindow_staff_actions.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_staff_actions.obj
+
+# target to build an object file
+Class/UI/Cpp/MainWindow_staff_actions.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_staff_actions.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_staff_actions.cpp.obj
+
+Class/UI/Cpp/MainWindow_staff_actions.i: Class/UI/Cpp/MainWindow_staff_actions.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_staff_actions.i
+
+# target to preprocess a source file
+Class/UI/Cpp/MainWindow_staff_actions.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_staff_actions.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_staff_actions.cpp.i
+
+Class/UI/Cpp/MainWindow_staff_actions.s: Class/UI/Cpp/MainWindow_staff_actions.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_staff_actions.s
+
+# target to generate assembly for a file
+Class/UI/Cpp/MainWindow_staff_actions.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_staff_actions.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_staff_actions.cpp.s
+
+Class/UI/Cpp/MainWindow_startup.obj: Class/UI/Cpp/MainWindow_startup.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_startup.obj
+
+# target to build an object file
+Class/UI/Cpp/MainWindow_startup.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_startup.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_startup.cpp.obj
+
+Class/UI/Cpp/MainWindow_startup.i: Class/UI/Cpp/MainWindow_startup.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_startup.i
+
+# target to preprocess a source file
+Class/UI/Cpp/MainWindow_startup.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_startup.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_startup.cpp.i
+
+Class/UI/Cpp/MainWindow_startup.s: Class/UI/Cpp/MainWindow_startup.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_startup.s
+
+# target to generate assembly for a file
+Class/UI/Cpp/MainWindow_startup.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_startup.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_startup.cpp.s
+
+Class/UI/Cpp/MainWindow_ui.obj: Class/UI/Cpp/MainWindow_ui.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_ui.obj
+
+# target to build an object file
+Class/UI/Cpp/MainWindow_ui.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_ui.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_ui.cpp.obj
+
+Class/UI/Cpp/MainWindow_ui.i: Class/UI/Cpp/MainWindow_ui.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_ui.i
+
+# target to preprocess a source file
+Class/UI/Cpp/MainWindow_ui.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_ui.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_ui.cpp.i
+
+Class/UI/Cpp/MainWindow_ui.s: Class/UI/Cpp/MainWindow_ui.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_ui.s
+
+# target to generate assembly for a file
+Class/UI/Cpp/MainWindow_ui.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_ui.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_ui.cpp.s
+
+Class/UI/Cpp/MainWindow_views.obj: Class/UI/Cpp/MainWindow_views.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_views.obj
+
+# target to build an object file
+Class/UI/Cpp/MainWindow_views.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_views.cpp.obj
+.PHONY : Class/UI/Cpp/MainWindow_views.cpp.obj
+
+Class/UI/Cpp/MainWindow_views.i: Class/UI/Cpp/MainWindow_views.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_views.i
+
+# target to preprocess a source file
+Class/UI/Cpp/MainWindow_views.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_views.cpp.i
+.PHONY : Class/UI/Cpp/MainWindow_views.cpp.i
+
+Class/UI/Cpp/MainWindow_views.s: Class/UI/Cpp/MainWindow_views.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_views.s
+
+# target to generate assembly for a file
+Class/UI/Cpp/MainWindow_views.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/GreenhouseSimulator.dir/build.make CMakeFiles/GreenhouseSimulator.dir/Class/UI/Cpp/MainWindow_views.cpp.s
+.PHONY : Class/UI/Cpp/MainWindow_views.cpp.s
 
 GreenhouseSimulator_autogen/mocs_compilation.obj: GreenhouseSimulator_autogen/mocs_compilation.cpp.obj
 .PHONY : GreenhouseSimulator_autogen/mocs_compilation.obj
@@ -1509,6 +1797,9 @@ help:
 	@echo "... Class/Base/Cpp/Greenhouse.obj"
 	@echo "... Class/Base/Cpp/Greenhouse.i"
 	@echo "... Class/Base/Cpp/Greenhouse.s"
+	@echo "... Class/Base/Cpp/Greenhouse_properties.obj"
+	@echo "... Class/Base/Cpp/Greenhouse_properties.i"
+	@echo "... Class/Base/Cpp/Greenhouse_properties.s"
 	@echo "... Class/Base/Cpp/Human.obj"
 	@echo "... Class/Base/Cpp/Human.i"
 	@echo "... Class/Base/Cpp/Human.s"
@@ -1518,6 +1809,9 @@ help:
 	@echo "... Class/Base/Cpp/Plant.obj"
 	@echo "... Class/Base/Cpp/Plant.i"
 	@echo "... Class/Base/Cpp/Plant.s"
+	@echo "... Class/Base/Cpp/Plant_environment.obj"
+	@echo "... Class/Base/Cpp/Plant_environment.i"
+	@echo "... Class/Base/Cpp/Plant_environment.s"
 	@echo "... Class/Base/Cpp/Plant_identity.obj"
 	@echo "... Class/Base/Cpp/Plant_identity.i"
 	@echo "... Class/Base/Cpp/Plant_identity.s"
@@ -1653,9 +1947,39 @@ help:
 	@echo "... Class/UI/Cpp/EnvironmentIndicatorsWidget.obj"
 	@echo "... Class/UI/Cpp/EnvironmentIndicatorsWidget.i"
 	@echo "... Class/UI/Cpp/EnvironmentIndicatorsWidget.s"
-	@echo "... Class/UI/Cpp/MainWindow.obj"
-	@echo "... Class/UI/Cpp/MainWindow.i"
-	@echo "... Class/UI/Cpp/MainWindow.s"
+	@echo "... Class/UI/Cpp/MainWindow_bed_actions.obj"
+	@echo "... Class/UI/Cpp/MainWindow_bed_actions.i"
+	@echo "... Class/UI/Cpp/MainWindow_bed_actions.s"
+	@echo "... Class/UI/Cpp/MainWindow_data.obj"
+	@echo "... Class/UI/Cpp/MainWindow_data.i"
+	@echo "... Class/UI/Cpp/MainWindow_data.s"
+	@echo "... Class/UI/Cpp/MainWindow_equipment_actions.obj"
+	@echo "... Class/UI/Cpp/MainWindow_equipment_actions.i"
+	@echo "... Class/UI/Cpp/MainWindow_equipment_actions.s"
+	@echo "... Class/UI/Cpp/MainWindow_greenhouse_actions.obj"
+	@echo "... Class/UI/Cpp/MainWindow_greenhouse_actions.i"
+	@echo "... Class/UI/Cpp/MainWindow_greenhouse_actions.s"
+	@echo "... Class/UI/Cpp/MainWindow_persistence.obj"
+	@echo "... Class/UI/Cpp/MainWindow_persistence.i"
+	@echo "... Class/UI/Cpp/MainWindow_persistence.s"
+	@echo "... Class/UI/Cpp/MainWindow_runtime_actions.obj"
+	@echo "... Class/UI/Cpp/MainWindow_runtime_actions.i"
+	@echo "... Class/UI/Cpp/MainWindow_runtime_actions.s"
+	@echo "... Class/UI/Cpp/MainWindow_schedule_actions.obj"
+	@echo "... Class/UI/Cpp/MainWindow_schedule_actions.i"
+	@echo "... Class/UI/Cpp/MainWindow_schedule_actions.s"
+	@echo "... Class/UI/Cpp/MainWindow_staff_actions.obj"
+	@echo "... Class/UI/Cpp/MainWindow_staff_actions.i"
+	@echo "... Class/UI/Cpp/MainWindow_staff_actions.s"
+	@echo "... Class/UI/Cpp/MainWindow_startup.obj"
+	@echo "... Class/UI/Cpp/MainWindow_startup.i"
+	@echo "... Class/UI/Cpp/MainWindow_startup.s"
+	@echo "... Class/UI/Cpp/MainWindow_ui.obj"
+	@echo "... Class/UI/Cpp/MainWindow_ui.i"
+	@echo "... Class/UI/Cpp/MainWindow_ui.s"
+	@echo "... Class/UI/Cpp/MainWindow_views.obj"
+	@echo "... Class/UI/Cpp/MainWindow_views.i"
+	@echo "... Class/UI/Cpp/MainWindow_views.s"
 	@echo "... GreenhouseSimulator_autogen/mocs_compilation.obj"
 	@echo "... GreenhouseSimulator_autogen/mocs_compilation.i"
 	@echo "... GreenhouseSimulator_autogen/mocs_compilation.s"

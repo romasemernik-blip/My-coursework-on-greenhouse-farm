@@ -7,10 +7,18 @@
 Bed::Bed(int numb_row, int numb_crop_row, double length, double width)
     : numb_row_(numb_row), numb_crop_row_(numb_crop_row), length_(length), width_(width) 
 {
-    if (numb_row < 0) throw Invalid_argument_exception("numb_row", "must be non-negative");
-    if (numb_crop_row < 0) throw Invalid_argument_exception("numb_crop_row", "must be non-negative");
-    if (length < 0.0) throw Invalid_argument_exception("length", "must be non-negative");
-    if (width < 0.0) throw Invalid_argument_exception("width", "must be non-negative");
+    if (numb_row < 0) {
+        throw Invalid_argument_exception("numb_row", "must be non-negative");
+    }
+    if (numb_crop_row < 0) {
+        throw Invalid_argument_exception("numb_crop_row", "must be non-negative");
+    }
+    if (length < 0.0) {
+        throw Invalid_argument_exception("length", "must be non-negative");
+    }
+    if (width < 0.0) {
+        throw Invalid_argument_exception("width", "must be non-negative");
+    }
 }
 
 double Bed::get_area() const noexcept { return length_ * width_; }
@@ -30,12 +38,16 @@ double Bed::get_length() const noexcept { return length_; }
 double Bed::get_width() const noexcept { return width_; }
 
 void Bed::set_numb_row(int value) {
-    if (value < 0) throw Invalid_argument_exception("numb_row", "must be non-negative");
+    if (value < 0) {
+        throw Invalid_argument_exception("numb_row", "must be non-negative");
+    }
     numb_row_ = value;
 }
 
 void Bed::set_numb_crop_row(int value) {
-    if (value < 0) throw Invalid_argument_exception("numb_crop_row", "must be non-negative");
+    if (value < 0) {
+        throw Invalid_argument_exception("numb_crop_row", "must be non-negative");
+    }
     numb_crop_row_ = value;
 }
 
@@ -70,7 +82,7 @@ void Bed::set_width(double value) {
 }
 
 void Bed::update(double dt) {
-    const double actual_light = lighting_on_ ? light_intensity_ : 0.0;
+    const double actual_light = lighting_on_ ? light_intensity_ : std::max(20.0, light_intensity_ * 0.65);
     for (std::size_t index = 0; index < get_plant_count(); ++index) {
         Plant* plant = get_plant(index);
         if (plant) {

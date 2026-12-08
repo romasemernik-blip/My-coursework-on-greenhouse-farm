@@ -5,15 +5,10 @@
 #include "Class/Template/Collection.h"
 #include "Class/Base/Header/Bed.h"
 #include "Class/Base/Header/Equipment.h"
+#include "Class/Base/Header/Greenhouse_properties.h"
 
-class Greenhouse {
+class Greenhouse : public Greenhouse_properties {
 private:
-    std::string name_;
-    double length_ = 0.0;
-    double width_ = 0.0;
-    double height_ = 0.0;
-    double max_energy_ = 0.0;
-    double current_energy_ = 0.0;
     Collection<std::unique_ptr<Bed>> beds_;
     Collection<std::unique_ptr<Equipment>> equipment_;
 
@@ -39,13 +34,6 @@ public:
 
     void consume_energy(double amount);
     void restore_energy(double amount);
-
-    const std::string& get_name()          const noexcept;
-    double             get_length()        const noexcept;
-    double             get_width()         const noexcept;
-    double             get_height()        const noexcept;
-    double             get_max_energy()    const noexcept;
-    double             get_current_energy() const noexcept;
     std::size_t        get_bed_count()     const noexcept;
     std::size_t        get_equipment_count() const noexcept;
     
@@ -56,12 +44,5 @@ public:
 
     const Collection<std::unique_ptr<Bed>>& get_beds() const noexcept;
     const Collection<std::unique_ptr<Equipment>>& get_equipment_collection() const noexcept;
-
-    void set_name(std::string_view value);
-    void set_length(double value);
-    void set_width(double value);
-    void set_height(double value);
-    void set_max_energy(double value);
-    void set_current_energy(double value);
     void update(double dt, bool global_light_on) const;
 };

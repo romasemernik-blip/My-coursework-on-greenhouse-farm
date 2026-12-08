@@ -17,6 +17,8 @@ public:
     bool authenticate(const std::string& operator_name,
                       const std::string& login,
                       const std::string& password) const;
+    bool authenticate_by_login(const std::string& login, const std::string& password,
+                               std::string* operator_name) const;
 private:
     std::string credentials_file_;
     std::shared_ptr<const Password_hasher> password_hasher_ = std::make_shared<Custom_aes_password_hasher>();

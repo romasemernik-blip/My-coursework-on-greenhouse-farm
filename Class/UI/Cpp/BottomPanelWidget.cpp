@@ -30,6 +30,10 @@ BottomPanelWidget::BottomPanelWidget(QWidget *parent) : QWidget(parent) {
     speed_combo_->addItem("x20", 20.0);
     speed_combo_->addItem("x50", 50.0);
     speed_combo_->addItem("x100", 100.0);
+    speed_combo_->addItem("x250", 250.0);
+    speed_combo_->addItem("x500", 500.0);
+    speed_combo_->addItem("x1000", 1000.0);
+    speed_combo_->addItem("x2500", 2500.0);
     speed_combo_->setCurrentIndex(3);
     speed_combo_->setEnabled(false);
     connect(speed_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &BottomPanelWidget::speed_changed);

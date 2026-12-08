@@ -2,8 +2,8 @@
 #include "Class/Exception/Header/All_exception.h"
 
 Greenhouse::Greenhouse(std::string_view name, double length, double width, double height, double max_energy)
-    : name_(name), length_(length), width_(width), height_(height), max_energy_(max_energy), current_energy_(max_energy) 
-{
+    {
+    name_ = name; length_ = length; width_ = width; height_ = height; max_energy_ = max_energy; current_energy_ = max_energy;
     if (name.empty()) throw Invalid_argument_exception("name", "must not be empty");
     if (length <= 0.0 || width <= 0.0 || height <= 0.0) throw Invalid_argument_exception("dimensions", "must be positive");
     if (max_energy < 0.0) throw Invalid_argument_exception("max_energy", "must be non-negative");
@@ -70,12 +70,11 @@ void Greenhouse::restore_energy(double amount) {
     if (current_energy_ > max_energy_) current_energy_ = max_energy_;
 }
 
-const std::string& Greenhouse::get_name()           const noexcept { return name_; }
-double             Greenhouse::get_length()         const noexcept { return length_; }
-double             Greenhouse::get_width()          const noexcept { return width_; }
-double             Greenhouse::get_height()         const noexcept { return height_; }
-double             Greenhouse::get_max_energy()     const noexcept { return max_energy_; }
-double             Greenhouse::get_current_energy() const noexcept { return current_energy_; }
+
+
+
+
+
 std::size_t        Greenhouse::get_bed_count()      const noexcept { return beds_.size(); }
 std::size_t        Greenhouse::get_equipment_count() const noexcept { return equipment_.size(); }
 
@@ -102,36 +101,11 @@ const Equipment* Greenhouse::get_equipment(std::size_t index) const {
 const Collection<std::unique_ptr<Bed>>& Greenhouse::get_beds() const noexcept { return beds_; }
 const Collection<std::unique_ptr<Equipment>>& Greenhouse::get_equipment_collection() const noexcept { return equipment_; }
 
-void Greenhouse::set_name(std::string_view value) {
-    if (value.empty()) throw Invalid_argument_exception("name", "must not be empty");
-    name_ = value;
-}
 
-void Greenhouse::set_length(double value) {
-    if (value <= 0.0) throw Invalid_argument_exception("length", "must be positive");
-    length_ = value;
-}
 
-void Greenhouse::set_width(double value) {
-    if (value <= 0.0) throw Invalid_argument_exception("width", "must be positive");
-    width_ = value;
-}
 
-void Greenhouse::set_height(double value) {
-    if (value <= 0.0) throw Invalid_argument_exception("height", "must be positive");
-    height_ = value;
-}
 
-void Greenhouse::set_max_energy(double value) {
-    if (value < 0.0) throw Invalid_argument_exception("max_energy", "must be non-negative");
-    max_energy_ = value;
-    if (current_energy_ > max_energy_) current_energy_ = max_energy_;
-}
 
-void Greenhouse::set_current_energy(double value) {
-    if (value < 0.0 || value > max_energy_) throw Invalid_argument_exception("current_energy", "must be in [0, max_energy]");
-    current_energy_ = value;
-}
 
 void Greenhouse::update(double dt, bool global_light_on) const {
     (void)global_light_on;

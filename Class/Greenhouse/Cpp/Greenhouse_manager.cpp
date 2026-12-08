@@ -89,7 +89,13 @@ bool Greenhouse_manager::load_manifest(const std::string& path) {
     greenhouses_ = std::move(loaded);
     greenhouse_models_.clear();
     greenhouse_models_.resize(greenhouses_.size());
-    active_index_ = active < greenhouses_.size() ? active : (greenhouses_.empty() ? static_cast<std::size_t>(-1) : 0);
+    if (active < greenhouses_.size()) {
+        active_index_ = active;
+    } else if (greenhouses_.empty()) {
+        active_index_ = static_cast<std::size_t>(-1);
+    } else {
+        active_index_ = 0;
+    }
     return true;
 }
 

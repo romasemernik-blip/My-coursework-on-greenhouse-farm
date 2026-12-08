@@ -7,6 +7,6 @@ private:
     std::ofstream file_;
 public:
     explicit Action_logger(const std::string& filepath); 
-    ~Action_logger();
+    ~Action_logger() noexcept;
     void log_action(const std::string& role, const std::string& name, const std::string& action);
 };

@@ -7,6 +7,7 @@ g++ -std=c++17 -I. tests/core_logic_tests.cpp \
   Class/Base/Cpp/Bed.cpp \
   Class/Base/Cpp/Bed_inventory.cpp \
   Class/Base/Cpp/Plant_traits.cpp \
+  Class/Base/Cpp/Plant_environment.cpp \
   Class/Base/Cpp/Plant_identity.cpp \
   Class/Base/Cpp/Equipment.cpp \
   Class/Base/Cpp/Plant.cpp \

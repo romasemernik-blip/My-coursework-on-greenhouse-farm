@@ -24,7 +24,7 @@ endif()
 find_package(Qt6 COMPONENTS Widgets QUIET)
 if(NOT Qt6_FOUND)
     message(STATUS "Qt6 not found, trying Qt5...")
-    find_package(Qt5 COMPONENTS Widgets REQUIRED)
+    find_package(Qt5 5.12 COMPONENTS Widgets REQUIRED)
     
     # Для Qt5 линкуем Qt5::Widgets
     set(QT_LIBRARIES Qt5::Widgets)
@@ -46,9 +46,11 @@ set(SOURCES
     Class/Base/Cpp/Plant_identity.cpp
     Class/Base/Cpp/Equipment.cpp
     Class/Base/Cpp/Greenhouse.cpp
+    Class/Base/Cpp/Greenhouse_properties.cpp
     Class/Base/Cpp/Human.cpp
     Class/Base/Cpp/Operation.cpp
     Class/Base/Cpp/Plant.cpp
+    Class/Base/Cpp/Plant_environment.cpp
     Class/Base/Cpp/Schedule.cpp
     Class/Base/Cpp/Storage.cpp
     Class/Manager/Authorization/Cpp/Authorization_manager.cpp
@@ -102,13 +104,25 @@ set(SOURCES
     Class/Manager/Time_manager/Cpp/Time_manager.cpp
     
     # UI
-    Class/UI/Cpp/MainWindow.cpp
+    Class/UI/Cpp/MainWindow_startup.cpp
+    Class/UI/Cpp/MainWindow_ui.cpp
+    Class/UI/Cpp/MainWindow_runtime_actions.cpp
+    Class/UI/Cpp/MainWindow_bed_actions.cpp
+    Class/UI/Cpp/MainWindow_equipment_actions.cpp
+    Class/UI/Cpp/MainWindow_staff_actions.cpp
+    Class/UI/Cpp/MainWindow_schedule_actions.cpp
+    Class/UI/Cpp/MainWindow_greenhouse_actions.cpp
+    Class/UI/Cpp/MainWindow_data.cpp
+    Class/UI/Cpp/MainWindow_views.cpp
+    Class/UI/Cpp/MainWindow_persistence.cpp
     Class/UI/Cpp/EnvironmentIndicatorsWidget.cpp
 )
 
 # Файлы заголовков
 set(HEADERS
     Class/UI/Header/MainWindow.h
+    Class/Base/Header/Plant_environment.h
+    Class/Base/Header/Greenhouse_properties.h
     Class/UI/Header/EnvironmentIndicatorsWidget.h
     Class/Manager/Authorization/Header/Custom_aes_file_encryptor.h
     Class/Manager/Authorization/Header/Custom_aes_password_hasher.h

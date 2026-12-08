@@ -5,7 +5,9 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
-#include <random>
+#include <QRandomGenerator>
+#include <QCryptographicHash>
+#include <QByteArray>
 #include <string>
 #include <vector>
 #include <fstream>
@@ -17,7 +19,26 @@ constexpr std::size_t block_size = 16;
 constexpr std::size_t key_size = 32;
 using block = std::array<std::uint8_t, block_size>;
 using key_words = std::array<std::uint32_t, 60>;
+
 using sbox_type = std::array<std::uint8_t, 256>;
+
+void fill_secure_random(std::uint8_t* destination, std::size_t size) {
+    auto* generator = QRandomGenerator::system();
+    for (std::size_t i = 0; i < size; ++i) {
+        destination[i] = static_cast<std::uint8_t>(generator->generate() & 0xFFu);
+    }
+}
+
+void shuffle_sbox(sbox_type& sbox) {
+    for (std::size_t i = 0; i < sbox.size(); ++i) {
+        sbox[i] = static_cast<std::uint8_t>(i);
+    }
+    auto* generator = QRandomGenerator::system();
+    for (std::size_t i = sbox.size() - 1; i > 0; --i) {
+        const auto j = static_cast<std::size_t>(generator->bounded(static_cast<quint32>(i + 1)));
+        std::swap(sbox[i], sbox[j]);
+    }
+}
 
 std::uint8_t gf_mul(std::uint8_t a, std::uint8_t b) {
     std::uint8_t p = 0;
@@ -39,9 +60,12 @@ std::uint32_t sub_word(std::uint32_t w, const sbox_type& sbox) {
 std::uint32_t rot_word(std::uint32_t w) { return (w << 8) | (w >> 24); }
 
 key_words expand_key(const std::array<std::uint8_t, key_size>& key, const sbox_type& sbox) {
-    static constexpr std::uint32_t rcon[14] = {
-        0x01000000,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x40000000,
-        0x80000000,0x1B000000,0x36000000,0x6C000000,0xD8000000,0xAB000000,0x4D000000};
+    static constexpr std::array<std::uint32_t, 14> rcon{{
+        0x01000000, 0x02000000, 0x04000000, 0x08000000,
+        0x10000000, 0x20000000, 0x40000000, 0x80000000,
+        0x1B000000, 0x36000000, 0x6C000000, 0xD8000000,
+        0xAB000000, 0x4D000000
+    }};
     key_words rk{};
     for (int i = 0; i < 8; ++i)
         rk[i] = (std::uint32_t(key[4*i]) << 24) | (std::uint32_t(key[4*i+1]) << 16) |
@@ -73,33 +97,142 @@ std::string to_hex(const std::vector<std::uint8_t>& bytes){static const char* h=
 bool from_hex(const std::string& s,std::vector<std::uint8_t>& out){if(s.size()%2)return false;out.clear();out.reserve(s.size()/2);auto val=[](char c)->int{if(c>='0'&&c<='9')return c-'0';if(c>='a'&&c<='f')return c-'a'+10;if(c>='A'&&c<='F')return c-'A'+10;return -1;};for(std::size_t i=0;i<s.size();i+=2){int a=val(s[i]),b=val(s[i+1]);if(a<0||b<0)return false;out.push_back(static_cast<std::uint8_t>((a<<4)|b));}return true;}
 }
 
-std::string Custom_aes_password_hasher::hash_password(const std::string& password,const std::string& salt) const {
-    (void)salt; // Соль уже представлена случайной S-box и случайным IV в записи.
-    if(password.empty()) return {};
-    std::random_device rd;
-    std::seed_seq seed{rd(),rd(),rd(),rd(),rd(),rd(),rd(),rd()};
-    std::mt19937 rng(seed);
-    custom_aes::sbox_type sbox{}; for(int i=0;i<256;++i)sbox[i]=static_cast<std::uint8_t>(i);
-    for(int i=255;i>0;--i){std::uniform_int_distribution<int>d(0,i);std::swap(sbox[i],sbox[d(rng)]);}
-    std::array<std::uint8_t,256> inv{};for(int i=0;i<256;++i)inv[sbox[i]]=static_cast<std::uint8_t>(i);
-    std::array<std::uint8_t,16> iv{};for(auto& b:iv)b=static_cast<std::uint8_t>(std::uniform_int_distribution<int>(0,255)(rng));
-    const auto key=custom_aes::password_key(password);const auto rk=custom_aes::expand_key(key,sbox);
-    custom_aes::block check_plain{};const auto check_cipher=custom_aes::encrypt(check_plain,rk,sbox);
-    std::vector<std::uint8_t> record;record.insert(record.end(),sbox.begin(),sbox.end());record.insert(record.end(),iv.begin(),iv.end());record.insert(record.end(),check_cipher.begin(),check_cipher.end());
-    return custom_aes::to_hex(record);
+namespace {
+QByteArray hmac_sha256(const QByteArray& key, const QByteArray& message) {
+    constexpr int block_size = 64;
+    QByteArray normalized_key = key;
+    if (normalized_key.size() > block_size) {
+        normalized_key = QCryptographicHash::hash(normalized_key, QCryptographicHash::Sha256);
+    }
+    normalized_key.resize(block_size);
+
+    QByteArray inner_pad(block_size, '\0');
+    QByteArray outer_pad(block_size, '\0');
+    for (int i = 0; i < block_size; ++i) {
+        const auto byte = static_cast<unsigned char>(normalized_key.at(i));
+        inner_pad[i] = static_cast<char>(byte ^ 0x36u);
+        outer_pad[i] = static_cast<char>(byte ^ 0x5cu);
+    }
+
+    inner_pad.append(message);
+    const QByteArray inner_hash = QCryptographicHash::hash(
+        inner_pad, QCryptographicHash::Sha256);
+    outer_pad.append(inner_hash);
+    return QCryptographicHash::hash(outer_pad, QCryptographicHash::Sha256);
 }
 
-bool Custom_aes_password_hasher::verify_password(const std::string& password,const std::string& salt,const std::string& encoded_hash) const {
-    (void)salt;std::vector<std::uint8_t> record;if(!custom_aes::from_hex(encoded_hash,record)||record.size()!=288)return false;
-    custom_aes::sbox_type sbox{};std::copy_n(record.begin(),256,sbox.begin());
-    std::array<bool,256> seen{};for(auto b:sbox){if(seen[b])return false;seen[b]=true;}
-    std::array<std::uint8_t,256> inv{};for(int i=0;i<256;++i)inv[sbox[i]]=static_cast<std::uint8_t>(i);
-    custom_aes::block cipher{};std::copy_n(record.begin()+272,16,cipher.begin());
-    const auto rk=custom_aes::expand_key(custom_aes::password_key(password),sbox);
-    const auto plain=custom_aes::decrypt(cipher,rk,inv);
-    for(auto b:plain)if(b!=0)return false;return true;
+QByteArray pbkdf2_hmac_sha256(const QByteArray& password,
+                              const QByteArray& salt,
+                              int iterations,
+                              int derived_key_size) {
+    if (iterations <= 0 || derived_key_size <= 0) {
+        return {};
+    }
+
+    constexpr int hash_size = 32;
+    const int block_count = (derived_key_size + hash_size - 1) / hash_size;
+    QByteArray derived_key;
+    derived_key.reserve(block_count * hash_size);
+
+    for (int block_index = 1; block_index <= block_count; ++block_index) {
+        QByteArray salt_block = salt;
+        salt_block.append(static_cast<char>((block_index >> 24) & 0xff));
+        salt_block.append(static_cast<char>((block_index >> 16) & 0xff));
+        salt_block.append(static_cast<char>((block_index >> 8) & 0xff));
+        salt_block.append(static_cast<char>(block_index & 0xff));
+
+        QByteArray u = hmac_sha256(password, salt_block);
+        QByteArray accumulator = u;
+        for (int iteration = 1; iteration < iterations; ++iteration) {
+            u = hmac_sha256(password, u);
+            for (int i = 0; i < hash_size; ++i) {
+                accumulator[i] = static_cast<char>(
+                    static_cast<unsigned char>(accumulator.at(i)) ^
+                    static_cast<unsigned char>(u.at(i)));
+            }
+        }
+        derived_key.append(accumulator);
+    }
+
+    derived_key.resize(derived_key_size);
+    return derived_key;
+}
 }
 
+std::string Custom_aes_password_hasher::hash_password(const std::string& password,
+                                                        const std::string& salt) const {
+    if (password.empty() || salt.empty()) {
+        return {};
+    }
+
+    constexpr int iterations = 600000;
+    constexpr int derived_key_size = 32;
+    const QByteArray password_bytes(password.data(), static_cast<int>(password.size()));
+    const QByteArray salt_bytes = QByteArray::fromStdString(salt);
+    const QByteArray derived = pbkdf2_hmac_sha256(
+        password_bytes, salt_bytes, iterations, derived_key_size);
+
+    return derived.toHex().toStdString();
+}
+
+bool Custom_aes_password_hasher::verify_password(const std::string& password,
+                                                   const std::string& salt,
+                                                   const std::string& encoded_hash) const {
+    if (password.empty() || salt.empty()) {
+        return false;
+    }
+
+    // Новые записи используют PBKDF2-HMAC-SHA-256 (32 байта в hex).
+    if (encoded_hash.size() == 64) {
+        constexpr int iterations = 600000;
+        constexpr int derived_key_size = 32;
+        const QByteArray password_bytes(password.data(), static_cast<int>(password.size()));
+        const QByteArray salt_bytes = QByteArray::fromStdString(salt);
+        const QByteArray expected = QByteArray::fromHex(QByteArray::fromStdString(encoded_hash));
+        const QByteArray actual = pbkdf2_hmac_sha256(
+            password_bytes, salt_bytes, iterations, derived_key_size);
+        if (expected.size() != actual.size()) {
+            return false;
+        }
+
+        unsigned char difference = 0;
+        for (int i = 0; i < expected.size(); ++i) {
+            difference |= static_cast<unsigned char>(expected.at(i) ^ actual.at(i));
+        }
+        return difference == 0;
+    }
+
+    // Совместимость с ранее созданными учётными записями. После смены пароля
+    // запись автоматически перейдёт на PBKDF2.
+    std::vector<std::uint8_t> record;
+    if (!custom_aes::from_hex(encoded_hash, record) || record.size() != 288) {
+        return false;
+    }
+    custom_aes::sbox_type sbox{};
+    std::copy_n(record.begin(), 256, sbox.begin());
+    std::array<bool, 256> seen{};
+    for (const auto byte : sbox) {
+        if (seen[byte]) {
+            return false;
+        }
+        seen[byte] = true;
+    }
+
+    std::array<std::uint8_t, 256> inverse{};
+    for (std::size_t i = 0; i < sbox.size(); ++i) {
+        inverse[sbox[i]] = static_cast<std::uint8_t>(i);
+    }
+    custom_aes::block cipher{};
+    std::copy_n(record.begin() + 272, 16, cipher.begin());
+    const auto round_keys = custom_aes::expand_key(custom_aes::password_key(password), sbox);
+    const auto plain = custom_aes::decrypt(cipher, round_keys, inverse);
+    for (const auto byte : plain) {
+        if (byte != 0) {
+            return false;
+        }
+    }
+    return true;
+}
 
 bool Custom_aes_file_encryptor::encrypt_file(const std::string& input_path,
         const std::string& output_path, const std::string& password) const {
@@ -107,14 +240,10 @@ bool Custom_aes_file_encryptor::encrypt_file(const std::string& input_path,
     if (!input) return false;
     std::ofstream output(output_path, std::ios::binary);
     if (!output) return false;
-    std::random_device rd;
-    std::seed_seq seed{rd(),rd(),rd(),rd(),rd(),rd(),rd(),rd()};
-    std::mt19937 rng(seed);
     custom_aes::sbox_type sbox{};
-    for (int i=0;i<256;++i) sbox[i]=static_cast<std::uint8_t>(i);
-    for (int i=255;i>0;--i) { std::uniform_int_distribution<int> d(0,i); std::swap(sbox[i],sbox[d(rng)]); }
+    custom_aes::shuffle_sbox(sbox);
     std::array<std::uint8_t,16> iv{};
-    for (auto& b:iv) b=static_cast<std::uint8_t>(std::uniform_int_distribution<int>(0,255)(rng));
+    custom_aes::fill_secure_random(iv.data(), iv.size());
     const auto rk=custom_aes::expand_key(custom_aes::password_key(password),sbox);
     output.write(reinterpret_cast<const char*>(sbox.data()),static_cast<std::streamsize>(sbox.size()));
     output.write(reinterpret_cast<const char*>(iv.data()),static_cast<std::streamsize>(iv.size()));

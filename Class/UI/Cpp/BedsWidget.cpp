@@ -9,6 +9,7 @@
 #include <QIcon>
 #include <QDir>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QFileInfo>
 #include <cmath>
 #include <algorithm>
@@ -23,13 +24,12 @@ public:
     using QToolButton::QToolButton;
     std::function<void()> left_click_action;
 protected:
-    void mousePressEvent(QMouseEvent* event) override {
+    void mouseReleaseEvent(QMouseEvent* event) override {
+        QToolButton::mouseReleaseEvent(event);
         if (event->button() == Qt::LeftButton && left_click_action) {
             left_click_action();
             event->accept();
-            return;
         }
-        QToolButton::mousePressEvent(event);
     }
 };
 }
@@ -46,6 +46,7 @@ BedsWidget::BedsWidget(QWidget *parent) : QWidget(parent) {
     grid_widget_->setStyleSheet("background-color: #f0f0f0; border: 1px solid #ccc;");
     auto* grid_scroll = new QScrollArea(this);
     grid_scroll->setWidgetResizable(true);
+    grid_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     grid_scroll->setWidget(grid_widget_);
     grid_scroll->setMinimumHeight(300);
     main_layout->addWidget(grid_scroll);
@@ -159,17 +160,17 @@ void BedsWidget::set_bed(Bed* bed, bool is_light_on, double current_time_hours) 
 
     constexpr double plant_cell_area = 0.25;
     const int total_slots = static_cast<int>(std::floor((bed->get_area() + 1e-9) / plant_cell_area));
-    info_label_->setText(QString("Грядка | Размер: %1×%2 м | Посадочные места: %3 / %4 | Занято: %5 / %6 м² | Влажность: %7% | pH: %8 | Готовность: %9% | Свет: %10% | Агроном: %11")
+    info_label_->setText(QString("Грядка | Размер: %1×%2 м | Посадочные места: %3 / %4 | Занято: %5 / %6 м² | Влажность: %7% | pH: %8 | Свет: %9% | Агроном: %10")
         .arg(bed->get_length()).arg(bed->get_width())
         .arg(bed->get_plant_count()).arg(total_slots)
         .arg(bed->get_occupied_plant_area(), 0, 'f', 2).arg(bed->get_area(), 0, 'f', 2)
-        .arg(bed->get_moisture()).arg(bed->get_soil_ph()).arg(bed->get_readiness())
+         .arg(bed->get_moisture()).arg(bed->get_soil_ph())
         .arg(bed->get_light_intensity()).arg(QString::fromStdString(bed->get_agronomist_name())));
 
     const int capacity = total_slots;
     if (QMenu* care_menu = care_action_button_ ? care_action_button_->menu() : nullptr) {
         const auto actions = care_menu->actions();
-        if (!actions.isEmpty()) actions.front()->setEnabled(bed->get_moisture() < 100.0);
+        // Полив остаётся доступен, чтобы при 100% показать понятное сообщение о блокировке.
         if (actions.size() > 1) actions[1]->setEnabled(bed->get_soil_ph() < 14.0);
     }
     std::vector<const Plant*> slot_plants(static_cast<std::size_t>(capacity), nullptr);
@@ -187,14 +188,15 @@ void BedsWidget::set_bed(Bed* bed, bool is_light_on, double current_time_hours) 
     }
 
     for (int slot = 0; slot < capacity; ++slot) {
-        const int row = slot / 8;
-        const int row_start = row * 8;
-        const int row_count = std::min(8, capacity - row_start);
-        const int col = slot % 8 + (8 - row_count) / 2;
+        const int row = slot / 4;
+        const int row_start = row * 4;
+        const int row_count = std::min(4, capacity - row_start);
+        const int col = slot % 4 + (4 - row_count) / 2;
         const Plant* p = slot_plants[static_cast<std::size_t>(slot)];
         if (!p) {
             auto* empty_slot = new QToolButton(this);
-            empty_slot->setFixedSize(156, 166);
+            // Все ячейки грядки имеют одинаковый размер независимо от заполнения.
+            empty_slot->setFixedSize(154, 190);
             empty_slot->setText("＋");
             empty_slot->setToolTip(QString("Свободное место №%1. Нажмите, чтобы посадить культуру.").arg(slot + 1));
             empty_slot->setStyleSheet("QToolButton { background: #e8f5e9; color: #388e3c; border: 1px dashed #81c784; font-size: 22px; } QToolButton:hover { background: #c8e6c9; }");
@@ -205,7 +207,8 @@ void BedsWidget::set_bed(Bed* bed, bool is_light_on, double current_time_hours) 
 
         const int plant_index = slot_plant_indices[static_cast<std::size_t>(slot)];
         auto* label = new PlantSlotButton(this);
-        label->setFixedSize(196, 218);
+        label->setFixedSize(154, 190);
+        label->setCursor(Qt::PointingHandCursor);
         if (p->get_is_dead()) {
             label->left_click_action = [this, plant_index]() {
                 QMetaObject::invokeMethod(this, [this, plant_index]() { emit plant_context_action(plant_index, "remove_rotten"); }, Qt::QueuedConnection);
@@ -215,27 +218,26 @@ void BedsWidget::set_bed(Bed* bed, bool is_light_on, double current_time_hours) 
                 QMetaObject::invokeMethod(this, [this, plant_index]() { emit plant_context_action(plant_index, "collect"); }, Qt::QueuedConnection);
             };
         }
-        label->setText(QString::number(slot + 1));
-        label->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+        // Не показываем порядковый номер на посаженном растении.
+        label->setText(QString());
+        label->setToolButtonStyle(Qt::ToolButtonIconOnly);
         QString stage_suffix = "_begin.jpg";
         if (p->get_is_dead()) stage_suffix = "_died.jpg";
-        else if (p->get_is_mature() || p->get_stage() == Growth_stage::Flowering) stage_suffix = "_adult.jpg";
+        else if (p->get_is_mature()) stage_suffix = "_adult.jpg";
         const QString visual_id = QString::fromStdString(p->get_visual_id());
         const QString cache_key = visual_id + stage_suffix;
         if (plant_visual_cache_.contains(cache_key)) {
             const QPixmap source = plant_visual_cache_.value(cache_key);
-            const QPixmap visible = source.scaled(QSize(184, 184), Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            const QPixmap visible = source.scaled(QSize(140, 140), Qt::KeepAspectRatio, Qt::SmoothTransformation);
             label->setIcon(QIcon(visible));
-            label->setIconSize(QSize(184, 184));
+            label->setIconSize(QSize(140, 140));
         }
         label->setContextMenuPolicy(Qt::CustomContextMenu);
-        const bool watering_available = bed->get_moisture() < 100.0;
-        connect(label, &QToolButton::customContextMenuRequested, this, [this, label, plant_index, watering_available](const QPoint& point) {
+        connect(label, &QToolButton::customContextMenuRequested, this, [this, label, plant_index](const QPoint& point) {
             QMenu menu(this);
             QAction* info = menu.addAction("Характеристики");
             QAction* requirements = menu.addAction("Настроить требования растения");
             QAction* water = menu.addAction("Полить");
-            water->setEnabled(watering_available);
             QAction* fertilize = menu.addAction("Удобрить");
             QAction* collect = menu.addAction("Собрать в склад");
             QAction* remove_rotten = menu.addAction("Убрать сгнившее растение");
@@ -253,19 +255,28 @@ void BedsWidget::set_bed(Bed* bed, bool is_light_on, double current_time_hours) 
             .arg(QString::fromStdString(growth_stage_to_string(p->get_stage())))
             .arg(p->get_occupied_area(), 0, 'f', 2);
         if (p->get_is_dead()) {
-            label->setStyleSheet("QToolButton { background-color: #555; color: white; border: 1px solid #000; }");
-            tooltip += "\nРАСТЕНИЕ МЕРТВО\nЛКМ: убрать сгнившее растение";
+            label->setText("УБРАТЬ");
+            label->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+            label->setStyleSheet("QToolButton { background-color: #5b6470; color: white; border: 2px solid #991b1b; border-radius: 10px; font-weight: bold; }");
+            tooltip += "\nРАСТЕНИЕ МЕРТВО\nЛКМ: убрать погибшее растение";
         } else if (p->get_is_mature()) {
-            label->setStyleSheet("QToolButton { background-color: #ffeb3b; border: 1px solid #fbc02d; }");
-            tooltip += "\nГОТОВО К СБОРУ!\nЛКМ: собрать урожай";
+            label->setText("ВЗРОСЛОЕ РАСТЕНИЕ");
+            label->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+            label->setStyleSheet("QToolButton { background-color: #fff3bf; color: #713f12; border: 3px solid #d97706; border-radius: 10px; font-weight: bold; } QToolButton:hover { background-color: #fde68a; }");
+            tooltip += "\nВЗРОСЛОЕ РАСТЕНИЕ\nЛКМ: собрать урожай";
         } else {
-            label->setStyleSheet(is_light_on ? "QToolButton { background-color: #8bc34a; border: 1px solid #558b2f; }" : "QToolButton { background-color: #4caf50; border: 1px solid #388e3c; }");
+            label->setStyleSheet(is_light_on
+                ? "QToolButton { background-color: #e8f5e9; color: #14532d; border: 2px solid #65a30d; border-radius: 10px; }"
+                : "QToolButton { background-color: #f0fdf4; color: #166534; border: 2px solid #16a34a; border-radius: 10px; }");
             double hours_left = p->get_hours_until_mature();
             if (is_light_on) hours_left /= 1.5;
             int days = static_cast<int>(hours_left / 24);
             int hours = static_cast<int>(std::fmod(hours_left, 24.0));
-            if (days > 0) tooltip += QString("\nДо сбора: %1 д. %2 ч.").arg(days).arg(hours);
-            else tooltip += QString("\nДо сбора: %1 ч.").arg(hours);
+            const QString remaining = days > 0 ? QString("%1 д. %2 ч.").arg(days).arg(hours) : QString("%1 ч.").arg(hours);
+            label->setText(QString("До созревания\n%1").arg(remaining));
+            label->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+            if (days > 0) tooltip += QString("\nДо созревания: %1 д. %2 ч.").arg(days).arg(hours);
+            else tooltip += QString("\nДо созревания: %1 ч.").arg(hours);
         }
         label->setToolTip(tooltip);
         grid_layout_->addWidget(label, row, col);

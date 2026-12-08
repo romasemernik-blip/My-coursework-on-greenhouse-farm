@@ -4,21 +4,22 @@
 Auto_operation::Auto_operation(std::string_view name, double energy_cost,
                                std::unique_ptr<Human> worker,
                                std::unique_ptr<Equipment> equipment,
-                               double interval, int priority_level,
-                               std::function<void()> action,
-                               double first_run_delay, std::string_view operation_type,
-                               int bed_index, int equipment_index, double effect)
+                               Auto_operation_options options)
     : Operation(name, energy_cost, std::move(worker), std::move(equipment)),
-      interval_(interval),
-      first_run_delay_(first_run_delay),
-      priority_level_(priority_level),
-      action_(std::move(action)), operation_type_(operation_type),
-      bed_index_(bed_index), equipment_index_(equipment_index), effect_(effect)
-{
-    if (interval <= 0.0)
+      interval_(options.interval),
+      first_run_delay_(options.first_run_delay),
+      priority_level_(options.priority_level),
+      action_(std::move(options.action)),
+      operation_type_(std::move(options.operation_type)),
+      bed_index_(options.bed_index),
+      equipment_index_(options.equipment_index),
+      effect_(options.effect) {
+    if (interval_ <= 0.0) {
         throw Invalid_argument_exception("interval", "must be positive");
-    if (first_run_delay < 0.0)
+    }
+    if (first_run_delay_ < 0.0) {
         throw Invalid_argument_exception("first_run_delay", "must be non-negative");
+    }
 }
 
 void Auto_operation::execute() {

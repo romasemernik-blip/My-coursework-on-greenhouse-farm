@@ -4,11 +4,15 @@
 #include <algorithm>
 
 Schedule::Schedule(Time_manager* time_manager) : time_manager_(time_manager) {
-    if (!time_manager_) throw Invalid_argument_exception("time_manager", "must not be null");
+    if (!time_manager_) {
+        throw Invalid_argument_exception("time_manager", "must not be null");
+    }
 }
 
 void Schedule::add_operation(std::unique_ptr<Operation> operation) {
-    if (!operation) throw Invalid_argument_exception("operation", "must not be null");
+    if (!operation) {
+        throw Invalid_argument_exception("operation", "must not be null");
+    }
     operations_.push_back(std::move(operation));
 }
 
@@ -22,8 +26,12 @@ std::unique_ptr<Operation> Schedule::remove_operation(std::size_t index) {
 void Schedule::clear_operations() { operations_.clear(); }
 
 void Schedule::update(double dt) {
-    if (is_paused_) return;
-    if (dt < 0.0) throw Invalid_argument_exception("dt", "must be non-negative");
+    if (is_paused_) {
+        return;
+    }
+    if (dt < 0.0) {
+        throw Invalid_argument_exception("dt", "must be non-negative");
+    }
 
     for (const auto& op : operations_) {
         auto* auto_op = dynamic_cast<Auto_operation*>(op.get());
@@ -32,7 +40,9 @@ void Schedule::update(double dt) {
 }
 
 void Schedule::execute_all() const { 
-    if (is_paused_) return;
+    if (is_paused_) {
+        return;
+    }
 
     std::vector<Operation*> ready_ops;
     for (const auto& op : operations_) {
@@ -74,6 +84,8 @@ Time_manager* Schedule::get_time_manager() noexcept { return time_manager_; }
 const Time_manager* Schedule::get_time_manager() const noexcept { return time_manager_; }
 
 void Schedule::set_time_manager(Time_manager* time_manager) {
-    if (!time_manager) throw Invalid_argument_exception("time_manager", "must not be null");
+    if (!time_manager) {
+        throw Invalid_argument_exception("time_manager", "must not be null");
+    }
     time_manager_ = time_manager;
 }
