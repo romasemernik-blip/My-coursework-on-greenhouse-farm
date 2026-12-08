@@ -1,12 +1,58 @@
+#include "Class/Manager/File_manager/Header/Path_utils.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
 #include "Class/Exception/Header/All_exception.h"
 #include "Class/Inheritor/Human/Header/Agronomist.h"
 #include "Class/Inheritor/Human/Header/Operator.h"
 #include <fstream>
 #include <filesystem>
+#include <stdexcept>
+
+namespace {
+struct Human_record {
+    std::string role;
+    std::string first_name;
+    std::string last_name;
+    std::string middle_name;
+    std::string gender;
+    std::string shift;
+    std::size_t birth_year = 0;
+    int first_value = 0;
+    int second_value = 0;
+
+    void reset() { *this = Human_record{}; }
+};
+
+void apply_human_field(Human_record& record,
+                       const std::string& key,
+                       const std::string& value) {
+    if (key == "role") record.role = value;
+    else if (key == "first") record.first_name = value;
+    else if (key == "last") record.last_name = value;
+    else if (key == "middle") record.middle_name = value;
+    else if (key == "birth") record.birth_year = std::stoul(value);
+    else if (key == "gender") record.gender = value;
+    else if (key == "start_year" || key == "access") record.first_value = std::stoi(value);
+    else if (key == "exp") record.second_value = std::stoi(value);
+    else if (key == "shift") record.shift = value;
+}
+
+std::unique_ptr<Human> create_human(const Human_record& record) {
+    if (record.role == "Agronomist") {
+        return std::make_unique<Agronomist>(record.first_name, record.last_name,
+            record.middle_name, record.birth_year, record.gender,
+            record.first_value, record.second_value);
+    }
+    if (record.role == "Operator") {
+        return std::make_unique<Operator>(record.first_name, record.last_name,
+            record.middle_name, record.birth_year, record.gender,
+            record.shift, record.first_value);
+    }
+    return nullptr;
+}
+}
 
 void Human_loader::save(const std::string& path, const Collection<std::unique_ptr<Human>>& humans) {
-    std::ofstream file(std::filesystem::u8path(path));
+    std::ofstream file(path_from_utf8(path));
     if (!file.is_open()) throw File_open_exception(path, "writing");
 
     for (const auto& h_ptr : humans) {
@@ -34,7 +80,7 @@ void Human_loader::save(const std::string& path, const Collection<std::unique_pt
 
 
 void Human_loader::save(const std::string& path, const std::vector<std::unique_ptr<Human>>& humans) {
-    std::ofstream file(std::filesystem::u8path(path));
+    std::ofstream file(path_from_utf8(path));
     if (!file.is_open()) throw File_open_exception(path, "writing");
 
     for (const auto& h_ptr : humans) {
@@ -65,48 +111,58 @@ void Human_loader::save(const std::string& path, const std::vector<std::unique_p
 }
 
 Collection<std::unique_ptr<Human>> Human_loader::load(const std::string& path) {
-    std::ifstream file(std::filesystem::u8path(path));
-    if (!file.is_open()) throw File_open_exception(path, "reading");
+    std::ifstream file(path_from_utf8(path));
+    if (!file.is_open()) {
+        throw File_open_exception(path, "reading");
+    }
 
     Collection<std::unique_ptr<Human>> result;
+    Human_record record;
     std::string line;
-    std::size_t line_num = 0;
-
-    std::string role, fname, lname, mname, gender, shift;
-    std::size_t birth = 0; int f1 = 0, f2 = 0;
+    std::size_t line_number = 0;
 
     while (std::getline(file, line)) {
-        line_num++;
-        if (line.empty() || line[0] == '#') continue;
-
+        ++line_number;
+        if (line.empty() || line.front() == '#') {
+            continue;
+        }
         if (line == "[HUMAN]") {
-            role = ""; fname = ""; lname = ""; mname = ""; gender = ""; shift = ""; birth = 0; f1 = 0; f2 = 0;
-        } else if (line == "[/HUMAN]") {
+            record.reset();
+            continue;
+        }
+        if (line == "[/HUMAN]") {
             try {
-                if (role == "Agronomist")
-                    result.push_back(std::make_unique<Agronomist>(fname, lname, mname, birth, gender, f1, f2));
-                else if (role == "Operator")
-                    result.push_back(std::make_unique<Operator>(fname, lname, mname, birth, gender, shift, f1));
-            } catch (const std::exception& e) {
-                throw File_format_exception(path, line_num, std::string("Error creating human: ") + e.what());
+                auto human = create_human(record);
+                if (human) {
+                    result.push_back(std::move(human));
+                }
+            } catch (const Greenhouse_exception& error) {
+                throw File_format_exception(path, line_number,
+                    std::string("Error creating human: ") + error.what());
+            } catch (const std::invalid_argument& error) {
+                throw File_format_exception(path, line_number,
+                    std::string("Invalid human data: ") + error.what());
+            } catch (const std::out_of_range& error) {
+                throw File_format_exception(path, line_number,
+                    std::string("Human data is out of range: ") + error.what());
             }
-        } else {
-            auto pos = line.find('=');
-            if (pos == std::string::npos) continue;
-            auto key = line.substr(0, pos);
-            auto val = line.substr(pos + 1);
+            continue;
+        }
 
-            try {
-                if (key == "role") role = val;
-                else if (key == "first") fname = val;
-                else if (key == "last") lname = val;
-                else if (key == "middle") mname = val;
-                else if (key == "birth") birth = std::stoul(val);
-                else if (key == "gender") gender = val;
-                else if (key == "start_year" || key == "access") f1 = std::stoi(val);
-                else if (key == "exp") f2 = std::stoi(val);
-                else if (key == "shift") shift = val;
-            } catch (...) { throw File_format_exception(path, line_num, "invalid value"); }
+        const auto separator = line.find('=');
+        if (separator == std::string::npos) {
+            continue;
+        }
+        const auto key = line.substr(0, separator);
+        const auto value = line.substr(separator + 1);
+        try {
+            apply_human_field(record, key, value);
+        } catch (const std::invalid_argument& error) {
+            throw File_format_exception(path, line_number,
+                std::string("invalid value: ") + error.what());
+        } catch (const std::out_of_range& error) {
+            throw File_format_exception(path, line_number,
+                std::string("value is out of range: ") + error.what());
         }
     }
     return result;

@@ -78,10 +78,13 @@ void MainWindowCore::save_current_data(bool show_message) {
         save_schedule_data();
         if (state_.model.sys_log_) state_.model.sys_log_->log("Автоматическое сохранение: " + state_.paths.current_save_folder_.toUtf8().toStdString());
         if (show_message) log("Изменения автоматически сохранены.");
-    } catch (const std::exception& e) {
+    } catch (const Greenhouse_exception& e) {
         if (state_.model.sys_log_) state_.model.sys_log_->log(std::string("ОШИБКА АВТОСОХРАНЕНИЯ: ") + e.what());
         if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->log_message(QString("Ошибка автосохранения: %1").arg(e.what()));
         QMessageBox::warning(this, "Ошибка автосохранения", QString::fromUtf8(e.what()));
+    } catch (const std::filesystem::filesystem_error& error) {
+        if (state_.model.sys_log_) state_.model.sys_log_->log(std::string("ОШИБКА ФАЙЛОВОЙ СИСТЕМЫ: ") + error.what());
+        if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->log_message(QString("Ошибка пути автосохранения: %1").arg(error.what()));
     }
 }
 
@@ -133,8 +136,10 @@ void MainWindow::on_export_storage_clicked() {
             log_business_action("Экспортированы запасы склада; остатки текущего склада очищены", "Оператор");
             if (state_.model.sys_log_) state_.model.sys_log_->log("Экспорт склада в файл: " + file.toUtf8().toStdString());
         }
-    } catch (const std::exception& e) {
-        handle_exception(e, "Экспорт склада");
+    } catch (const Greenhouse_exception& error) {
+        handle_exception(error, "Экспорт склада");
+    } catch (const std::filesystem::filesystem_error& error) {
+        handle_exception(error, "Экспорт склада: ошибка пути");
     }
 }
 

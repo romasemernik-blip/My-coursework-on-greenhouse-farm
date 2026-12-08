@@ -11,9 +11,9 @@ public:
     bool create_account(const std::string& operator_name,
                         const std::string& login,
                         const std::string& password,
-                        std::string* error = nullptr);
+                        std::string* error = nullptr) const;
     bool update_account(const std::string& operator_name, const std::string& login,
-                        const std::string& password, std::string* error = nullptr);
+                        const std::string& password, std::string* error = nullptr) const;
     bool authenticate(const std::string& operator_name,
                       const std::string& login,
                       const std::string& password) const;

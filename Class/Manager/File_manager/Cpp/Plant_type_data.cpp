@@ -4,10 +4,11 @@
 #include <cctype>
 #include <cmath>
 #include <string_view>
+#include <utility>
 
 
 namespace {
-bool is_russian_label(const std::string& value) {
+bool is_russian_label(std::string_view value) {
     if (value.empty()) return false;
     for (std::size_t i = 0; i < value.size();) {
         const unsigned char c = static_cast<unsigned char>(value[i]);
@@ -18,9 +19,10 @@ bool is_russian_label(const std::string& value) {
         }
         if (i + 1 >= value.size()) return false;
         const unsigned char next = static_cast<unsigned char>(value[i + 1]);
-        const bool cyrillic = (c == 0xD0 && next >= 0x80 && next <= 0xBF) ||
-                              (c == 0xD1 && next >= 0x80 && next <= 0xBF);
-        if (!cyrillic) return false;
+        if (const bool cyrillic = (c == 0xD0 && next >= 0x80 && next <= 0xBF) ||
+                                  (c == 0xD1 && next >= 0x80 && next <= 0xBF); !cyrillic) {
+            return false;
+        }
         i += 2;
     }
     return true;
@@ -35,41 +37,37 @@ Plant_type_data::Plant_type_data()
     , growth_speed_(Config::DEFAULT_GROWTH_SPEED)
 {}
 
-Plant_type_data::Plant_type_data(const std::string& type_name,
-                                 double optimal_temperature,
-                                 double optimal_humidity,
-                                 double water_requirement,
-                                 double growth_speed,
-                                 const std::string& visual_id,
-                                 double occupied_area,
-                                 double optimal_light_intensity)
-    : type_name_(type_name)
-    , visual_id_(visual_id.empty() ? type_name : visual_id)
+Plant_type_data::Plant_type_data(Plant_type_configuration configuration)
+    : type_name_(std::move(configuration.type_name))
+    , visual_id_(configuration.visual_id.empty() ? type_name_ : configuration.visual_id)
     , occupied_area_(Config::PLANT_FOOTPRINT_AREA)
-    , optimal_light_intensity_(optimal_light_intensity)
-    , optimal_temperature_(optimal_temperature)
-    , optimal_humidity_(optimal_humidity)
-    , water_requirement_(water_requirement)
-    , growth_speed_(growth_speed)
+    , optimal_light_intensity_(configuration.optimal_light_intensity)
+    , optimal_temperature_(configuration.optimal_temperature)
+    , optimal_humidity_(configuration.optimal_humidity)
+    , water_requirement_(configuration.water_requirement)
+    , growth_speed_(configuration.growth_speed)
 {
-    if (!is_russian_label(type_name))
+    if (!is_russian_label(type_name_))
         throw Invalid_argument_exception("type_name", "Название культуры должно содержать только русские буквы, цифры, пробелы и дефисы");
-    if (!std::isfinite(optimal_temperature) || optimal_temperature < -20.0 || optimal_temperature > 80.0)
+    if (!std::isfinite(optimal_temperature_) || optimal_temperature_ < -20.0 || optimal_temperature_ > 80.0)
         throw Invalid_argument_exception("optimal_temperature", "must be finite and in [-20, 80]");
-    if (optimal_humidity < Config::MIN_HUMIDITY || optimal_humidity > Config::MAX_HUMIDITY)
-        throw Invalid_argument_exception("optimal_humidity", "must be in [0, 100]");
-    if (!std::isfinite(water_requirement) || water_requirement < 0.0)
-        throw Invalid_argument_exception("water_requirement", "must be non-negative");
-    if (!std::isfinite(growth_speed) || growth_speed <= 0.0 || growth_speed > 10.0)
-        throw Invalid_argument_exception("growth_speed", "must be positive");
-    (void)occupied_area; // Legacy field is ignored: all cultures use one standard footprint.
-    if (!std::isfinite(optimal_light_intensity) || optimal_light_intensity < 0.0 || optimal_light_intensity > 100.0) throw Invalid_argument_exception("optimal_light_intensity", "must be in [0, 100]");
+    if (!std::isfinite(optimal_humidity_) || optimal_humidity_ < Config::MIN_HUMIDITY || optimal_humidity_ > Config::MAX_HUMIDITY)
+        throw Invalid_argument_exception("optimal_humidity", "must be finite and in [0, 100]");
+    if (!std::isfinite(water_requirement_) || water_requirement_ < 0.0)
+        throw Invalid_argument_exception("water_requirement", "must be finite and non-negative");
+    if (!std::isfinite(growth_speed_) || growth_speed_ <= 0.0 || growth_speed_ > 10.0)
+        throw Invalid_argument_exception("growth_speed", "must be finite and in (0, 10]");
+    (void)configuration.occupied_area; // Legacy field is ignored: all cultures use one standard footprint.
     bool visual_id_valid = !visual_id_.empty();
-    for (unsigned char c : visual_id_) {
-        if (!(std::isalnum(c) || c == '_' || c == '-')) { visual_id_valid = false; break; }
+    for (const char character : visual_id_) {
+        const auto byte = static_cast<unsigned char>(character);
+        if (!(std::isalnum(byte) || byte == '_' || byte == '-')) {
+            visual_id_valid = false;
+            break;
+        }
     }
     if (!visual_id_valid) {
-        if (visual_id.empty()) visual_id_ = "plant"; // legacy file without visual_id
+        if (configuration.visual_id.empty()) visual_id_ = "plant";
         else throw Invalid_argument_exception("visual_id", "only ASCII letters, digits, underscore and hyphen are allowed");
     }
 }

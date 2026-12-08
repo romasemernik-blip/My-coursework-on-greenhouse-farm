@@ -1,11 +1,11 @@
+#include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/BedsWidget.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QToolButton>
 #include <QMenu>
 #include <QAction>
-#include <QMenu>
-#include <QAction>
+#include <memory>
 #include <QIcon>
 #include <QDir>
 #include <QScrollArea>
@@ -35,30 +35,30 @@ protected:
 }
 
 BedsWidget::BedsWidget(QWidget *parent) : QWidget(parent) {
-    auto* main_layout = new QVBoxLayout(this); // auto*
+    auto* main_layout = make_parent_owned<QVBoxLayout>(this);
 
-    info_label_ = new QLabel("Выберите грядку", this);
+    info_label_ = make_parent_owned<QLabel>("Выберите грядку", this);
     info_label_->setStyleSheet("font-weight: bold; font-size: 14px; margin-bottom: 5px;");
     main_layout->addWidget(info_label_);
 
-    grid_widget_ = new QWidget(this);
-    grid_layout_ = new QGridLayout(grid_widget_);
+    grid_widget_ = make_parent_owned<QWidget>(this);
+    grid_layout_ = make_parent_owned<QGridLayout>(grid_widget_);
     grid_widget_->setStyleSheet("background-color: #f0f0f0; border: 1px solid #ccc;");
-    auto* grid_scroll = new QScrollArea(this);
+    auto* grid_scroll = make_parent_owned<QScrollArea>(this);
     grid_scroll->setWidgetResizable(true);
     grid_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     grid_scroll->setWidget(grid_widget_);
     grid_scroll->setMinimumHeight(300);
     main_layout->addWidget(grid_scroll);
 
-    auto* action_layout = new QHBoxLayout();
-    add_button_ = new QPushButton("＋ Добавить грядку", this);
+    auto* action_layout = make_parent_owned<QHBoxLayout>();
+    add_button_ = make_parent_owned<QPushButton>("＋ Добавить грядку", this);
     add_button_->setEnabled(false);
     connect(add_button_, &QPushButton::clicked, this, &BedsWidget::add_bed_clicked);
     action_layout->addWidget(add_button_);
 
     auto make_menu_button = [this, action_layout](const QString& title) {
-        auto* button = new QToolButton(this);
+        auto* button = make_parent_owned<QToolButton>(this);
         button->setText(title);
         button->setPopupMode(QToolButton::InstantPopup);
         button->setToolButtonStyle(Qt::ToolButtonTextOnly);
@@ -71,26 +71,26 @@ BedsWidget::BedsWidget(QWidget *parent) : QWidget(parent) {
     auto* plant_menu_button = make_menu_button("Растения ▾");
     auto* care_menu_button = make_menu_button("Уход ▾");
 
-    auto* bed_menu = new QMenu(bed_menu_button);
-    QAction* remove_bed_action = bed_menu->addAction("Удалить выбранную грядку");
-    QAction* agronomist_action = bed_menu->addAction("Сменить ответственного агронома");
+    auto* bed_menu = make_parent_owned<QMenu>(bed_menu_button);
+    const QAction* remove_bed_action = bed_menu->addAction("Удалить выбранную грядку");
+    const QAction* agronomist_action = bed_menu->addAction("Сменить ответственного агронома");
     bed_menu_button->setMenu(bed_menu);
     connect(remove_bed_action, &QAction::triggered, this, &BedsWidget::remove_bed_clicked);
     connect(agronomist_action, &QAction::triggered, this, &BedsWidget::change_agronomist_clicked);
 
-    auto* plant_menu = new QMenu(plant_menu_button);
-    QAction* plant_action = plant_menu->addAction("Посадить растение");
-    QAction* collect_action = plant_menu->addAction("Собрать урожай");
-    QAction* remove_dead_action = plant_menu->addAction("Убрать погибшие растения");
+    auto* plant_menu = make_parent_owned<QMenu>(plant_menu_button);
+    const QAction* plant_action = plant_menu->addAction("Посадить растение");
+    const QAction* collect_action = plant_menu->addAction("Собрать урожай");
+    const QAction* remove_dead_action = plant_menu->addAction("Убрать погибшие растения");
     plant_menu_button->setMenu(plant_menu);
     connect(plant_action, &QAction::triggered, this, [this]() { emit plant_clicked(-1); });
     connect(collect_action, &QAction::triggered, this, &BedsWidget::collect_clicked);
     connect(remove_dead_action, &QAction::triggered, this, &BedsWidget::remove_dead_clicked);
 
-    auto* care_menu = new QMenu(care_menu_button);
-    QAction* water_action = care_menu->addAction("Полить грядку");
-    QAction* fertilize_action = care_menu->addAction("Внести удобрение");
-    QAction* light_action = care_menu->addAction("Переключить освещение");
+    auto* care_menu = make_parent_owned<QMenu>(care_menu_button);
+    const QAction* water_action = care_menu->addAction("Полить грядку");
+    const QAction* fertilize_action = care_menu->addAction("Внести удобрение");
+    const QAction* light_action = care_menu->addAction("Переключить освещение");
     care_menu_button->setMenu(care_menu);
     connect(water_action, &QAction::triggered, this, &BedsWidget::water_clicked);
     connect(fertilize_action, &QAction::triggered, this, &BedsWidget::fertilize_clicked);
@@ -139,10 +139,8 @@ void BedsWidget::set_greenhouse_available(bool available) {
 }
 
 void BedsWidget::clear() {
-    QLayoutItem* child;
-    while ((child = grid_layout_->takeAt(0)) != nullptr) {
-        delete child->widget(); 
-        delete child;
+    while (std::unique_ptr<QLayoutItem> child{grid_layout_->takeAt(0)}) {
+        std::unique_ptr<QWidget> widget{child->widget()};
     }
 }
 
@@ -168,7 +166,7 @@ void BedsWidget::set_bed(Bed* bed, bool is_light_on, double current_time_hours) 
         .arg(bed->get_light_intensity()).arg(QString::fromStdString(bed->get_agronomist_name())));
 
     const int capacity = total_slots;
-    if (QMenu* care_menu = care_action_button_ ? care_action_button_->menu() : nullptr) {
+    if (const QMenu* care_menu = care_action_button_ ? care_action_button_->menu() : nullptr) {
         const auto actions = care_menu->actions();
         // Полив остаётся доступен, чтобы при 100% показать понятное сообщение о блокировке.
         if (actions.size() > 1) actions[1]->setEnabled(bed->get_soil_ph() < 14.0);
@@ -194,7 +192,7 @@ void BedsWidget::set_bed(Bed* bed, bool is_light_on, double current_time_hours) 
         const int col = slot % 4 + (4 - row_count) / 2;
         const Plant* p = slot_plants[static_cast<std::size_t>(slot)];
         if (!p) {
-            auto* empty_slot = new QToolButton(this);
+            auto* empty_slot = make_parent_owned<QToolButton>(this);
             // Все ячейки грядки имеют одинаковый размер независимо от заполнения.
             empty_slot->setFixedSize(154, 190);
             empty_slot->setText("＋");
@@ -206,7 +204,7 @@ void BedsWidget::set_bed(Bed* bed, bool is_light_on, double current_time_hours) 
         }
 
         const int plant_index = slot_plant_indices[static_cast<std::size_t>(slot)];
-        auto* label = new PlantSlotButton(this);
+        auto* label = make_parent_owned<PlantSlotButton>(this);
         label->setFixedSize(154, 190);
         label->setCursor(Qt::PointingHandCursor);
         if (p->get_is_dead()) {
@@ -235,13 +233,13 @@ void BedsWidget::set_bed(Bed* bed, bool is_light_on, double current_time_hours) 
         label->setContextMenuPolicy(Qt::CustomContextMenu);
         connect(label, &QToolButton::customContextMenuRequested, this, [this, label, plant_index](const QPoint& point) {
             QMenu menu(this);
-            QAction* info = menu.addAction("Характеристики");
-            QAction* requirements = menu.addAction("Настроить требования растения");
-            QAction* water = menu.addAction("Полить");
-            QAction* fertilize = menu.addAction("Удобрить");
-            QAction* collect = menu.addAction("Собрать в склад");
-            QAction* remove_rotten = menu.addAction("Убрать сгнившее растение");
-            QAction* chosen = menu.exec(label->mapToGlobal(point));
+            const QAction* info = menu.addAction("Характеристики");
+            const QAction* requirements = menu.addAction("Настроить требования растения");
+            const QAction* water = menu.addAction("Полить");
+            const QAction* fertilize = menu.addAction("Удобрить");
+            const QAction* collect = menu.addAction("Собрать в склад");
+            const QAction* remove_rotten = menu.addAction("Убрать сгнившее растение");
+            const QAction* chosen = menu.exec(label->mapToGlobal(point));
             if (chosen == requirements) QMetaObject::invokeMethod(this, [this, plant_index]() { emit plant_context_action(plant_index, "requirements"); }, Qt::QueuedConnection);
             else if (chosen == info) QMetaObject::invokeMethod(this, [this, plant_index]() { emit plant_context_action(plant_index, "info"); }, Qt::QueuedConnection);
             else if (chosen == water) QMetaObject::invokeMethod(this, [this, plant_index]() { emit plant_context_action(plant_index, "water"); }, Qt::QueuedConnection);

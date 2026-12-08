@@ -1,3 +1,4 @@
+#include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
@@ -76,8 +77,8 @@ void MainWindow::on_add_equipment_clicked() {
     dialog.setWindowTitle("Добавление оборудования");
     dialog.setMinimumWidth(460);
 
-    auto* form = new QFormLayout(&dialog);
-    auto* type_box = new QComboBox(&dialog);
+    auto* form = make_parent_owned<QFormLayout>(&dialog);
+    auto* type_box = make_parent_owned<QComboBox>(&dialog);
     type_box->addItem("Осветительная лампа", "Lighting");
     type_box->addItem("Вентиляционная установка", "Ventilation_equipment");
     type_box->addItem("Датчик освещённости", "Light_sensor");
@@ -85,36 +86,36 @@ void MainWindow::on_add_equipment_clicked() {
     type_box->addItem("Система полива", "Watering_equipment");
     type_box->addItem("Система внесения удобрений", "Fertilizer_equipment");
 
-    auto* name_edit = new QLineEdit(&dialog);
+    auto* name_edit = make_parent_owned<QLineEdit>(&dialog);
     name_edit->setPlaceholderText("Введите название оборудования");
-    name_edit->setValidator(new QRegularExpressionValidator(QRegularExpression("^[А-Яа-яЁё0-9 _-]*$"), name_edit));
+    name_edit->setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[А-Яа-яЁё0-9 _-]*$"), name_edit));
 
-    auto* energy_spin = new QDoubleSpinBox(&dialog);
+    auto* energy_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
     energy_spin->setRange(0.0, 1000000.0);
     energy_spin->setDecimals(2);
     energy_spin->setValue(50.0);
     energy_spin->setSuffix(" ед.");
 
     // Параметры осветительного оборудования.
-    auto* brightness_spin = new QDoubleSpinBox(&dialog);
+    auto* brightness_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
     brightness_spin->setRange(0.0, 100.0);
     brightness_spin->setDecimals(1);
     brightness_spin->setValue(80.0);
     brightness_spin->setSuffix(" %");
 
-    auto* spectrum_spin = new QDoubleSpinBox(&dialog);
+    auto* spectrum_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
     spectrum_spin->setRange(380.0, 780.0);
     spectrum_spin->setDecimals(0);
     spectrum_spin->setValue(550.0);
     spectrum_spin->setSuffix(" нм");
 
     // Параметры устройств, расходующих запас воды или удобрений.
-    auto* resource_spin = new QDoubleSpinBox(&dialog);
+    auto* resource_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
     resource_spin->setRange(0.0, 1000000000.0);
     resource_spin->setDecimals(2);
     resource_spin->setValue(100.0);
 
-    auto* consumption_spin = new QDoubleSpinBox(&dialog);
+    auto* consumption_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
     consumption_spin->setRange(0.01, 1000000.0);
     consumption_spin->setDecimals(2);
     consumption_spin->setValue(1.0);
@@ -162,7 +163,7 @@ void MainWindow::on_add_equipment_clicked() {
             &dialog, [update_parameter_fields](int) { update_parameter_fields(); });
     update_parameter_fields();
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
+    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
                                          Qt::Horizontal, &dialog);
     buttons->button(QDialogButtonBox::Ok)->setText("Создать");
     buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
@@ -207,8 +208,10 @@ void MainWindow::on_add_equipment_clicked() {
                 QDir(state_.paths.current_save_folder_).filePath("equipment.txt").toUtf8().toStdString(),
                 state_.model.greenhouse_->get_equipment_collection());
         }
-    } catch (const std::exception& e) {
-        handle_exception(e, "Добавление оборудования");
+    } catch (const Greenhouse_exception& error) {
+        handle_exception(error, "Добавление оборудования");
+    } catch (const std::filesystem::filesystem_error& error) {
+        handle_exception(error, "Добавление оборудования: ошибка пути");
     }
 }
 
@@ -234,17 +237,17 @@ void MainWindow::on_repair_equipment_clicked() {
     }
     QDialog dialog(this);
     dialog.setWindowTitle(equipment->get_repair_in_progress() ? "Добавить ремонтников" : "Назначить ремонт");
-    auto* layout = new QVBoxLayout(&dialog);
-    layout->addWidget(new QLabel("Выберите одного или нескольких агрономов. Один сотрудник может ремонтировать несколько единиц оборудования одновременно.", &dialog));
-    auto* list = new QListWidget(&dialog);
+    auto* layout = make_parent_owned<QVBoxLayout>(&dialog);
+    layout->addWidget(make_parent_owned<QLabel>("Выберите одного или нескольких агрономов. Один сотрудник может ремонтировать несколько единиц оборудования одновременно.", &dialog));
+    auto* list = make_parent_owned<QListWidget>(&dialog);
     for (const QString& name : agronomists) {
-        auto* item = new QListWidgetItem(name, list);
+        auto* item = make_parent_owned<QListWidgetItem>(name, list);
         item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
         const bool already_assigned = std::find(equipment->get_repair_agronomists().begin(), equipment->get_repair_agronomists().end(), name.toUtf8().toStdString()) != equipment->get_repair_agronomists().end();
         item->setCheckState(already_assigned ? Qt::Checked : Qt::Unchecked);
     }
     layout->addWidget(list);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -266,7 +269,11 @@ void MainWindow::on_repair_equipment_clicked() {
         log(QString("К ремонту оборудования «%1» назначены: %2.").arg(QString::fromStdString(equipment->get_name()), selected.join(", ")));
         log_business_action(QString("Начат ремонт оборудования «%1»; ремонтники: %2").arg(QString::fromStdString(equipment->get_name()), selected.join(", ")), "Агроном");
         save_current_data(false);
-    } catch (const std::exception& e) { handle_exception(e, "Начало ремонта оборудования"); }
+    } catch (const Greenhouse_exception& error) {
+        handle_exception(error, "Начало ремонта оборудования");
+    } catch (const std::filesystem::filesystem_error& error) {
+        handle_exception(error, "Начало ремонта оборудования: ошибка пути");
+    }
 }
 
 void MainWindow::on_toggle_light_clicked() {

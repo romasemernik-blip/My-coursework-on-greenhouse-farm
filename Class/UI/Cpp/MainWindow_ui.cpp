@@ -1,3 +1,4 @@
+#include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
@@ -70,76 +71,76 @@
 #include <QTextStream>
 
 void MainWindowCore::setup_ui() {
-    auto* main_splitter = new QSplitter(Qt::Horizontal, this);
-    auto* left_panel = new QWidget(this);
-    auto* left_layout = new QVBoxLayout(left_panel);
+    auto* main_splitter = make_parent_owned<QSplitter>(Qt::Horizontal, this);
+    auto* left_panel = make_parent_owned<QWidget>(this);
+    auto* left_layout = make_parent_owned<QVBoxLayout>(left_panel);
 
-    auto* btn_load_all = new QPushButton("Загрузить новую теплицу", this);
+    auto* btn_load_all = make_parent_owned<QPushButton>("Загрузить новую теплицу", this);
     btn_load_all->setObjectName("btn_load_all");
     left_layout->addWidget(btn_load_all);
-    auto* btn_create_greenhouse = new QPushButton("＋ Создать новую теплицу", this);
+    auto* btn_create_greenhouse = make_parent_owned<QPushButton>("＋ Создать новую теплицу", this);
     btn_create_greenhouse->setObjectName("btn_create_greenhouse");
     left_layout->addWidget(btn_create_greenhouse);
-    auto* btn_switch_greenhouse = new QPushButton("Выбрать теплицу", this);
+    auto* btn_switch_greenhouse = make_parent_owned<QPushButton>("Выбрать теплицу", this);
     btn_switch_greenhouse->setObjectName("btn_switch_greenhouse");
     left_layout->addWidget(btn_switch_greenhouse);
 
-    state_.widgets.operator_label_ = new QLabel("Текущий оператор: Не выбран", this);
+    state_.widgets.operator_label_ = make_parent_owned<QLabel>("Текущий оператор: Не выбран", this);
     state_.widgets.operator_label_->setStyleSheet("font-weight: bold; color: #2c3e50;");
-    auto* btn_switch_operator = new QPushButton("Сменить оператора", this);
+    auto* btn_switch_operator = make_parent_owned<QPushButton>("Сменить оператора", this);
     btn_switch_operator->setObjectName("btn_switch_operator");
     left_layout->addWidget(state_.widgets.operator_label_);
-    state_.widgets.weather_visual_label_ = new QLabel("Погода не определена", this);
+    state_.widgets.weather_visual_label_ = make_parent_owned<QLabel>("Погода не определена", this);
     state_.widgets.weather_visual_label_->setMinimumHeight(72);
     state_.widgets.weather_visual_label_->setAlignment(Qt::AlignCenter);
     state_.widgets.weather_visual_label_->setScaledContents(false);
     left_layout->addWidget(state_.widgets.weather_visual_label_);
     left_layout->addWidget(btn_switch_operator);
 
-    state_.widgets.tree_widget_ = new QTreeWidget(this);
+    state_.widgets.tree_widget_ = make_parent_owned<QTreeWidget>(this);
     state_.widgets.tree_widget_->setObjectName("tree_widget");
     state_.widgets.tree_widget_->setHeaderLabel("Структура теплицы");
     left_layout->addWidget(state_.widgets.tree_widget_, 1);
 
     // Компактная панель времени и журнала теперь находится слева, под деревом.
-    state_.widgets.bottom_panel_ = new BottomPanelWidget(this);
+    state_.widgets.bottom_panel_ = make_parent_owned<BottomPanelWidget>(this);
     state_.widgets.bottom_panel_->setMinimumHeight(145);
     state_.widgets.bottom_panel_->setMaximumHeight(190);
     left_layout->addWidget(state_.widgets.bottom_panel_, 0);
 
-    state_.widgets.environment_indicators_ = new EnvironmentIndicatorsWidget(this);
-    auto* right_panel = new QWidget(this);
-    auto* right_layout = new QVBoxLayout(right_panel);
+    state_.widgets.environment_indicators_ = make_parent_owned<EnvironmentIndicatorsWidget>(this);
+    auto* right_panel = make_parent_owned<QWidget>(this);
+    auto* right_layout = make_parent_owned<QVBoxLayout>(right_panel);
     right_layout->setContentsMargins(0,0,0,0);
     right_layout->addWidget(state_.widgets.environment_indicators_);
-    state_.widgets.tab_widget_ = new QTabWidget(this);
+    state_.widgets.tab_widget_ = make_parent_owned<QTabWidget>(this);
     right_layout->addWidget(state_.widgets.tab_widget_,1);
 
-    state_.widgets.beds_widget_ = new BedsWidget(this);
+    state_.widgets.beds_widget_ = make_parent_owned<BedsWidget>(this);
     state_.widgets.tab_widget_->addTab(state_.widgets.beds_widget_, "Грядки");
 
-    auto* plant_tab = new QWidget(this);
-    auto* plant_tab_layout = new QHBoxLayout(plant_tab);
-    state_.widgets.plant_catalog_widget_ = new QListWidget(plant_tab);
+    auto* plant_tab = make_parent_owned<QWidget>(this);
+    auto* plant_tab_layout = make_parent_owned<QHBoxLayout>(plant_tab);
+    state_.widgets.plant_catalog_widget_ = make_parent_owned<QListWidget>(plant_tab);
     state_.widgets.plant_catalog_widget_->setMinimumWidth(220);
     state_.widgets.plant_catalog_widget_->setAlternatingRowColors(true);
     state_.widgets.plant_catalog_widget_->setSpacing(4);
-    auto* plant_info_panel = new QWidget(plant_tab);
-    auto* plant_info_layout = new QVBoxLayout(plant_info_panel);
-    state_.widgets.plant_visual_label_ = new QLabel("Выберите растение", plant_info_panel);
+    auto* plant_info_panel = make_parent_owned<QWidget>(plant_tab);
+    auto* plant_info_layout = make_parent_owned<QVBoxLayout>(plant_info_panel);
+    state_.widgets.plant_visual_label_ = make_parent_owned<QLabel>("Выберите растение", plant_info_panel);
     state_.widgets.plant_visual_label_->setAlignment(Qt::AlignCenter);
     state_.widgets.plant_visual_label_->setMinimumSize(380, 300);
     state_.widgets.plant_visual_label_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     state_.widgets.plant_visual_label_->setStyleSheet("QLabel { background: #edf5ed; border: 1px solid #c8d9c8; border-radius: 14px; padding: 10px; color: #456; }");
     state_.widgets.plant_visual_label_->setScaledContents(false);
-    state_.widgets.plant_details_label_ = new QLabel("<h2>Карточка растения</h2><p>Выберите растение в списке, чтобы увидеть его состояние, параметры и рекомендации.</p>", plant_info_panel);
+    state_.widgets.plant_details_label_ = make_parent_owned<QLabel>("<h2>Карточка растения</h2><p>Выберите растение в списке, чтобы увидеть его состояние, параметры и рекомендации.</p>", plant_info_panel);
     state_.widgets.plant_details_label_->setWordWrap(true);
     state_.widgets.plant_details_label_->setTextFormat(Qt::RichText);
     state_.widgets.plant_details_label_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
     state_.widgets.plant_details_label_->setStyleSheet("QLabel { background: #f7faf7; border: 1px solid #dce8dc; border-radius: 12px; padding: 14px; color: #24352b; }");
-    auto* plant_actions = new QHBoxLayout();
-    state_.widgets.plant_collect_button_ = new QPushButton("Собрать урожай", plant_info_panel);
-    state_.widgets.plant_remove_button_ = new QPushButton("Убрать погибшее", plant_info_panel);
+    auto* plant_actions = make_parent_owned<QHBoxLayout>();
+    state_.widgets.plant_collect_button_ = make_parent_owned<QPushButton>("Собрать урожай", plant_info_panel);
+    state_.widgets.plant_remove_button_ = make_parent_owned<QPushButton>("Убрать погибшее", plant_info_panel);
     state_.widgets.plant_collect_button_->setEnabled(false);
     state_.widgets.plant_remove_button_->setEnabled(false);
     state_.widgets.plant_collect_button_->setStyleSheet("QPushButton { background: #347b4b; color: white; padding: 9px 16px; border-radius: 8px; font-weight: 600; } QPushButton:disabled { background: #aab8ad; }");
@@ -219,12 +220,16 @@ void MainWindowCore::setup_ui() {
         if (is_agronomist_repairing(bed->get_agronomist_name())) { QMessageBox::warning(this, "Агроном занят", "Ответственный агроном сейчас ремонтирует оборудование."); return; }
         const QString type = QString::fromStdString(plant->get_type());
         try {
-            Bed_care_service{}.collect_plant(*bed, static_cast<std::size_t>(plant_index), state_.model.storage_, 1.5, [](Plant*) {});
+            Bed_care_service{}.collect_plant(*bed, static_cast<std::size_t>(plant_index), state_.model.storage_, 1.5, [](Plant*) { /* No per-plant callback is needed; the owning view refreshes after the batch operation. */ });
             log(QString("Собрано растение «%1» из вкладки «Растения».").arg(type));
             log_business_action(QString("Сбор растения «%1» из карточки культуры").arg(type), "Агроном");
             refresh_all_views();
             save_current_data(false);
-        } catch (const std::exception& e) { handle_exception(e, "Сбор растения"); }
+        } catch (const Greenhouse_exception& error) {
+            handle_exception(error, "Сбор растения");
+        } catch (const std::filesystem::filesystem_error& error) {
+            handle_exception(error, "Сбор растения: ошибка пути");
+        }
     });
     connect(state_.widgets.plant_remove_button_, &QPushButton::clicked, this, [this]() {
         const auto* item = state_.widgets.plant_catalog_widget_ ? state_.widgets.plant_catalog_widget_->currentItem() : nullptr;
@@ -243,13 +248,13 @@ void MainWindowCore::setup_ui() {
         save_current_data(false);
     });
 
-    auto* storage_tab = new QWidget();
-    auto* storage_layout = new QVBoxLayout(storage_tab);
-    state_.widgets.storage_capacity_label_ = new QLabel("Склад: 0 / 0 кг", this);
-    state_.widgets.storage_list_widget_ = new QListWidget(this);
-    auto* btn_export_storage = new QPushButton("Экспорт склада", this);
+    auto* storage_tab = make_parent_owned<QWidget>();
+    auto* storage_layout = make_parent_owned<QVBoxLayout>(storage_tab);
+    state_.widgets.storage_capacity_label_ = make_parent_owned<QLabel>("Склад: 0 / 0 кг", this);
+    state_.widgets.storage_list_widget_ = make_parent_owned<QListWidget>(this);
+    auto* btn_export_storage = make_parent_owned<QPushButton>("Экспорт склада", this);
     btn_export_storage->setObjectName("btn_export_storage");
-    auto* btn_add_warehouse = new QPushButton("＋ Добавить новый склад (администратор)", this);
+    auto* btn_add_warehouse = make_parent_owned<QPushButton>("＋ Добавить новый склад (администратор)", this);
     btn_add_warehouse->setObjectName("btn_add_warehouse");
     storage_layout->addWidget(state_.widgets.storage_capacity_label_);
     storage_layout->addWidget(state_.widgets.storage_list_widget_);
@@ -280,13 +285,13 @@ void MainWindowCore::setup_ui() {
     });
     state_.widgets.tab_widget_->addTab(storage_tab, "Склад");
 
-    auto* equip_tab = new QWidget();
-    auto* equip_layout = new QVBoxLayout(equip_tab);
-    state_.widgets.equipment_list_widget_ = new QListWidget(this);
-    auto* equip_btns = new QHBoxLayout();
-    auto* btn_add_lamp = new QPushButton("Добавить оборудование", this);
+    auto* equip_tab = make_parent_owned<QWidget>();
+    auto* equip_layout = make_parent_owned<QVBoxLayout>(equip_tab);
+    state_.widgets.equipment_list_widget_ = make_parent_owned<QListWidget>(this);
+    auto* equip_btns = make_parent_owned<QHBoxLayout>();
+    auto* btn_add_lamp = make_parent_owned<QPushButton>("Добавить оборудование", this);
     btn_add_lamp->setObjectName("btn_add_equipment");
-    auto* btn_repair_all = new QPushButton("Начать ремонт выбранного", this);
+    auto* btn_repair_all = make_parent_owned<QPushButton>("Начать ремонт выбранного", this);
     btn_repair_all->setObjectName("btn_repair_equipment");
     equip_btns->addWidget(btn_add_lamp);
     equip_btns->addWidget(btn_repair_all);
@@ -294,23 +299,23 @@ void MainWindowCore::setup_ui() {
     equip_layout->addLayout(equip_btns);
     state_.widgets.tab_widget_->addTab(equip_tab, "Оборудование");
 
-    auto* humans_tab = new QWidget();
-    auto* humans_layout = new QVBoxLayout(humans_tab);
-    state_.widgets.humans_list_widget_ = new QListWidget(this);
-    auto* btn_hire = new QPushButton("Нанять сотрудника", this);
+    auto* humans_tab = make_parent_owned<QWidget>();
+    auto* humans_layout = make_parent_owned<QVBoxLayout>(humans_tab);
+    state_.widgets.humans_list_widget_ = make_parent_owned<QListWidget>(this);
+    auto* btn_hire = make_parent_owned<QPushButton>("Нанять сотрудника", this);
     btn_hire->setObjectName("btn_add_human");
     humans_layout->addWidget(state_.widgets.humans_list_widget_);
     humans_layout->addWidget(btn_hire);
     state_.widgets.tab_widget_->addTab(humans_tab, "Персонал");
 
-    auto* schedule_tab = new QWidget();
-    auto* sched_layout = new QVBoxLayout(schedule_tab);
-    state_.widgets.schedule_table_widget_ = new QTableWidget(this);
+    auto* schedule_tab = make_parent_owned<QWidget>();
+    auto* sched_layout = make_parent_owned<QVBoxLayout>(schedule_tab);
+    state_.widgets.schedule_table_widget_ = make_parent_owned<QTableWidget>(this);
     state_.widgets.schedule_table_widget_->setColumnCount(8);
     state_.widgets.schedule_table_widget_->setHorizontalHeaderLabels({"Название", "Тип", "Грядка", "Оборудование", "Первый запуск, ч", "Период, ч", "Приоритет", "Состояние"});
     state_.widgets.schedule_table_widget_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     state_.widgets.schedule_table_widget_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    auto* btn_add_task = new QPushButton("Создать автооперацию", this);
+    auto* btn_add_task = make_parent_owned<QPushButton>("Создать автооперацию", this);
     btn_add_task->setObjectName("btn_add_schedule_operation");
     sched_layout->addWidget(state_.widgets.schedule_table_widget_);
     sched_layout->addWidget(btn_add_task);

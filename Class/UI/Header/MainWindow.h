@@ -11,10 +11,6 @@
 #include <exception>
 #include <string>
 
-class QPushButton;
-class QTimer;
-class QCloseEvent;
-
 #include "Class/UI/Header/BedsWidget.h"
 #include "Class/UI/Header/BottomPanelWidget.h"
 #include "Class/UI/Header/EnvironmentIndicatorsWidget.h"
@@ -29,6 +25,11 @@ class QCloseEvent;
 #include "Class/Logger/Header/Action_logger.h"
 #include "Class/Greenhouse/Header/Greenhouse_manager.h"
 #include "Class/Manager/Persistence/Header/Auto_save_manager.h"
+
+class QPushButton;
+class QTimer;
+class QCloseEvent;
+
 
 struct MainWindowPathState {
     QString greenhouse_registry_path_;

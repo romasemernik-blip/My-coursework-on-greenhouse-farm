@@ -1,3 +1,4 @@
+#include "Class/Manager/File_manager/Header/Path_utils.h"
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
@@ -71,7 +72,7 @@
 
 void MainWindowCore::save_schedule_data() const {
     if (state_.paths.current_save_folder_.isEmpty()) return;
-    std::ofstream out(std::filesystem::u8path(QDir(state_.paths.current_save_folder_).filePath("schedule.txt").toUtf8().toStdString()), std::ios::trunc);
+    std::ofstream out(path_from_utf8(QDir(state_.paths.current_save_folder_).filePath("schedule.txt").toUtf8().toStdString()), std::ios::trunc);
     if (!out) return;
     out << "GREENHOUSE_SCHEDULE_V1\n";
     for (std::size_t i = 0; i < state_.model.schedule_.get_operation_count(); ++i) {
@@ -96,7 +97,7 @@ void MainWindowCore::save_schedule_data() const {
 void MainWindowCore::load_schedule_data() {
     state_.model.schedule_.clear_operations();
     if (state_.paths.current_save_folder_.isEmpty()) return;
-    std::ifstream in(std::filesystem::u8path(QDir(state_.paths.current_save_folder_).filePath("schedule.txt").toUtf8().toStdString()));
+    std::ifstream in(path_from_utf8(QDir(state_.paths.current_save_folder_).filePath("schedule.txt").toUtf8().toStdString()));
     if (!in) return;
     std::string line, name, type;
     int bed = -1, equipment = -1, priority = 0, pending = 1;

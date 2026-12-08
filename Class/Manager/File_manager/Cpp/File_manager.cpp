@@ -61,7 +61,7 @@ void File_manager::load_progress(const std::string& folder, Greenhouse& greenhou
     }
 }
 
-void File_manager::load_all(const std::string& folder, Greenhouse& greenhouse, Storage& storage, Time_manager& time_manager) {
+void File_manager::load_all(const std::string& folder, Greenhouse& greenhouse, Storage& storage, Time_manager& time_manager) const {
     // Каталог культур загружается один раз из общего каталога проекта, а не из теплицы.
     // Персонал загружается UI-слоем через Human_loader::load(), чтобы
     // сохранить полученные объекты в MainWindow::humans_ для выбора оператора,

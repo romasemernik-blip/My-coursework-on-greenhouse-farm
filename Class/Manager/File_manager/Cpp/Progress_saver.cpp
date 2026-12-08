@@ -1,11 +1,14 @@
+#include "Class/Manager/File_manager/Header/Path_utils.h"
 #include "Class/Manager/File_manager/Header/Progress_saver.h"
 #include "Class/Exception/Header/All_exception.h"
 #include <fstream>
 #include <filesystem>
 #include <sstream>
+#include <string_view>
+#include <stdexcept>
 
 void Progress_saver::save(const std::string& path, const Greenhouse& greenhouse, const Storage& storage, const Time_manager& time_manager) {
-    std::ofstream file(std::filesystem::u8path(path));
+    std::ofstream file(path_from_utf8(path));
     if (!file.is_open()) throw File_open_exception(path, "writing");
 
     file << "[TIME]\n";
@@ -28,7 +31,7 @@ void Progress_saver::save(const std::string& path, const Greenhouse& greenhouse,
 }
 
 void Progress_saver::load(const std::string& path, Greenhouse& greenhouse, Storage& storage, Time_manager& time_manager) {
-    std::ifstream file(std::filesystem::u8path(path));
+    std::ifstream file(path_from_utf8(path));
     if (!file.is_open()) throw File_open_exception(path, "reading");
 
     std::string line;
@@ -55,10 +58,14 @@ void Progress_saver::load(const std::string& path, Greenhouse& greenhouse, Stora
             else if (key == "current_energy") greenhouse.set_current_energy(std::stod(val));
             else if (key == "capacity") storage.set_capacity(std::stod(val));
             else if (key.rfind("item_", 0) == 0) {
-                storage.add(key.substr(5), std::stod(val));
+                storage.add(std::string_view(key).substr(5), std::stod(val));
             }
-        } catch (const std::exception&) {
-            throw File_format_exception(path, line_num, "invalid value for key " + key);
+        } catch (const Greenhouse_exception& error) {
+            throw File_format_exception(path, line_num, "invalid value for key " + key + ": " + error.what());
+        } catch (const std::invalid_argument& error) {
+            throw File_format_exception(path, line_num, "invalid value for key " + key + ": " + error.what());
+        } catch (const std::out_of_range& error) {
+            throw File_format_exception(path, line_num, "value out of range for key " + key + ": " + error.what());
         }
     }
 }

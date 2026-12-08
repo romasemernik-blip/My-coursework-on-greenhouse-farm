@@ -1,6 +1,17 @@
 #pragma once
 #include <string>
 
+struct Plant_type_configuration {
+    std::string type_name;
+    double optimal_temperature = 20.0;
+    double optimal_humidity = 50.0;
+    double water_requirement = 1.0;
+    double growth_speed = 1.0;
+    std::string visual_id;
+    double occupied_area = 0.25;
+    double optimal_light_intensity = 60.0;
+};
+
 class Plant_type_data {
 private:
     std::string type_name_;
@@ -14,14 +25,7 @@ private:
 
 public:
     Plant_type_data();
-    Plant_type_data(const std::string& type_name,
-                    double optimal_temperature,
-                    double optimal_humidity,
-                    double water_requirement,
-                    double growth_speed,
-                    const std::string& visual_id = std::string(),
-                    double occupied_area = 0.25,
-                    double optimal_light_intensity = 60.0);
+    explicit Plant_type_data(Plant_type_configuration configuration);
 
     const std::string& get_type_name() const noexcept;
     double get_optimal_temperature() const noexcept;

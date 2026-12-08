@@ -1,3 +1,4 @@
+#include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
@@ -79,11 +80,11 @@ void MainWindow::on_add_schedule_operation_clicked() {
     dialog.setWindowTitle("Создание автоматической операции");
     dialog.setMinimumWidth(500);
 
-    auto* form = new QFormLayout(&dialog);
-    auto* name_edit = new QLineEdit("Автоматическая операция", &dialog);
-    name_edit->setValidator(new QRegularExpressionValidator(QRegularExpression("^[А-Яа-яЁё0-9 _-]*$"), name_edit));
+    auto* form = make_parent_owned<QFormLayout>(&dialog);
+    auto* name_edit = make_parent_owned<QLineEdit>("Автоматическая операция", &dialog);
+    name_edit->setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[А-Яа-яЁё0-9 _-]*$"), name_edit));
 
-    auto* type_box = new QComboBox(&dialog);
+    auto* type_box = make_parent_owned<QComboBox>(&dialog);
     type_box->addItem("Автополив", "Watering");
     type_box->addItem("Автоудобрение", "Fertilizer");
     type_box->addItem("Автовключение освещения", "LightingOn");
@@ -91,7 +92,7 @@ void MainWindow::on_add_schedule_operation_clicked() {
     type_box->addItem("Автовключение вентиляции", "VentilationOn");
     type_box->addItem("Автовыключение вентиляции", "VentilationOff");
 
-    auto* bed_box = new QComboBox(&dialog);
+    auto* bed_box = make_parent_owned<QComboBox>(&dialog);
     int selected_bed_index = 0;
     for (std::size_t i = 0; i < state_.model.greenhouse_->get_bed_count(); ++i) {
         const Bed* bed = state_.model.greenhouse_->get_bed(i);
@@ -103,32 +104,32 @@ void MainWindow::on_add_schedule_operation_clicked() {
     }
     bed_box->setCurrentIndex(selected_bed_index);
 
-    auto* equipment_box = new QComboBox(&dialog);
-    auto* first_run_spin = new QDoubleSpinBox(&dialog);
+    auto* equipment_box = make_parent_owned<QComboBox>(&dialog);
+    auto* first_run_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
     first_run_spin->setRange(0.0, 1000000.0);
     first_run_spin->setDecimals(2);
     first_run_spin->setValue(0.0);
     first_run_spin->setSuffix(" ч после запуска");
     first_run_spin->setToolTip("Через сколько игровых часов выполнить операцию первый раз.");
 
-    auto* interval_spin = new QDoubleSpinBox(&dialog);
+    auto* interval_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
     interval_spin->setRange(0.1, 1000000.0);
     interval_spin->setDecimals(2);
     interval_spin->setValue(24.0);
     interval_spin->setSuffix(" ч");
     interval_spin->setToolTip("Через сколько игровых часов повторять операцию после первого выполнения.");
 
-    auto* priority_spin = new QSpinBox(&dialog);
+    auto* priority_spin = make_parent_owned<QSpinBox>(&dialog);
     priority_spin->setRange(0, 100);
     priority_spin->setValue(1);
 
-    auto* energy_spin = new QDoubleSpinBox(&dialog);
+    auto* energy_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
     energy_spin->setRange(0.0, 1000000.0);
     energy_spin->setDecimals(2);
     energy_spin->setValue(5.0);
     energy_spin->setSuffix(" ед.");
 
-    auto* effect_spin = new QDoubleSpinBox(&dialog);
+    auto* effect_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
     effect_spin->setRange(0.1, 100.0);
     effect_spin->setDecimals(1);
     effect_spin->setValue(20.0);
@@ -173,7 +174,7 @@ void MainWindow::on_add_schedule_operation_clicked() {
         equipment_box->clear();
         equipment_box->addItem("Без привязки к устройству", -1);
         for (std::size_t i = 0; i < state_.model.greenhouse_->get_equipment_count(); ++i) {
-            Equipment* equipment = state_.model.greenhouse_->get_equipment(i);
+            const Equipment* equipment = state_.model.greenhouse_->get_equipment(i);
             if (equipment && QString::fromStdString(equipment->get_type()) == required_type) {
                 equipment_box->addItem(
                     QString::fromStdString(equipment->get_name()) +
@@ -186,7 +187,7 @@ void MainWindow::on_add_schedule_operation_clicked() {
             &dialog, [update_equipment_options](int) { update_equipment_options(); });
     update_equipment_options();
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     buttons->button(QDialogButtonBox::Ok)->setText("Создать операцию");
     buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     form->addRow(buttons);
@@ -210,8 +211,9 @@ void MainWindow::on_add_schedule_operation_clicked() {
 
     const QString operation_type = type_box->currentData().toString();
     const int bed_index = bed_box->currentData().toInt();
-    Bed* target_bed = (bed_index >= 0) ? state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index)) : nullptr;
-    if (!target_bed) {
+    if (const Bed* target_bed = (bed_index >= 0)
+            ? state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index)) : nullptr;
+        !target_bed) {
         QMessageBox::warning(this, "Грядка не выбрана", "Выберите существующую грядку.");
         return;
     }
@@ -254,7 +256,7 @@ void MainWindow::on_add_schedule_operation_clicked() {
                           " ч; интервал " + std::to_string(interval) + " ч.");
         }
         refresh_schedule_view();
-    } catch (const std::exception& e) {
+    } catch (const Greenhouse_exception& e) {
         handle_exception(e, "Создание автоматической операции");
     }
 }

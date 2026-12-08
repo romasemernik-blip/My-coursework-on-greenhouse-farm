@@ -1,3 +1,4 @@
+#include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
@@ -94,10 +95,10 @@ void MainWindow::on_create_greenhouse_clicked() {
     QDialog details(this);
     details.setWindowTitle("Параметры новой теплицы");
     details.setMinimumWidth(420);
-    auto* form = new QFormLayout(&details);
-    auto* name_edit = new QLineEdit("Новая теплица", &details);
+    auto* form = make_parent_owned<QFormLayout>(&details);
+    auto* name_edit = make_parent_owned<QLineEdit>("Новая теплица", &details);
     auto make_dimension = [&details](double value, double maximum) {
-        auto* spin = new QDoubleSpinBox(&details);
+        auto* spin = make_parent_owned<QDoubleSpinBox>(&details);
         spin->setRange(1.0, maximum);
         spin->setDecimals(1);
         spin->setValue(value);
@@ -107,7 +108,7 @@ void MainWindow::on_create_greenhouse_clicked() {
     auto* length_spin = make_dimension(20.0, 10000.0);
     auto* width_spin = make_dimension(10.0, 10000.0);
     auto* height_spin = make_dimension(4.0, 1000.0);
-    auto* energy_spin = new QDoubleSpinBox(&details);
+    auto* energy_spin = make_parent_owned<QDoubleSpinBox>(&details);
     energy_spin->setRange(1.0, 100000000.0);
     energy_spin->setDecimals(1);
     energy_spin->setValue(10000.0);
@@ -117,7 +118,7 @@ void MainWindow::on_create_greenhouse_clicked() {
     form->addRow("Ширина:", width_spin);
     form->addRow("Высота:", height_spin);
     form->addRow("Энергетический лимит:", energy_spin);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &details);
+    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &details);
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &details, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &details, &QDialog::reject);
@@ -165,9 +166,9 @@ void MainWindow::on_switch_greenhouse_clicked() {
     QDialog dialog(this);
     dialog.setWindowTitle("Каталог теплиц");
     dialog.resize(760, 420);
-    auto* layout = new QVBoxLayout(&dialog);
-    layout->addWidget(new QLabel("Выберите теплицу для работы. Удаление убирает её из каталога, но не стирает файлы с диска.", &dialog));
-    auto* list = new QListWidget(&dialog);
+    auto* layout = make_parent_owned<QVBoxLayout>(&dialog);
+    layout->addWidget(make_parent_owned<QLabel>("Выберите теплицу для работы. Удаление убирает её из каталога, но не стирает файлы с диска.", &dialog));
+    auto* list = make_parent_owned<QListWidget>(&dialog);
     layout->addWidget(list);
     auto refresh_list = [this, list]() {
         list->clear();
@@ -175,15 +176,15 @@ void MainWindow::on_switch_greenhouse_clicked() {
         for (std::size_t i = 0; i < entries_now.size(); ++i) {
             QString label = QString::fromStdString(entries_now[i].name + " — " + entries_now[i].data_directory);
             if (i == state_.model.greenhouse_manager_.active_index()) label += " (текущая)";
-            auto* item = new QListWidgetItem(label, list);
+            auto* item = make_parent_owned<QListWidgetItem>(label, list);
             item->setData(Qt::UserRole, static_cast<qulonglong>(i));
         }
     };
     refresh_list();
-    auto* buttons = new QHBoxLayout();
-    auto* select_button = new QPushButton("Переключиться", &dialog);
-    auto* delete_button = new QPushButton("Удалить из каталога", &dialog);
-    auto* close_button = new QPushButton("Закрыть", &dialog);
+    auto* buttons = make_parent_owned<QHBoxLayout>();
+    auto* select_button = make_parent_owned<QPushButton>("Переключиться", &dialog);
+    auto* delete_button = make_parent_owned<QPushButton>("Удалить из каталога", &dialog);
+    auto* close_button = make_parent_owned<QPushButton>("Закрыть", &dialog);
     buttons->addWidget(select_button);
     buttons->addWidget(delete_button);
     buttons->addStretch();

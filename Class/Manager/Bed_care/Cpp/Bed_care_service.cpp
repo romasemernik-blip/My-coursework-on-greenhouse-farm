@@ -55,7 +55,7 @@ std::size_t Bed_care_service::remove_dead(Bed& bed, const std::function<void(Pla
     return removed;
 }
 void Bed_care_service::water_plant(Bed& bed, Plant&, double delta) const { water_bed(bed, delta); }
-void Bed_care_service::fertilize_plant(Bed& bed, Plant& plant, double health_delta, double readiness_delta) const {
+void Bed_care_service::fertilize_plant(Bed&, Plant& plant, double health_delta, double readiness_delta) const {
     plant.heal(health_delta);
     plant.accelerate_growth(18.0);
     (void)readiness_delta;

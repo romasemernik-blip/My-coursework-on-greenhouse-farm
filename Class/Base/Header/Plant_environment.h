@@ -4,7 +4,8 @@
 
 // Параметры среды и целевые условия роста растения.
 class Plant_environment {
-protected:
+private:
+    friend class Plant;
     double optimal_temperature_ = 22.0;
     double optimal_humidity_ = 60.0;
     double optimal_co2_ = 800.0;

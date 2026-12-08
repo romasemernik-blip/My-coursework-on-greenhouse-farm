@@ -1,17 +1,95 @@
+#include "Class/Manager/File_manager/Header/Path_utils.h"
 #include "Class/Manager/File_manager/Header/Bed_loader.h"
 #include "Class/Exception/Header/All_exception.h"
 #include <fstream>
 #include <filesystem>
+#include <stdexcept>
 
 namespace {
-    void trim(std::string& s) {
-        s.erase(0, s.find_first_not_of(" \t\r\n"));
-        s.erase(s.find_last_not_of(" \t\r\n") + 1);
+void trim(std::string& value) {
+    const auto first = value.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) {
+        value.clear();
+        return;
     }
+    const auto last = value.find_last_not_of(" \t\r\n");
+    value = value.substr(first, last - first + 1);
+}
+
+struct Plant_record {
+    std::string id = "id";
+    std::string type = "type";
+    std::string visual_id;
+    double optimal_light = 60.0;
+    double growth_speed = 1.0;
+    double height = 1.0;
+    double water_requirement = 1.0;
+    double temperature = 20.0;
+    double humidity = 50.0;
+    double ph = 6.5;
+    double co2 = 800.0;
+    double stage_progress = 0.0;
+    double stage_duration = 100.0;
+    int bed_slot = -1;
+    int stage = 0;
+
+    void reset() { *this = Plant_record{}; }
+
+    std::unique_ptr<Plant> create() const {
+        auto plant = std::make_unique<Plant>(id, type, height, water_requirement, temperature, humidity);
+        plant->set_occupied_area(0.25);
+        plant->set_visual_id(visual_id);
+        plant->set_optimal_light_intensity(optimal_light);
+        plant->set_optimal_ph(ph);
+        plant->set_optimal_co2(co2);
+        plant->set_bed_slot_index(bed_slot);
+        plant->set_culture_growth_speed(growth_speed);
+        plant->set_stage(static_cast<Growth_stage>(stage));
+        double normalized_progress = stage_progress;
+        if (normalized_progress > 1.0 && normalized_progress <= 100.0) {
+            normalized_progress /= 100.0;
+        }
+        plant->set_stage_progress(normalized_progress);
+        plant->set_stage_duration(stage_duration > 0.0 ? stage_duration : 100.0);
+        return plant;
+    }
+};
+
+void apply_bed_field(Bed& bed, const std::string& key, const std::string& value) {
+    if (key == "row") bed.set_numb_row(std::stoi(value));
+    else if (key == "crop_row") bed.set_numb_crop_row(std::stoi(value));
+    else if (key == "length") bed.set_length(std::stod(value));
+    else if (key == "width") bed.set_width(std::stod(value));
+    else if (key == "light_intensity") bed.set_light_intensity(std::stod(value));
+    else if (key == "lighting_on") bed.set_lighting_on(std::stoi(value) != 0);
+    else if (key == "agronomist") bed.set_agronomist_name(value);
+    else if (key == "ph") bed.set_soil_ph(std::stod(value));
+    else if (key == "moisture") bed.set_moisture(std::stod(value));
+    else if (key == "readiness") bed.set_readiness(std::stod(value));
+}
+
+void apply_plant_field(Plant_record& plant, const std::string& key, const std::string& value) {
+    if (key == "id") plant.id = value;
+    else if (key == "type") plant.type = value;
+    else if (key == "visual_id") plant.visual_id = value;
+    else if (key == "optimal_light") plant.optimal_light = std::stod(value);
+    else if (key == "height") plant.height = std::stod(value);
+    else if (key == "occupied_area") static_cast<void>(std::stod(value));
+    else if (key == "water_req") plant.water_requirement = std::stod(value);
+    else if (key == "opt_temp") plant.temperature = std::stod(value);
+    else if (key == "opt_hum") plant.humidity = std::stod(value);
+    else if (key == "opt_ph") plant.ph = std::stod(value);
+    else if (key == "opt_co2") plant.co2 = std::stod(value);
+    else if (key == "bed_slot") plant.bed_slot = std::stoi(value);
+    else if (key == "growth_speed") plant.growth_speed = std::stod(value);
+    else if (key == "stage") plant.stage = std::stoi(value);
+    else if (key == "stage_prog") plant.stage_progress = std::stod(value);
+    else if (key == "stage_dur") plant.stage_duration = std::stod(value);
+}
 }
 
 void Bed_loader::save(const std::string& path, const Collection<std::unique_ptr<Bed>>& beds) {
-    std::ofstream file(std::filesystem::u8path(path));
+    std::ofstream file(path_from_utf8(path));
     if (!file.is_open()) throw File_open_exception(path, "writing");
 
     for (const auto& b_ptr : beds) {
@@ -56,92 +134,70 @@ void Bed_loader::save(const std::string& path, const Collection<std::unique_ptr<
 }
 
 Collection<std::unique_ptr<Bed>> Bed_loader::load(const std::string& path) {
-    std::ifstream file(std::filesystem::u8path(path));
-    if (!file.is_open()) throw File_open_exception(path, "reading");
+    std::ifstream file(path_from_utf8(path));
+    if (!file.is_open()) {
+        throw File_open_exception(path, "reading");
+    }
 
     Collection<std::unique_ptr<Bed>> result;
-    std::string line;
-    std::size_t line_num = 0;
-
     std::unique_ptr<Bed> current_bed;
-    
-    std::string p_id, p_type, p_visual_id;
-    double p_optimal_light = 60.0, p_growth_speed = 1.0;
-    double p_h = 1, p_w = 1, p_t = 20, p_hu = 50, p_ph = 6.5, p_co2 = 800, p_sp = 0, p_sd = 100;
-    int p_bed_slot = -1;
-    int p_st = 0;
+    Plant_record plant_record;
+    bool reading_plant = false;
+    std::string line;
+    std::size_t line_number = 0;
 
     while (std::getline(file, line)) {
-        line_num++;
+        ++line_number;
         trim(line);
-        if (line.empty() || line[0] == '#') continue;
-
+        if (line.empty() || line.front() == '#') {
+            continue;
+        }
         if (line == "[BED]") {
             current_bed = std::make_unique<Bed>();
-        } else if (line == "[/BED]") {
+            reading_plant = false;
+            continue;
+        }
+        if (line == "[/BED]") {
             if (current_bed) {
                 result.push_back(std::move(current_bed));
             }
-        } else if (line == "[PLANT]") { 
-            p_id = "id"; p_type = "type"; p_visual_id.clear(); p_optimal_light = 60.0; p_growth_speed = 1.0; p_h = 1; p_w = 1; p_t = 20; p_hu = 50; p_ph = 6.5; p_co2 = 800; p_bed_slot = -1; p_sp = 0; p_sd = 100; p_st = 0; 
-        } else if (line == "[/PLANT]") {
+            reading_plant = false;
+            continue;
+        }
+        if (line == "[PLANT]") {
+            plant_record.reset();
+            reading_plant = true;
+            continue;
+        }
+        if (line == "[/PLANT]") {
             if (current_bed) {
-                auto plant = std::make_unique<Plant>(p_id, p_type, p_h, p_w, p_t, p_hu);
-                plant->set_occupied_area(0.25); // Единый размер растений для всех культур.
-                plant->set_visual_id(p_visual_id);
-                plant->set_optimal_light_intensity(p_optimal_light);
-                plant->set_optimal_ph(p_ph);
-                plant->set_optimal_co2(p_co2);
-                plant->set_bed_slot_index(p_bed_slot);
-                plant->set_culture_growth_speed(p_growth_speed);
-                plant->set_stage(static_cast<Growth_stage>(p_st));
-                // Совместимость со старыми файлами: ранее прогресс мог храниться
-                // в процентах (например, 25), а Plant ожидает долю от 0 до 1.
-                if (p_sp > 1.0 && p_sp <= 100.0) p_sp /= 100.0;
-                plant->set_stage_progress(p_sp);
-                if (p_sd <= 0) p_sd = 100.0;
-                plant->set_stage_duration(p_sd);
-                current_bed->add_plant(std::move(plant));
+                current_bed->add_plant(plant_record.create());
             }
-        } else {
-            auto pos = line.find('=');
-            if (pos == std::string::npos) continue;
-            auto key = line.substr(0, pos);
-            auto val = line.substr(pos + 1);
+            reading_plant = false;
+            continue;
+        }
 
-            try {
-                if (current_bed) {
-                    if (key == "row") current_bed->set_numb_row(std::stoi(val));
-                    else if (key == "crop_row") current_bed->set_numb_crop_row(std::stoi(val));
-                    else if (key == "length") current_bed->set_length(std::stod(val));
-                    else if (key == "width") current_bed->set_width(std::stod(val));
-                    else if (key == "light_intensity") current_bed->set_light_intensity(std::stod(val));
-                    else if (key == "lighting_on") current_bed->set_lighting_on(std::stoi(val) != 0);
-                    else if (key == "agronomist") current_bed->set_agronomist_name(val);
-                    else if (key == "ph") current_bed->set_soil_ph(std::stod(val));
-                    else if (key == "moisture") current_bed->set_moisture(std::stod(val));
-                    else if (key == "readiness") current_bed->set_readiness(std::stod(val));
-                    else if (key == "id") p_id = val;
-                    else if (key == "type") p_type = val;
-                    else if (key == "visual_id") p_visual_id = val;
-                    else if (key == "optimal_light") p_optimal_light = std::stod(val);
-                    else if (key == "height") p_h = std::stod(val);
-                    else if (key == "occupied_area") { (void)std::stod(val); }
-                    else if (key == "water_req") p_w = std::stod(val);
-                    else if (key == "opt_temp") p_t = std::stod(val);
-                    else if (key == "opt_hum") p_hu = std::stod(val);
-                    else if (key == "opt_ph") p_ph = std::stod(val);
-                    else if (key == "opt_co2") p_co2 = std::stod(val);
-                    else if (key == "bed_slot") p_bed_slot = std::stoi(val);
-                    else if (key == "growth_speed") p_growth_speed = std::stod(val);
-                    else if (key == "stage") p_st = std::stoi(val);
-                    else if (key == "stage_prog") p_sp = std::stod(val);
-                    else if (key == "stage_dur") p_sd = std::stod(val);
-                }
-            } catch (const std::exception& error) {
-                throw File_format_exception(path, line_num,
-                    "invalid value for key " + key + ": " + error.what());
+        const auto separator = line.find('=');
+        if (separator == std::string::npos) {
+            continue;
+        }
+        const auto key = line.substr(0, separator);
+        const auto value = line.substr(separator + 1);
+        try {
+            if (reading_plant) {
+                apply_plant_field(plant_record, key, value);
+            } else if (current_bed) {
+                apply_bed_field(*current_bed, key, value);
             }
+        } catch (const Greenhouse_exception& error) {
+            throw File_format_exception(path, line_number,
+                "invalid value for key " + key + ": " + error.what());
+        } catch (const std::invalid_argument& error) {
+            throw File_format_exception(path, line_number,
+                "invalid value for key " + key + ": " + error.what());
+        } catch (const std::out_of_range& error) {
+            throw File_format_exception(path, line_number,
+                "out-of-range value for key " + key + ": " + error.what());
         }
     }
     return result;

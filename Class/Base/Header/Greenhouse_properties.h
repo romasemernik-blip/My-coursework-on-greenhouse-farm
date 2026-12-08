@@ -5,7 +5,8 @@
 
 // Геометрические и энергетические характеристики теплицы.
 class Greenhouse_properties {
-protected:
+private:
+    friend class Greenhouse;
     std::string name_;
     double length_ = 0.0;
     double width_ = 0.0;

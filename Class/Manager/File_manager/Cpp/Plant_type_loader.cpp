@@ -1,58 +1,95 @@
+#include "Class/Manager/File_manager/Header/Path_utils.h"
 #include "Class/Manager/File_manager/Header/Plant_type_loader.h"
 #include "Class/Exception/Header/All_exception.h"
 #include <fstream>
 #include <filesystem>
+#include <stdexcept>
+
+namespace {
+Plant_type_configuration empty_plant_type_record() {
+    Plant_type_configuration configuration;
+    configuration.optimal_temperature = 0.0;
+    configuration.optimal_humidity = 0.0;
+    configuration.water_requirement = 0.0;
+    configuration.growth_speed = 0.0;
+    return configuration;
+}
+
+void apply_plant_type_field(Plant_type_configuration& configuration,
+                            const std::string& key,
+                            const std::string& value) {
+    if (key == "name" || key == "name_ru") configuration.type_name = value;
+    else if (key == "temp") configuration.optimal_temperature = std::stod(value);
+    else if (key == "hum") configuration.optimal_humidity = std::stod(value);
+    else if (key == "water") configuration.water_requirement = std::stod(value);
+    else if (key == "speed") configuration.growth_speed = std::stod(value);
+    else if (key == "visual_id") configuration.visual_id = value;
+    else if (key == "occupied_area") {
+        static_cast<void>(std::stod(value));
+        configuration.occupied_area = 0.25;
+    } else if (key == "optimal_light") {
+        configuration.optimal_light_intensity = std::stod(value);
+    }
+}
+}
 
 std::vector<Plant_type_data> Plant_type_loader::load(const std::string& path) {
-    std::ifstream file(std::filesystem::u8path(path));
-    if (!file.is_open()) throw File_open_exception(path, "reading");
+    std::ifstream file(path_from_utf8(path));
+    if (!file.is_open()) {
+        throw File_open_exception(path, "reading");
+    }
 
     std::vector<Plant_type_data> result;
+    Plant_type_configuration configuration = empty_plant_type_record();
     std::string line;
-    std::size_t line_num = 0;
-    
-    std::string name; 
-    double temp = 0, hum = 0, water = 0, speed = 0, area = 0.25, light = 60.0;
-    std::string visual_id;
+    std::size_t line_number = 0;
 
     while (std::getline(file, line)) {
-        line_num++;
-        if (line.empty() || line[0] == '#') continue;
-
+        ++line_number;
+        if (line.empty() || line.front() == '#') {
+            continue;
+        }
         if (line == "[TYPE]") {
-            name = ""; visual_id.clear(); temp = 0; hum = 0; water = 0; speed = 0; area = 0.25; light = 60.0;
-        } else if (line == "[/TYPE]") {
+            configuration = empty_plant_type_record();
+            continue;
+        }
+        if (line == "[/TYPE]") {
             try {
-                result.emplace_back(name, temp, hum, water, speed, visual_id, area, light);
-            } catch (const std::exception& e) {
-                throw File_format_exception(path, line_num, std::string("Error creating type: ") + e.what());
+                result.emplace_back(configuration);
+            } catch (const Greenhouse_exception& error) {
+                throw File_format_exception(path, line_number,
+                    std::string("Error creating type: ") + error.what());
+            } catch (const std::invalid_argument& error) {
+                throw File_format_exception(path, line_number,
+                    std::string("Invalid type data: ") + error.what());
+            } catch (const std::out_of_range& error) {
+                throw File_format_exception(path, line_number,
+                    std::string("Type data is out of range: ") + error.what());
             }
-        } else {
-            auto pos = line.find('=');
-            if (pos == std::string::npos) continue;
-            auto key = line.substr(0, pos);
-            auto val = line.substr(pos + 1);
+            continue;
+        }
 
-            try {
-                if (key == "name" || key == "name_ru") name = val;
-                else if (key == "temp") temp = std::stod(val);
-                else if (key == "hum") hum = std::stod(val);
-                else if (key == "water") water = std::stod(val);
-                else if (key == "speed") speed = std::stod(val);
-                else if (key == "visual_id") visual_id = val;
-                else if (key == "occupied_area") { (void)std::stod(val); area = 0.25; }
-                else if (key == "optimal_light") light = std::stod(val);
-            } catch (const std::exception& error) {
-                throw File_format_exception(path, line_num,
-                    std::string("invalid numeric value: ") + error.what());
-            }
+        const auto separator = line.find('=');
+        if (separator == std::string::npos) {
+            continue;
+        }
+        const auto key = line.substr(0, separator);
+        const auto value = line.substr(separator + 1);
+        try {
+            apply_plant_type_field(configuration, key, value);
+        } catch (const std::invalid_argument& error) {
+            throw File_format_exception(path, line_number,
+                std::string("invalid numeric value: ") + error.what());
+        } catch (const std::out_of_range& error) {
+            throw File_format_exception(path, line_number,
+                std::string("numeric value is out of range: ") + error.what());
         }
     }
     return result;
 }
 
 void Plant_type_loader::save(const std::string& path, const std::vector<Plant_type_data>& types) {
-    std::ofstream file(std::filesystem::u8path(path));
+    std::ofstream file(path_from_utf8(path));
     if (!file.is_open()) throw File_open_exception(path, "writing");
 
     for (const auto& t : types) {

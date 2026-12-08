@@ -1,3 +1,4 @@
+#include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
@@ -87,47 +88,47 @@ void MainWindow::on_add_human_clicked() {
     dialog.setWindowTitle("Найм нового сотрудника");
     dialog.setMinimumWidth(420);
 
-    auto* form = new QFormLayout(&dialog);
-    auto* role_box = new QComboBox(&dialog);
+    auto* form = make_parent_owned<QFormLayout>(&dialog);
+    auto* role_box = make_parent_owned<QComboBox>(&dialog);
     if (current_user_is_admin) role_box->addItem("Оператор", "Operator");
     role_box->addItem("Агроном", "Agronomist");
 
-    auto* first_name = new QLineEdit(&dialog);
-    auto* last_name = new QLineEdit(&dialog);
-    auto* middle_name = new QLineEdit(&dialog);
+    auto* first_name = make_parent_owned<QLineEdit>(&dialog);
+    auto* last_name = make_parent_owned<QLineEdit>(&dialog);
+    auto* middle_name = make_parent_owned<QLineEdit>(&dialog);
     const QRegularExpression russian_text("^[А-Яа-яЁё0-9 _-]*$");
-    first_name->setValidator(new QRegularExpressionValidator(russian_text, first_name));
-    last_name->setValidator(new QRegularExpressionValidator(russian_text, last_name));
-    middle_name->setValidator(new QRegularExpressionValidator(russian_text, middle_name));
-    auto* birth_year = new QSpinBox(&dialog);
+    first_name->setValidator(make_parent_owned<QRegularExpressionValidator>(russian_text, first_name));
+    last_name->setValidator(make_parent_owned<QRegularExpressionValidator>(russian_text, last_name));
+    middle_name->setValidator(make_parent_owned<QRegularExpressionValidator>(russian_text, middle_name));
+    auto* birth_year = make_parent_owned<QSpinBox>(&dialog);
     birth_year->setRange(1900, QDate::currentDate().year());
     birth_year->setMinimum(1900);
     birth_year->setToolTip("Допустимый диапазон: с 1900 года по текущий год включительно.");
     birth_year->setValue(1990);
-    auto* gender_box = new QComboBox(&dialog);
+    auto* gender_box = make_parent_owned<QComboBox>(&dialog);
     gender_box->addItem("Мужской", "M");
     gender_box->addItem("Женский", "F");
 
-    auto* shift_box = new QComboBox(&dialog);
+    auto* shift_box = make_parent_owned<QComboBox>(&dialog);
     shift_box->addItem("Дневная", "Day");
     shift_box->addItem("Вечерняя", "Evening");
     shift_box->addItem("Ночная", "Night");
-    auto* access_level = new QSpinBox(&dialog);
+    auto* access_level = make_parent_owned<QSpinBox>(&dialog);
     access_level->setRange(0, 5);
     access_level->setValue(1);
 
-    auto* start_year = new QSpinBox(&dialog);
+    auto* start_year = make_parent_owned<QSpinBox>(&dialog);
     start_year->setRange(1970, QDate::currentDate().year());
     start_year->setValue(QDate::currentDate().year());
-    auto* experience = new QSpinBox(&dialog);
+    auto* experience = make_parent_owned<QSpinBox>(&dialog);
     experience->setRange(0, 60);
     experience->setValue(0);
-    auto* login_edit = new QLineEdit(&dialog);
-    login_edit->setValidator(new QRegularExpressionValidator(QRegularExpression("^[A-Za-z0-9_.-]{3,32}$"), login_edit));
+    auto* login_edit = make_parent_owned<QLineEdit>(&dialog);
+    login_edit->setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,32}$"), login_edit));
     login_edit->setPlaceholderText("Только латинские буквы и цифры");
-    auto* password_edit = new QLineEdit(&dialog);
+    auto* password_edit = make_parent_owned<QLineEdit>(&dialog);
     password_edit->setEchoMode(QLineEdit::Password);
-    auto* confirm_password_edit = new QLineEdit(&dialog);
+    auto* confirm_password_edit = make_parent_owned<QLineEdit>(&dialog);
     confirm_password_edit->setEchoMode(QLineEdit::Password);
     login_edit->setPlaceholderText("Логин оператора");
     password_edit->setPlaceholderText("Не менее 8 символов");
@@ -171,7 +172,7 @@ void MainWindow::on_add_human_clicked() {
                      &dialog, [update_role_fields](int) { update_role_fields(); });
     update_role_fields();
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&]() {
@@ -215,8 +216,10 @@ void MainWindow::on_add_human_clicked() {
         const QString hired_role = role_box->currentText();
         if (new_person->get_role() == "Operator") {
             Authorization_manager authorization(QDir(state_.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
-            std::string auth_error;
-            if (!authorization.create_account(hired_name.toUtf8().toStdString(), login_edit->text().trimmed().toUtf8().toStdString(), password_edit->text().toUtf8().toStdString(), &auth_error)) {
+            if (std::string auth_error; !authorization.create_account(
+                    hired_name.toUtf8().toStdString(),
+                    login_edit->text().trimmed().toUtf8().toStdString(),
+                    password_edit->text().toUtf8().toStdString(), &auth_error)) {
                 QMessageBox::warning(this, "Ошибка учётной записи", QString::fromStdString(auth_error));
                 return;
             }
@@ -235,9 +238,11 @@ void MainWindow::on_add_human_clicked() {
         if (state_.model.sys_log_) state_.model.sys_log_->log("В штат добавлен сотрудник: " + hired_name.toUtf8().toStdString() + " / " + hired_role.toUtf8().toStdString());
         refresh_humans_view();
         save_current_data(false);
-    } catch (const std::exception& e) {
-        QMessageBox::critical(this, "Ошибка найма", QString("Не удалось создать или сохранить сотрудника: %1").arg(e.what()));
-        handle_exception(e, "Найм нового сотрудника");
+    } catch (const Greenhouse_exception& error) {
+        QMessageBox::critical(this, "Ошибка найма", QString("Не удалось создать или сохранить сотрудника: %1").arg(error.what()));
+        handle_exception(error, "Найм нового сотрудника");
+    } catch (const std::filesystem::filesystem_error& error) {
+        handle_exception(error, "Найм нового сотрудника: ошибка пути");
     }
 }
 
@@ -260,11 +265,11 @@ void MainWindow::on_edit_human_clicked(int human_index) {
 
     QDialog dialog(this);
     dialog.setWindowTitle("Изменение данных сотрудника");
-    auto* form = new QFormLayout(&dialog);
-    auto* first = new QLineEdit(QString::fromStdString(person->get_first_name()), &dialog);
-    auto* last = new QLineEdit(QString::fromStdString(person->get_last_name()), &dialog);
-    auto* middle = new QLineEdit(QString::fromStdString(person->get_middle_name()), &dialog);
-    auto* russian_name_validator = new QRegularExpressionValidator(QRegularExpression("^[А-Яа-яЁё\\s-]*$"), &dialog);
+    auto* form = make_parent_owned<QFormLayout>(&dialog);
+    auto* first = make_parent_owned<QLineEdit>(QString::fromStdString(person->get_first_name()), &dialog);
+    auto* last = make_parent_owned<QLineEdit>(QString::fromStdString(person->get_last_name()), &dialog);
+    auto* middle = make_parent_owned<QLineEdit>(QString::fromStdString(person->get_middle_name()), &dialog);
+    const auto* russian_name_validator = make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[А-Яа-яЁё\\s-]*$"), &dialog);
     first->setValidator(russian_name_validator); last->setValidator(russian_name_validator); middle->setValidator(russian_name_validator);
     // Имя оператора используется как ключ его учётной записи в auth.txt.
     // Чтобы не потерять связь с логином, переименование оператора здесь запрещено.
@@ -272,35 +277,38 @@ void MainWindow::on_edit_human_clicked(int human_index) {
         first->setReadOnly(true); last->setReadOnly(true); middle->setReadOnly(true);
         first->setToolTip("ФИО оператора связано с учётной записью и не переименовывается в этом окне.");
     }
-    auto* birth = new QSpinBox(&dialog); birth->setRange(1900, QDate::currentDate().year()); birth->setMinimum(1900); birth->setToolTip("Допустимый диапазон: с 1900 года по текущий год включительно."); birth->setValue(static_cast<int>(person->get_birth_date()));
-    auto* gender = new QComboBox(&dialog); gender->addItem("Мужской", "M"); gender->addItem("Женский", "F"); gender->setCurrentIndex(person->get_gender() == "F" ? 1 : 0);
+    auto* birth = make_parent_owned<QSpinBox>(&dialog); birth->setRange(1900, QDate::currentDate().year()); birth->setMinimum(1900); birth->setToolTip("Допустимый диапазон: с 1900 года по текущий год включительно."); birth->setValue(static_cast<int>(person->get_birth_date()));
+    auto* gender = make_parent_owned<QComboBox>(&dialog); gender->addItem("Мужской", "M"); gender->addItem("Женский", "F"); gender->setCurrentIndex(person->get_gender() == "F" ? 1 : 0);
     form->addRow("Имя:", first); form->addRow("Фамилия:", last); form->addRow("Отчество:", middle);
     form->addRow("Год рождения:", birth); form->addRow("Пол:", gender);
     auto* operator_person = dynamic_cast<Operator*>(person);
     auto* agronomist_person = dynamic_cast<Agronomist*>(person);
     QComboBox* shift = nullptr; QSpinBox* access = nullptr; QSpinBox* start_year = nullptr; QSpinBox* experience = nullptr;
     if (operator_person) {
-        shift = new QComboBox(&dialog); shift->addItem("Дневная", "Day"); shift->addItem("Вечерняя", "Evening"); shift->addItem("Ночная", "Night");
-        const int shift_index = shift->findData(QString::fromStdString(operator_person->get_shift())); if (shift_index >= 0) shift->setCurrentIndex(shift_index);
-        access = new QSpinBox(&dialog); access->setRange(0, 5); access->setValue(operator_person->get_access_level());
+        shift = make_parent_owned<QComboBox>(&dialog); shift->addItem("Дневная", "Day"); shift->addItem("Вечерняя", "Evening"); shift->addItem("Ночная", "Night");
+        if (const int shift_index = shift->findData(QString::fromStdString(operator_person->get_shift()));
+            shift_index >= 0) {
+            shift->setCurrentIndex(shift_index);
+        }
+        access = make_parent_owned<QSpinBox>(&dialog); access->setRange(0, 5); access->setValue(operator_person->get_access_level());
         form->addRow("Смена:", shift); form->addRow("Уровень доступа (0–5):", access);
     } else if (agronomist_person) {
-        start_year = new QSpinBox(&dialog); start_year->setRange(1970, QDate::currentDate().year()); start_year->setValue(agronomist_person->get_start_year());
-        experience = new QSpinBox(&dialog); experience->setRange(0, 60); experience->setValue(agronomist_person->get_experience_years());
+        start_year = make_parent_owned<QSpinBox>(&dialog); start_year->setRange(1970, QDate::currentDate().year()); start_year->setValue(agronomist_person->get_start_year());
+        experience = make_parent_owned<QSpinBox>(&dialog); experience->setRange(0, 60); experience->setValue(agronomist_person->get_experience_years());
         form->addRow("Год начала работы:", start_year); form->addRow("Стаж (лет):", experience);
     }
     QLineEdit* account_login = nullptr;
     QLineEdit* account_password = nullptr;
     if (operator_person) {
-        account_login = new QLineEdit(&dialog);
-        account_password = new QLineEdit(&dialog); account_password->setEchoMode(QLineEdit::Password);
+        account_login = make_parent_owned<QLineEdit>(&dialog);
+        account_password = make_parent_owned<QLineEdit>(&dialog); account_password->setEchoMode(QLineEdit::Password);
         account_login->setPlaceholderText("Новый логин (латиница)");
         account_password->setPlaceholderText("Новый пароль — от 8 символов");
-        account_login->setValidator(new QRegularExpressionValidator(QRegularExpression("^[A-Za-z0-9_.-]{3,32}$"), account_login));
+        account_login->setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,32}$"), account_login));
         form->addRow("Новый логин:", account_login);
         form->addRow("Новый пароль:", account_password);
     }
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons); connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept); connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted) return;
     if (first->text().trimmed().isEmpty() || last->text().trimmed().isEmpty()) { QMessageBox::warning(this, "Проверка данных", "Имя и фамилия обязательны."); return; }
@@ -313,9 +321,11 @@ void MainWindow::on_edit_human_clicked(int human_index) {
         if (operator_person && account_login && account_password &&
             !account_login->text().trimmed().isEmpty() && !account_password->text().isEmpty()) {
             Authorization_manager authorization(QDir(state_.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
-            std::string auth_error;
-            if (!authorization.update_account(person->get_full_name(), account_login->text().trimmed().toUtf8().toStdString(), account_password->text().toUtf8().toStdString(), &auth_error))
-                throw std::runtime_error(auth_error);
+            if (std::string auth_error; !authorization.update_account(
+                    person->get_full_name(), account_login->text().trimmed().toUtf8().toStdString(),
+                    account_password->text().toUtf8().toStdString(), &auth_error)) {
+                throw Invalid_argument_exception("account", auth_error);
+            }
             log("Логин и пароль оператора обновлены администратором.");
             log_business_action("Обновлены учётные данные оператора", "Администратор");
         }
@@ -323,6 +333,10 @@ void MainWindow::on_edit_human_clicked(int human_index) {
         log("Кадровые данные сотрудника изменены администратором.");
         log_business_action("Изменены кадровые данные сотрудника", "Администратор");
         save_current_data(false);
-    } catch (const std::exception& e) { handle_exception(e, "Сохранение кадровых изменений"); }
+    } catch (const Greenhouse_exception& error) {
+        handle_exception(error, "Сохранение кадровых изменений");
+    } catch (const std::filesystem::filesystem_error& error) {
+        handle_exception(error, "Сохранение кадровых изменений: ошибка пути");
+    }
 }
 

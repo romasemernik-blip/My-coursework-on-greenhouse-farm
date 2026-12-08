@@ -1,3 +1,4 @@
+#include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
@@ -216,7 +217,7 @@ bool MainWindow::create_initial_farm_without_files() {
     greenhouse_width.setRange(1.0, 10000.0); greenhouse_width.setDecimals(1); greenhouse_width.setValue(12.0); greenhouse_width.setSuffix(" м");
     const QRegularExpressionValidator cyrillic_validator(QRegularExpression("^[А-Яа-яЁё\\s-]+$"), &dialog);
     first.setValidator(&cyrillic_validator); last.setValidator(&cyrillic_validator); middle.setValidator(&cyrillic_validator); greenhouse_name.setValidator(&cyrillic_validator);
-    login.setValidator(new QRegularExpressionValidator(QRegularExpression("^[A-Za-z0-9_.-]{0,32}$"), &login));
+    login.setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{0,32}$"), &login));
     password.setEchoMode(QLineEdit::Password);
     password_confirm.setEchoMode(QLineEdit::Password);
     QSpinBox birth;
@@ -236,7 +237,7 @@ bool MainWindow::create_initial_farm_without_files() {
     form.addRow("Длина первой теплицы:", &greenhouse_length);
     form.addRow("Ширина первой теплицы:", &greenhouse_width);
     form.addRow("Начальная вместимость склада:", &capacity);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     form.addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -268,10 +269,12 @@ bool MainWindow::create_initial_farm_without_files() {
         Human_loader::save(state_.paths.farm_humans_path_.toUtf8().toStdString(), initial_people);
         QDir().mkpath(state_.paths.farm_data_directory_);
         Authorization_manager auth(QDir(state_.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
-        std::string auth_error;
         const std::string full_name = initial_people.front()->get_full_name();
-        if (!auth.create_account(full_name, login.text().trimmed().toUtf8().toStdString(), password.text().toUtf8().toStdString(), &auth_error))
-            throw std::runtime_error(auth_error);
+        if (std::string auth_error; !auth.create_account(
+                full_name, login.text().trimmed().toUtf8().toStdString(),
+                password.text().toUtf8().toStdString(), &auth_error)) {
+            throw Invalid_argument_exception("account", auth_error);
+        }
         if (!load_source_folder(dir)) { QMessageBox::warning(this, "Ошибка загрузки", "Проверьте файлы и повторите настройку."); continue; }
         state_.model.greenhouse_->set_name(greenhouse_name.text().trimmed().toUtf8().toStdString());
         state_.model.greenhouse_->set_length(greenhouse_length.value());
@@ -283,8 +286,13 @@ bool MainWindow::create_initial_farm_without_files() {
         if (!select_operator_dialog(true)) { QMessageBox::warning(this, "Вход не выполнен", "Вернитесь к входу и повторите попытку."); continue; }
         QMessageBox::information(this, "Хозяйство создано", "Создана первая теплица и учётная запись администратора. Вместимость общего склада сохранена.");
         return true;
-    } catch (const std::exception& e) {
-        QMessageBox::warning(this, "Недопустимый тип аргумента", QString("Не удалось завершить действие: %1\nИсправьте данные и повторите.").arg(QString::fromUtf8(e.what())));
+    } catch (const Greenhouse_exception& error) {
+        QMessageBox::warning(this, "Ошибка исходных данных",
+            QString("Не удалось завершить действие: %1\nИсправьте данные и повторите.").arg(QString::fromUtf8(error.what())));
+        continue;
+    } catch (const std::filesystem::filesystem_error& error) {
+        QMessageBox::warning(this, "Ошибка файловой системы",
+            QString("Не удалось выполнить файловую операцию: %1\nИсправьте путь и повторите.").arg(QString::fromUtf8(error.what())));
         continue;
     }
     }
@@ -344,7 +352,7 @@ bool MainWindow::load_source_folder(const QString& dir) {
         const QString project_data_root = QCoreApplication::applicationDirPath() + "/project_data";
         const QString shared_plant_catalogue = QDir(project_data_root).filePath("cultures/plant_types.txt");
         if (!QFileInfo::exists(shared_plant_catalogue)) {
-            throw std::runtime_error("Не найден общий каталог культур: " + shared_plant_catalogue.toUtf8().toStdString());
+            throw File_open_exception(shared_plant_catalogue.toUtf8().toStdString(), "reading");
         }
         state_.model.file_manager_.load_plant_types(shared_plant_catalogue.toUtf8().toStdString());
         // Размеры и энергетический лимит, введённые в едином диалоге создания,
@@ -435,15 +443,18 @@ bool MainWindow::load_source_folder(const QString& dir) {
         log(QString("Исходные данные загружены. Персонал: %1, операторы: %2, агрономы: %3.")
             .arg(state_.model.humans_.size()).arg(operator_count).arg(agronomist_count));
         return true;
-    } catch (const std::exception& e) {
-        handle_exception(e, "Загрузка исходных данных из " + dir);
+    } catch (const Greenhouse_exception& error) {
+        handle_exception(error, "Загрузка исходных данных из " + dir);
+        return false;
+    } catch (const std::filesystem::filesystem_error& error) {
+        handle_exception(error, "Загрузка исходных данных из " + dir);
         return false;
     }
 }
 
 void MainWindow::start_simulation_timer() {
     if (state_.runtime.game_timer_) return;
-    state_.runtime.game_timer_ = new QTimer(this);
+    state_.runtime.game_timer_ = make_parent_owned<QTimer>(this);
     connect(state_.runtime.game_timer_, &QTimer::timeout, this, &MainWindow::on_game_tick);
     state_.runtime.game_timer_->start(1000);
 }

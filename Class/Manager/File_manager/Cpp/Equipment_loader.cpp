@@ -1,3 +1,4 @@
+#include "Class/Manager/File_manager/Header/Path_utils.h"
 #include "Class/Manager/File_manager/Header/Equipment_loader.h"
 #include "Class/Exception/Header/All_exception.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
@@ -8,16 +9,129 @@
 #include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h"
 #include <fstream>
 #include <filesystem>
+#include <stdexcept>
 
-namespace { 
-    void trim(std::string& s) {
-        s.erase(0, s.find_first_not_of(" \t\r\n"));
-        s.erase(s.find_last_not_of(" \t\r\n") + 1);
+namespace {
+void trim(std::string& value) {
+    const auto first = value.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) {
+        value.clear();
+        return;
+    }
+    const auto last = value.find_last_not_of(" \t\r\n");
+    value = value.substr(first, last - first + 1);
+}
+
+struct Equipment_record {
+    std::string type;
+    std::string name;
+    double energy = 0.0;
+    double wear = 0.0;
+    double resource = 100.0;
+    double consumption = 1.0;
+    double brightness = 50.0;
+    double spectrum = 550.0;
+    double sensor_value = 0.0;
+    double repair_hours = 0.0;
+    std::string repair_agronomist;
+    std::string repair_agronomists;
+    bool repairing = false;
+    bool broken = false;
+    bool is_on = false;
+
+    void reset() { *this = Equipment_record{}; }
+};
+
+void apply_equipment_field(Equipment_record& record,
+                           const std::string& key,
+                           const std::string& value) {
+    if (key == "type") record.type = value;
+    else if (key == "name") record.name = value;
+    else if (key == "energy") record.energy = std::stod(value);
+    else if (key == "broken") record.broken = (value == "1");
+    else if (key == "on") record.is_on = (value == "1");
+    else if (key == "wear") record.wear = std::stod(value);
+    else if (key == "repairing") record.repairing = (value == "1");
+    else if (key == "repair_agronomist") record.repair_agronomist = value;
+    else if (key == "repair_agronomists") record.repair_agronomists = value;
+    else if (key == "repair_hours") record.repair_hours = std::stod(value);
+    else if (key == "resource") record.resource = std::stod(value);
+    else if (key == "consumption") record.consumption = std::stod(value);
+    else if (key == "brightness") record.brightness = std::stod(value);
+    else if (key == "spectrum") record.spectrum = std::stod(value);
+    else if (key == "sensor_value") record.sensor_value = std::stod(value);
+}
+
+void restore_repair_state(Equipment& equipment, const Equipment_record& record) {
+    equipment.set_is_broken(record.broken);
+    equipment.set_is_on(record.is_on);
+    equipment.set_wear_level(record.wear);
+    if (!record.repairing || !record.broken || record.repair_hours <= 0.0) {
+        return;
+    }
+
+    if (record.repair_agronomists.empty()) {
+        if (!record.repair_agronomist.empty()) {
+            equipment.start_repair(record.repair_agronomist, record.repair_hours);
+        }
+        return;
+    }
+
+    std::size_t begin = 0;
+    while (begin <= record.repair_agronomists.size()) {
+        const auto end = record.repair_agronomists.find(';', begin);
+        const auto length = end == std::string::npos
+            ? std::string::npos : end - begin;
+        const std::string repairer = record.repair_agronomists.substr(begin, length);
+        if (!repairer.empty()) {
+            if (!equipment.get_repair_in_progress()) {
+                equipment.start_repair(repairer, record.repair_hours);
+            } else {
+                equipment.add_repair_agronomist(repairer);
+            }
+        }
+        if (end == std::string::npos) {
+            break;
+        }
+        begin = end + 1;
     }
 }
 
+std::unique_ptr<Equipment> create_equipment(const Equipment_record& record) {
+    std::unique_ptr<Equipment> equipment;
+    if (record.type == "Ventilation_equipment") {
+        equipment = std::make_unique<Ventilation_equipment>(record.name, record.energy);
+    } else if (record.type == "Lighting") {
+        auto light = std::make_unique<Lighting>(record.name, record.energy,
+                                               record.brightness, record.spectrum);
+        light->set_spectrum(record.spectrum);
+        equipment = std::move(light);
+    } else if (record.type == "Light_sensor") {
+        auto sensor = std::make_unique<Light_sensor>(record.name, record.energy);
+        sensor->set_environment_value(record.sensor_value);
+        sensor->read();
+        equipment = std::move(sensor);
+    } else if (record.type == "CO2_sensor") {
+        auto sensor = std::make_unique<CO2_sensor>(record.name, record.energy);
+        sensor->set_environment_value(record.sensor_value);
+        sensor->read();
+        equipment = std::move(sensor);
+    } else if (record.type == "Watering_equipment") {
+        equipment = std::make_unique<Watering_equipment>(record.name, record.energy,
+                                                         record.resource, record.consumption);
+    } else if (record.type == "Fertilizer_equipment") {
+        equipment = std::make_unique<Fertilizer_equipment>(record.name, record.energy,
+                                                           record.resource, record.consumption);
+    }
+    if (equipment) {
+        restore_repair_state(*equipment, record);
+    }
+    return equipment;
+}
+}
+
 void Equipment_loader::save(const std::string& path, const Collection<std::unique_ptr<Equipment>>& equipment) {
-    std::ofstream file(std::filesystem::u8path(path));
+    std::ofstream file(path_from_utf8(path));
     if (!file.is_open()) throw File_open_exception(path, "writing");
 
     for (const auto& eq_ptr : equipment) {
@@ -64,98 +178,59 @@ void Equipment_loader::save(const std::string& path, const Collection<std::uniqu
 }
 
 Collection<std::unique_ptr<Equipment>> Equipment_loader::load(const std::string& path) {
-    std::ifstream file(std::filesystem::u8path(path));
-    if (!file.is_open()) throw File_open_exception(path, "reading");
+    std::ifstream file(path_from_utf8(path));
+    if (!file.is_open()) {
+        throw File_open_exception(path, "reading");
+    }
 
     Collection<std::unique_ptr<Equipment>> result;
+    Equipment_record record;
     std::string line;
-    std::size_t line_num = 0;
-
-    std::string type, name;
-    double energy = 0, wear = 0, resource = 100;
-    double consumption = 1.0, brightness = 50.0, spectrum = 550.0, sensor_value = 0.0, repair_hours = 0.0;
-    std::string repair_agronomist;
-    std::string repair_agronomists;
-    bool repairing = false;
-    bool broken = false, is_on = false;
+    std::size_t line_number = 0;
 
     while (std::getline(file, line)) {
-        line_num++;
+        ++line_number;
         trim(line);
-        if (line.empty() || line[0] == '#') continue;
-
+        if (line.empty() || line.front() == '#') {
+            continue;
+        }
         if (line == "[EQUIPMENT]") {
-            type = ""; name = ""; energy = 0; wear = 0; resource = 100;
-            consumption = 1.0; brightness = 50.0; spectrum = 550.0; sensor_value = 0.0;
-            broken = false; is_on = false; repairing = false; repair_agronomist.clear(); repair_agronomists.clear(); repair_hours = 0.0;
-        } else if (line == "[/EQUIPMENT]") {
+            record.reset();
+            continue;
+        }
+        if (line == "[/EQUIPMENT]") {
             try {
-                std::unique_ptr<Equipment> eq;
-                if (type == "Ventilation_equipment") {
-                    eq = std::make_unique<Ventilation_equipment>(name, energy);
-                } else if (type == "Lighting") {
-                    auto light = std::make_unique<Lighting>(name, energy, brightness, spectrum);
-                    light->set_spectrum(spectrum);
-                    eq = std::move(light);
-                } else if (type == "Light_sensor") {
-                    auto sensor = std::make_unique<Light_sensor>(name, energy);
-                    sensor->set_environment_value(sensor_value); sensor->read(); eq = std::move(sensor);
-                } else if (type == "CO2_sensor") {
-                    auto sensor = std::make_unique<CO2_sensor>(name, energy);
-                    sensor->set_environment_value(sensor_value); sensor->read(); eq = std::move(sensor);
-                } else if (type == "Watering_equipment") {
-                    eq = std::make_unique<Watering_equipment>(name, energy, resource, consumption);
-                } else if (type == "Fertilizer_equipment") {
-                    eq = std::make_unique<Fertilizer_equipment>(name, energy, resource, consumption);
+                auto equipment = create_equipment(record);
+                if (equipment) {
+                    result.push_back(std::move(equipment));
                 }
-                
-                if (eq) {
-                    eq->set_is_broken(broken);
-                    eq->set_is_on(is_on);
-                    eq->set_wear_level(wear);
-                    if (repairing && broken && repair_hours > 0.0) {
-                        if (!repair_agronomists.empty()) {
-                            std::size_t begin = 0;
-                            while (begin <= repair_agronomists.size()) {
-                                const std::size_t end = repair_agronomists.find(';', begin);
-                                const std::string name = repair_agronomists.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
-                                if (!name.empty()) {
-                                    if (!eq->get_repair_in_progress()) eq->start_repair(name, repair_hours);
-                                    else eq->add_repair_agronomist(name);
-                                }
-                                if (end == std::string::npos) break;
-                                begin = end + 1;
-                            }
-                        } else if (!repair_agronomist.empty()) eq->start_repair(repair_agronomist, repair_hours);
-                    }
-                    result.push_back(std::move(eq));
-                }
-            } catch (const std::exception&) {
-                throw File_format_exception(path, line_num, "invalid equipment data");
+            } catch (const Greenhouse_exception& error) {
+                throw File_format_exception(path, line_number,
+                    std::string("invalid equipment data: ") + error.what());
+            } catch (const std::invalid_argument& error) {
+                throw File_format_exception(path, line_number,
+                    std::string("invalid equipment data: ") + error.what());
+            } catch (const std::out_of_range& error) {
+                throw File_format_exception(path, line_number,
+                    std::string("equipment value is out of range: ") + error.what());
             }
-        } else {
-            auto pos = line.find('=');
-            if (pos == std::string::npos) continue;
-            auto key = line.substr(0, pos);
-            auto val = line.substr(pos + 1);
+            continue;
+        }
 
-            try {
-                if (key == "type") type = val;
-                else if (key == "name") name = val;
-                else if (key == "energy") energy = std::stod(val);
-                else if (key == "broken") broken = (val == "1");
-                else if (key == "on") is_on = (val == "1");
-                else if (key == "wear") wear = std::stod(val);
-                else if (key == "repairing") repairing = (val == "1");
-                else if (key == "repair_agronomist") repair_agronomist = val;
-                else if (key == "repair_agronomists") repair_agronomists = val;
-                else if (key == "repair_hours") repair_hours = std::stod(val);
-                else if (key == "resource") resource = std::stod(val);
-                else if (key == "consumption") consumption = std::stod(val);
-                else if (key == "brightness") brightness = std::stod(val);
-                else if (key == "spectrum") spectrum = std::stod(val);
-                else if (key == "sensor_value") sensor_value = std::stod(val);
-            } catch (...) { throw File_format_exception(path, line_num, "invalid numeric value"); }
+        const auto separator = line.find('=');
+        if (separator == std::string::npos) {
+            continue;
+        }
+        const auto key = line.substr(0, separator);
+        const auto value = line.substr(separator + 1);
+        try {
+            apply_equipment_field(record, key, value);
+        } catch (const std::invalid_argument& error) {
+            throw File_format_exception(path, line_number,
+                std::string("invalid numeric value: ") + error.what());
+        } catch (const std::out_of_range& error) {
+            throw File_format_exception(path, line_number,
+                std::string("numeric value is out of range: ") + error.what());
         }
     }
     return result;

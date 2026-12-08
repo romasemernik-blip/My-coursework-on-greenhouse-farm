@@ -1,3 +1,4 @@
+#include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/BottomPanelWidget.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -5,21 +6,21 @@
 #include <cmath>
 
 BottomPanelWidget::BottomPanelWidget(QWidget *parent) : QWidget(parent) {
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = make_parent_owned<QVBoxLayout>(this);
     layout->setContentsMargins(6, 6, 6, 6);
     layout->setSpacing(4);
-    auto* time_layout = new QHBoxLayout();
+    auto* time_layout = make_parent_owned<QHBoxLayout>();
     time_layout->setSpacing(5); 
 
-    weather_label_ = new QLabel("Погода: Ясно", this);
+    weather_label_ = make_parent_owned<QLabel>("Погода: Ясно", this);
     weather_label_->setStyleSheet("color: #e67e22; font-weight: bold;");
     
-    time_label_ = new QLabel("Время: День 1 | 00:00", this);
+    time_label_ = make_parent_owned<QLabel>("Время: День 1 | 00:00", this);
     time_label_->setStyleSheet("font-weight: bold;");
     
-    speed_label_ = new QLabel("Скорость: x1", this);
+    speed_label_ = make_parent_owned<QLabel>("Скорость: x1", this);
     
-    speed_combo_ = new QComboBox(this);
+    speed_combo_ = make_parent_owned<QComboBox>(this);
     speed_combo_->addItem("x0.1", 0.1);
     speed_combo_->addItem("x0.25", 0.25);
     speed_combo_->addItem("x0.5", 0.5);
@@ -45,7 +46,7 @@ BottomPanelWidget::BottomPanelWidget(QWidget *parent) : QWidget(parent) {
     time_layout->addStretch();
     layout->addLayout(time_layout);
 
-    log_widget_ = new QTextEdit(this);
+    log_widget_ = make_parent_owned<QTextEdit>(this);
     log_widget_->setReadOnly(true);
     log_widget_->setMinimumHeight(65);
     log_widget_->setMaximumHeight(105);

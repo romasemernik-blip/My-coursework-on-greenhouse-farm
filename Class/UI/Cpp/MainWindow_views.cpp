@@ -1,3 +1,4 @@
+#include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
@@ -64,6 +65,7 @@
 #include <fstream>
 #include <filesystem>
 #include <algorithm>
+#include <array>
 #include <random>
 #include <stdexcept>
 #include <QStringList>
@@ -95,7 +97,7 @@ void MainWindowCore::refresh_all_views() {
                         const double left = plant->get_hours_until_mature();
                         state = QString("до созревания %1 ч.").arg(static_cast<int>(std::ceil(left)));
                     }
-                    auto* item = new QListWidgetItem(QString("Грядка %1 — %2 (%3)")
+                    auto* item = make_parent_owned<QListWidgetItem>(QString("Грядка %1 — %2 (%3)")
                         .arg(bi + 1).arg(QString::fromStdString(plant->get_type()), state), state_.widgets.plant_catalog_widget_);
                     item->setData(Qt::UserRole, static_cast<int>(bi));
                     item->setData(Qt::UserRole + 1, static_cast<int>(pi));
@@ -122,12 +124,12 @@ void MainWindowCore::refresh_all_views() {
 
 void MainWindowCore::refresh_tree() {
     state_.widgets.tree_widget_->clear();
-    auto* root = new QTreeWidgetItem(state_.widgets.tree_widget_);
+    auto* root = make_parent_owned<QTreeWidgetItem>(state_.widgets.tree_widget_);
     root->setText(0, "Теплица — нажмите, чтобы раскрыть список грядок");
     root->setData(0, Qt::UserRole + 10, QString("greenhouse"));
     for (std::size_t i = 0; i < state_.model.greenhouse_->get_bed_count(); ++i) {
-        auto* bed_item = new QTreeWidgetItem(root);
-        Bed* bed = state_.model.greenhouse_->get_bed(i);
+        auto* bed_item = make_parent_owned<QTreeWidgetItem>(root);
+        const Bed* bed = state_.model.greenhouse_->get_bed(i);
         QMap<QString, int> crop_counts;
         for (std::size_t j = 0; j < bed->get_plant_count(); ++j) {
             const Plant* plant = bed->get_plant(j);
@@ -137,7 +139,7 @@ void MainWindowCore::refresh_tree() {
         bed_item->setData(0, Qt::UserRole, static_cast<int>(i));
         bed_item->setData(0, Qt::UserRole + 10, QString("bed"));
         for (auto it = crop_counts.cbegin(); it != crop_counts.cend(); ++it) {
-            auto* p_item = new QTreeWidgetItem(bed_item);
+            auto* p_item = make_parent_owned<QTreeWidgetItem>(bed_item);
             p_item->setText(0, QString("%1 — %2 шт.").arg(it.key()).arg(it.value()));
         }
     }
@@ -157,7 +159,7 @@ void MainWindowCore::refresh_storage_view() {
 void MainWindowCore::refresh_equipment_view() {
     state_.widgets.equipment_list_widget_->clear();
     for (std::size_t i = 0; i < state_.model.greenhouse_->get_equipment_count(); ++i) {
-        Equipment* eq = state_.model.greenhouse_->get_equipment(i);
+        const Equipment* eq = state_.model.greenhouse_->get_equipment(i);
         const bool repairing = eq->get_repair_in_progress();
         const bool broken = eq->get_is_broken();
         QString repairer_names;
@@ -177,9 +179,9 @@ void MainWindowCore::refresh_equipment_view() {
         else if (type_name == "Watering_equipment") type_name = "Система полива";
         else if (type_name == "Fertilizer_equipment") type_name = "Система удобрений";
         QString sensor_text;
-        if (auto* sensor = dynamic_cast<Light_sensor*>(eq))
+        if (const auto* sensor = dynamic_cast<const Light_sensor*>(eq))
             sensor_text = QString(" | Измерено: %1% ").arg(sensor->get_last_value(), 0, 'f', 1);
-        else if (auto* co2_sensor = dynamic_cast<CO2_sensor*>(eq))
+        else if (const auto* co2_sensor = dynamic_cast<const CO2_sensor*>(eq))
             sensor_text = QString(" | Измерено: %1 ppm").arg(co2_sensor->get_last_value(), 0, 'f', 0);
         QString row_text = QString("%1 (%2) | Износ: %3% | %4%5")
             .arg(QString::fromStdString(eq->get_name())).arg(type_name)
@@ -187,7 +189,7 @@ void MainWindowCore::refresh_equipment_view() {
         if (repairing) {
             row_text += QString("\nРемонтники: %1").arg(repairer_names);
         }
-        auto* item = new QListWidgetItem(row_text, state_.widgets.equipment_list_widget_);
+        auto* item = make_parent_owned<QListWidgetItem>(row_text, state_.widgets.equipment_list_widget_);
         item->setSizeHint(QSize(item->sizeHint().width(), broken ? 66 : 38));
         if (broken && !repairing) {
             item->setBackground(QColor("#ffd6d6"));
@@ -202,15 +204,15 @@ void MainWindowCore::refresh_equipment_view() {
             item->setBackground(QColor("#e8f5e9"));
         }
         if (broken) {
-            auto* row = new QWidget(state_.widgets.equipment_list_widget_);
-            auto* row_layout = new QHBoxLayout(row);
+            auto* row = make_parent_owned<QWidget>(state_.widgets.equipment_list_widget_);
+            auto* row_layout = make_parent_owned<QHBoxLayout>(row);
             row_layout->setContentsMargins(6, 2, 6, 2);
-            auto* text_label = new QLabel(row_text, row);
+            auto* text_label = make_parent_owned<QLabel>(row_text, row);
             text_label->setWordWrap(true);
             text_label->setFont(QFont("Segoe UI", 10, QFont::DemiBold));
             text_label->setStyleSheet("color: #6b1010; background: transparent;");
             text_label->setMinimumHeight(28);
-            auto* repair_button = new QPushButton(repairing ? "Добавить ремонтника" : "Починить", row);
+            auto* repair_button = make_parent_owned<QPushButton>(repairing ? "Добавить ремонтника" : "Починить", row);
             repair_button->setObjectName("repair_equipment_row_button");
             row_layout->addWidget(text_label, 1);
             row_layout->addWidget(repair_button);
@@ -227,19 +229,19 @@ void MainWindowCore::refresh_equipment_view() {
 void MainWindowCore::refresh_humans_view() {
     state_.widgets.humans_list_widget_->clear();
     for (std::size_t i = 0; i < state_.model.humans_.size(); ++i) {
-        Human* h = state_.model.humans_[i].get();
+        const Human* h = state_.model.humans_[i].get();
         if (!h) continue;
         const QString role = h->get_role() == "Operator" ? "Оператор" : "Агроном";
         const QString gender = h->get_gender() == "M" ? "мужской" : "женский";
         const QString label_text = QString("%1 (%2) | Пол: %3")
             .arg(QString::fromStdString(h->get_full_name())).arg(role).arg(gender);
-        auto* item = new QListWidgetItem(state_.widgets.humans_list_widget_);
+        auto* item = make_parent_owned<QListWidgetItem>(state_.widgets.humans_list_widget_);
         item->setSizeHint(QSize(260, 42));
-        auto* row = new QWidget(state_.widgets.humans_list_widget_);
-        auto* layout = new QHBoxLayout(row);
+        auto* row = make_parent_owned<QWidget>(state_.widgets.humans_list_widget_);
+        auto* layout = make_parent_owned<QHBoxLayout>(row);
         layout->setContentsMargins(6, 2, 6, 2);
-        auto* label = new QLabel(label_text, row);
-        auto* edit_button = new QPushButton("Изменить", row);
+        auto* label = make_parent_owned<QLabel>(label_text, row);
+        auto* edit_button = make_parent_owned<QPushButton>("Изменить", row);
         layout->addWidget(label, 1);
         layout->addWidget(edit_button);
         state_.widgets.humans_list_widget_->setItemWidget(item, row);
@@ -254,7 +256,7 @@ void MainWindowCore::refresh_schedule_view() {
     if (!state_.widgets.schedule_table_widget_) return;
     state_.widgets.schedule_table_widget_->setRowCount(static_cast<int>(state_.model.schedule_.get_operation_count()));
     for (std::size_t i = 0; i < state_.model.schedule_.get_operation_count(); ++i) {
-        auto* auto_op = dynamic_cast<Auto_operation*>(state_.model.schedule_.get_operation(i));
+        const auto* auto_op = dynamic_cast<const Auto_operation*>(state_.model.schedule_.get_operation(i));
         if (!auto_op) continue;
         const int bed_index = auto_op->get_bed_index();
         const int equipment_index = auto_op->get_equipment_index();
@@ -270,10 +272,17 @@ void MainWindowCore::refresh_schedule_view() {
         else if (type == "VentilationOn") type = "Включение вентиляции";
         else if (type == "VentilationOff") type = "Выключение вентиляции";
         const QString status = auto_op->is_first_execution_pending() ? "Ожидает первого запуска" : "Повторяется";
-        const QString values[] = {QString::fromStdString(auto_op->get_name()), type, bed_text, equipment_text,
-            QString::number(auto_op->get_first_run_delay(), 'f', 2), QString::number(auto_op->get_interval(), 'f', 2),
-            QString::number(auto_op->get_priority_level()), status};
-        for (int col = 0; col < 8; ++col) state_.widgets.schedule_table_widget_->setItem(static_cast<int>(i), col, new QTableWidgetItem(values[col]));
+        const std::array<QString, 8> values{{
+            QString::fromStdString(auto_op->get_name()), type, bed_text, equipment_text,
+            QString::number(auto_op->get_first_run_delay(), 'f', 2),
+            QString::number(auto_op->get_interval(), 'f', 2),
+            QString::number(auto_op->get_priority_level()), status
+        }};
+        for (std::size_t column = 0; column < values.size(); ++column) {
+            state_.widgets.schedule_table_widget_->setItem(
+                static_cast<int>(i), static_cast<int>(column),
+                make_parent_owned<QTableWidgetItem>(values[column]));
+        }
     }
 }
 
@@ -321,23 +330,23 @@ void MainWindow::on_plant_context_action(int plant_index, const QString& action)
     if (action == "requirements") {
         QDialog dialog(this);
         dialog.setWindowTitle("Требования отдельного растения");
-        auto* form = new QFormLayout(&dialog);
-        auto* temperature = new QDoubleSpinBox(&dialog);
+        auto* form = make_parent_owned<QFormLayout>(&dialog);
+        auto* temperature = make_parent_owned<QDoubleSpinBox>(&dialog);
         temperature->setRange(-20.0, 80.0); temperature->setDecimals(1); temperature->setValue(plant->get_optimal_temperature());
-        auto* humidity = new QDoubleSpinBox(&dialog);
+        auto* humidity = make_parent_owned<QDoubleSpinBox>(&dialog);
         humidity->setRange(0.0, 100.0); humidity->setDecimals(1); humidity->setValue(plant->get_optimal_humidity());
-        auto* light = new QDoubleSpinBox(&dialog);
+        auto* light = make_parent_owned<QDoubleSpinBox>(&dialog);
         light->setRange(0.0, 100.0); light->setDecimals(1); light->setValue(plant->get_optimal_light_intensity());
-        auto* ph = new QDoubleSpinBox(&dialog);
+        auto* ph = make_parent_owned<QDoubleSpinBox>(&dialog);
         ph->setRange(0.0, 14.0); ph->setDecimals(1); ph->setValue(plant->get_optimal_ph());
-        auto* co2 = new QDoubleSpinBox(&dialog);
+        auto* co2 = make_parent_owned<QDoubleSpinBox>(&dialog);
         co2->setRange(0.0, 10000.0); co2->setDecimals(0); co2->setValue(plant->get_optimal_co2());
         form->addRow("Оптимальная температура (°C):", temperature);
         form->addRow("Оптимальная влажность (%):", humidity);
         form->addRow("Оптимальная освещённость (%):", light);
         form->addRow("Оптимальный pH:", ph);
         form->addRow("Оптимальный CO₂ (ppm):", co2);
-        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
         form->addRow(buttons);
         connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
         connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -375,12 +384,16 @@ void MainWindow::on_plant_context_action(int plant_index, const QString& action)
         const QString plant_type = QString::fromStdString(plant->get_type());
         try {
             Bed_care_service{}.collect_plant(*state_.model.current_selected_bed_, static_cast<std::size_t>(plant_index),
-                                             state_.model.storage_, 1.5, [](Plant*) {});
+                                             state_.model.storage_, 1.5, [](Plant*) { /* No per-plant callback is needed; the owning view refreshes after the batch operation. */ });
             log("Растение собрано и отправлено на склад.");
             log_business_action("Сбор отдельного растения «" + plant_type + "»");
             refresh_all_views();
             save_current_data(false);
-        } catch (const std::exception& e) { handle_exception(e, "Сбор урожая"); }
+        } catch (const Greenhouse_exception& error) {
+            handle_exception(error, "Сбор урожая");
+        } catch (const std::filesystem::filesystem_error& error) {
+            handle_exception(error, "Сбор урожая: ошибка пути");
+        }
         return;
     }
     if (state_.model.current_selected_bed_->get_agronomist_name().empty()) {
@@ -404,7 +417,11 @@ void MainWindow::on_plant_context_action(int plant_index, const QString& action)
             log_business_action("Удобрение отдельного растения «" + QString::fromStdString(plant->get_type()) + "»", "Агроном");
         }
         refresh_all_views();
-    } catch (const std::exception& e) { handle_exception(e, "Операция с растением"); }
+    } catch (const Greenhouse_exception& error) {
+        handle_exception(error, "Операция с растением");
+    } catch (const std::filesystem::filesystem_error& error) {
+        handle_exception(error, "Операция с растением: ошибка пути");
+    }
 }
 
 std::function<void()> MainWindowCore::build_schedule_action(const QString& type, const QString& name,
@@ -413,24 +430,24 @@ std::function<void()> MainWindowCore::build_schedule_action(const QString& type,
         Equipment* equipment = nullptr;
         try {
             if (bed_index < 0 || static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count())
-                throw std::runtime_error("Целевая грядка больше не существует.");
+                throw Invalid_argument_exception("schedule_operation", "Целевая грядка больше не существует.");
             Bed* target_bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
             if (equipment_index >= 0 && static_cast<std::size_t>(equipment_index) < state_.model.greenhouse_->get_equipment_count())
                 equipment = state_.model.greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index));
             if (type == "Watering" && (!std::isfinite(effect) || effect < 0.0 || target_bed->get_moisture() >= 100.0))
-                throw std::runtime_error("Эта функция заблокирована, т.к. несет вред растениям.");
+                throw Invalid_argument_exception("schedule_operation", "Эта функция заблокирована, т.к. несет вред растениям.");
             state_.model.greenhouse_->consume_energy(energy_cost);
             if (type == "Watering") {
                 if (equipment) {
                     auto* watering = dynamic_cast<Watering_equipment*>(equipment);
-                    if (!watering) throw std::runtime_error("Оборудование не является системой полива.");
+                    if (!watering) throw Invalid_argument_exception("schedule_operation", "Оборудование не является системой полива.");
                     watering->turn_on(); watering->water(watering->get_resource_consumption());
                 }
                 target_bed->set_moisture(std::min(100.0, target_bed->get_moisture() + effect));
             } else if (type == "Fertilizer") {
                 if (equipment) {
                     auto* fertilizer = dynamic_cast<Fertilizer_equipment*>(equipment);
-                    if (!fertilizer) throw std::runtime_error("Оборудование не является системой удобрения.");
+                    if (!fertilizer) throw Invalid_argument_exception("schedule_operation", "Оборудование не является системой удобрения.");
                     fertilizer->turn_on(); fertilizer->fertilize(fertilizer->get_resource_consumption());
                 }
                 Bed_care_service{}.fertilize_bed(*target_bed, 0.1);
@@ -440,15 +457,15 @@ std::function<void()> MainWindowCore::build_schedule_action(const QString& type,
                         plant->accelerate_growth(std::max(0.0, effect));
                 }
             } else if (type == "VentilationOn" || type == "VentilationOff") {
-                if (!equipment) throw std::runtime_error("Для автооперации вентиляции выберите вентиляционную установку.");
+                if (!equipment) throw Invalid_argument_exception("schedule_operation", "Для автооперации вентиляции выберите вентиляционную установку.");
                 auto* ventilation = dynamic_cast<Ventilation_equipment*>(equipment);
-                if (!ventilation) throw std::runtime_error("Выбрано несовместимое оборудование для вентиляции.");
+                if (!ventilation) throw Invalid_argument_exception("schedule_operation", "Выбрано несовместимое оборудование для вентиляции.");
                 if (type == "VentilationOn") ventilation->turn_on(); else ventilation->turn_off();
             } else {
                 const bool turn_on = type == "LightingOn";
                 if (equipment) {
                     auto* lighting = dynamic_cast<Lighting*>(equipment);
-                    if (!lighting) throw std::runtime_error("Оборудование не является осветительной лампой.");
+                    if (!lighting) throw Invalid_argument_exception("schedule_operation", "Оборудование не является осветительной лампой.");
                     if (turn_on) lighting->turn_on(); else lighting->turn_off();
                 }
                 target_bed->set_lighting_on(turn_on);
@@ -457,7 +474,7 @@ std::function<void()> MainWindowCore::build_schedule_action(const QString& type,
             log(QString("Автооперация '%1' выполнена.").arg(name));
             if (state_.model.act_log_) state_.model.act_log_->log_action("Автоматизация", state_.model.current_operator_name_.toUtf8().toStdString(), "Выполнена операция: " + name.toUtf8().toStdString());
             refresh_equipment_view(); refresh_all_views();
-        } catch (const std::exception& e) {
+        } catch (const Greenhouse_exception& e) {
             if (equipment) equipment->set_is_on(false);
             log(QString("Не удалось выполнить автооперацию '%1': %2").arg(name, QString::fromUtf8(e.what())));
         }

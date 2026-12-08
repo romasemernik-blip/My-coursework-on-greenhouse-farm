@@ -44,7 +44,7 @@ public:
     void load_all(const std::string& folder,
                   Greenhouse& greenhouse,
                   Storage& storage,
-                  Time_manager& time_manager);
+                  Time_manager& time_manager) const;
 
     void save_all(const std::string& folder,
                   const Greenhouse& greenhouse,

@@ -51,7 +51,7 @@ int main() {
     assert(missing_agronomist_rejected);
 
     Bed bed(1,1,1.0,1.0);
-    Plant_type_data tomato("Томат",22,60,1,1,"tomato",0.8,60);
+    Plant_type_data tomato(Plant_type_configuration{"Томат", 22, 60, 1, 1, "tomato", 0.8, 60});
     Planting_service planting;
     assert(planting.maximum_capacity(bed) == 4);
     auto plants = planting.plant(bed,tomato,4,"Иванов Иван");
@@ -59,7 +59,7 @@ int main() {
     for (std::size_t i=0;i<4;++i) assert(bed.get_plant(i)->get_occupied_area() == 0.25);
 
     // Culture-specific growth multiplier must survive planting and affect development.
-    Plant_type_data fast_crop("Быстрая культура", 22, 60, 1, 2.0, "fast_crop");
+    Plant_type_data fast_crop(Plant_type_configuration{"Быстрая культура", 22, 60, 1, 2.0, "fast_crop"});
     Bed growth_bed(1, 1, 2.0, 1.0);
     auto fast_plants = planting.plant(growth_bed, fast_crop, 1, "Иванов Иван");
     assert(fast_plants.front()->get_culture_growth_speed() == 2.0);

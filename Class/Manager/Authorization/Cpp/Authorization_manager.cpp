@@ -8,6 +8,62 @@
 #include <QRegularExpression>
 #include <utility>
 
+namespace {
+void assign_error(std::string* error, const char* message) {
+    if (error) {
+        *error = message;
+    }
+}
+
+bool validate_credentials(const std::string& login,
+                          const std::string& password,
+                          std::string* error) {
+    const bool valid_login = QRegularExpression("^[A-Za-z0-9_.-]{3,32}$")
+        .match(QString::fromStdString(login)).hasMatch();
+    if (valid_login && password.size() >= 8) {
+        return true;
+    }
+    assign_error(error, "Логин должен содержать 3–32 латинских символа/цифры/._-; пароль — не менее 8 символов.");
+    return false;
+}
+
+bool ensure_credentials_directory(const std::string& credentials_path,
+                                  std::string* error) {
+    const QFileInfo info(QString::fromStdString(credentials_path));
+    if (QDir().mkpath(info.absolutePath())) {
+        return true;
+    }
+    assign_error(error, "Не удалось создать каталог учётных записей.");
+    return false;
+}
+
+bool has_conflicting_account(QFile& file,
+                             const std::string& operator_name,
+                             const std::string& login,
+                             std::string* error) {
+    QTextStream input(&file);
+    const QString expected_operator = QString::fromStdString(operator_name);
+    const QString expected_login = QString::fromStdString(login);
+    while (!input.atEnd()) {
+        const QStringList fields = input.readLine().split('|');
+        if (fields.size() < 4) {
+            continue;
+        }
+        if (fields[0] == expected_operator || fields[1] == expected_login) {
+            assign_error(error, "Для сотрудника уже создана учётная запись или логин занят.");
+            return true;
+        }
+    }
+    return false;
+}
+
+QString create_salt() {
+    auto* generator = QRandomGenerator::system();
+    return QString::number(generator->generate64(), 16) +
+           QString::number(generator->generate64(), 16);
+}
+}
+
 Authorization_manager::Authorization_manager(std::string path)
     : credentials_file_(std::move(path)) {}
 
@@ -24,52 +80,47 @@ bool Authorization_manager::has_account(const std::string& operator_name) const 
 }
 
 bool Authorization_manager::create_account(const std::string& operator_name,
-        const std::string& login, const std::string& password, std::string* error) {
-    if (!QRegularExpression("^[A-Za-z0-9_.-]{3,32}$").match(QString::fromStdString(login)).hasMatch() || password.size() < 8) {
-        if (error) *error = "Логин должен содержать 3–32 латинских символа/цифры/._-; пароль — не менее 8 символов.";
+        const std::string& login, const std::string& password, std::string* error) const {
+    if (!validate_credentials(login, password, error)) {
         return false;
     }
-    const QFileInfo info(QString::fromStdString(credentials_file_));
-    if (!QDir().mkpath(info.absolutePath())) {
-        if (error) *error = "Не удалось создать каталог учётных записей.";
+    if (!ensure_credentials_directory(credentials_file_, error)) {
         return false;
     }
+
     QFile file(QString::fromStdString(credentials_file_));
     if (!file.open(QIODevice::ReadWrite | QIODevice::Text)) {
-        if (error) *error = "Не удалось открыть файл учётных записей.";
+        assign_error(error, "Не удалось открыть файл учётных записей.");
         return false;
     }
-    QTextStream in(&file);
-    while (!in.atEnd()) {
-        const QStringList fields = in.readLine().split('|');
-        if (fields.size() >= 4 && (fields[0] == QString::fromStdString(operator_name) || fields[1] == QString::fromStdString(login))) {
-            if (error) *error = "Для сотрудника уже создана учётная запись или логин занят.";
-            return false;
-        }
+    if (has_conflicting_account(file, operator_name, login, error)) {
+        return false;
     }
-    const QString salt = QString::number(QRandomGenerator::system()->generate64(), 16) + QString::number(QRandomGenerator::system()->generate64(), 16);
+
+    const QString salt = create_salt();
     const std::string encoded = password_hasher_->hash_password(password, salt.toStdString());
     if (encoded.empty()) {
-        if (error) *error = "Не удалось сформировать проверочную запись пароля.";
+        assign_error(error, "Не удалось сформировать проверочную запись пароля.");
         return false;
     }
     if (!file.seek(file.size())) {
-        if (error) *error = "Не удалось перейти в конец файла учётных записей.";
+        assign_error(error, "Не удалось перейти в конец файла учётных записей.");
         return false;
     }
-    QTextStream out(&file);
-    out << QString::fromStdString(operator_name) << '|' << QString::fromStdString(login) << '|'
-        << salt << '|' << QString::fromStdString(encoded) << '\n';
-    out.flush();
-    if (out.status() != QTextStream::Ok) {
-        if (error) *error = "Ошибка записи учётной записи.";
+
+    QTextStream output(&file);
+    output << QString::fromStdString(operator_name) << '|' << QString::fromStdString(login) << '|'
+           << salt << '|' << QString::fromStdString(encoded) << '\n';
+    output.flush();
+    if (output.status() != QTextStream::Ok) {
+        assign_error(error, "Ошибка записи учётной записи.");
         return false;
     }
     return true;
 }
 
 bool Authorization_manager::update_account(const std::string& operator_name,
-        const std::string& login, const std::string& password, std::string* error) {
+        const std::string& login, const std::string& password, std::string* error) const {
     const QString qlogin = QString::fromStdString(login);
     if (operator_name.empty() || password.size() < 8 ||
         !QRegularExpression("^[A-Za-z0-9_.-]{3,32}$").match(qlogin).hasMatch()) {
@@ -87,7 +138,7 @@ bool Authorization_manager::update_account(const std::string& operator_name,
         QString line = in.readLine();
         const QStringList fields = line.split('|');
         if (fields.size() == 4 && fields[0] == QString::fromStdString(operator_name)) {
-            const QString salt = QString::number(QRandomGenerator::system()->generate64(), 16) + QString::number(QRandomGenerator::system()->generate64(), 16);
+            const QString salt = create_salt();
             const std::string hash = password_hasher_->hash_password(password, salt.toStdString());
             line = fields[0] + '|' + qlogin + '|' + salt + '|' + QString::fromStdString(hash);
             found = true;

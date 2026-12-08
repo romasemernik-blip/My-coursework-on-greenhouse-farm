@@ -1,3 +1,4 @@
+#include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
@@ -81,14 +82,14 @@ void MainWindow::on_add_bed_clicked() {
     if (!assign_agronomist_dialog(&agronomist_name)) return;
     try {
         Bed_management_service bed_service;
-        Bed& created_bed = bed_service.create_bed(*state_.model.greenhouse_, length, width, agronomist_name.toUtf8().toStdString());
+        bed_service.create_bed(*state_.model.greenhouse_, length, width, agronomist_name.toUtf8().toStdString());
         log(QString("Добавлена грядка размером %1×%2 м.").arg(length).arg(width));
         log_business_action(QString("Добавлена грядка %1×%2 м; агроном: %3").arg(length).arg(width).arg(agronomist_name));
         if (state_.model.act_log_) state_.model.act_log_->log_action("Оператор", state_.model.current_operator_name_.toUtf8().toStdString(), "Добавил грядку с проверкой геометрии");
         refresh_all_views();
     } catch (const Greenhouse_full_exception& e) {
         handle_exception(e, "Добавление грядки (недостаточно площади)");
-    } catch (const std::exception& e) {
+    } catch (const Greenhouse_exception& e) {
         handle_exception(e, "Добавление грядки (проверьте границы и пересечения)");
     }
 }
@@ -106,7 +107,7 @@ void MainWindow::on_remove_bed_clicked() {
         log("Грядка удалена.");
         log_business_action("Удалена грядка");
         refresh_all_views();
-    } catch (const std::exception& e) {
+    } catch (const Greenhouse_exception& e) {
         handle_exception(e, "Удаление грядки");
     }
 }
@@ -143,20 +144,20 @@ void MainWindow::on_plant_clicked(int slot_index) {
     QDialog dialog(this);
     dialog.setWindowTitle("Посадка культуры");
     dialog.setMinimumWidth(420);
-    auto* form = new QFormLayout(&dialog);
-    auto* crop_box = new QComboBox(&dialog);
+    auto* form = make_parent_owned<QFormLayout>(&dialog);
+    auto* crop_box = make_parent_owned<QComboBox>(&dialog);
     crop_box->addItems(items);
-    auto* count_spin = new QSpinBox(&dialog);
+    auto* count_spin = make_parent_owned<QSpinBox>(&dialog);
     count_spin->setRange(1, max_count);
     count_spin->setValue(std::min(4, max_count));
-    auto* agronomist_box = new QComboBox(&dialog);
+    auto* agronomist_box = make_parent_owned<QComboBox>(&dialog);
     for (const auto& person : state_.model.humans_) {
         if (person && person->get_role() == "Agronomist" && !is_agronomist_repairing(person->get_full_name()))
             agronomist_box->addItem(QString::fromStdString(person->get_full_name()));
     }
     if (!state_.model.current_selected_bed_->get_agronomist_name().empty())
         agronomist_box->setCurrentText(QString::fromStdString(state_.model.current_selected_bed_->get_agronomist_name()));
-    auto* capacity_label = new QLabel(&dialog);
+    auto* capacity_label = make_parent_owned<QLabel>(&dialog);
     auto update_capacity = [=]() {
         capacity_label->setText(QString("Максимум: %1 растений | Размер одного растения: %2 м² | Свободно: %3 м²")
             .arg(max_count).arg(plant_cell_area, 0, 'f', 2).arg(state_.model.current_selected_bed_->get_free_plant_area(), 0, 'f', 2));
@@ -166,7 +167,7 @@ void MainWindow::on_plant_clicked(int slot_index) {
     form->addRow("Количество:", count_spin);
     form->addRow("Ответственный агроном:", agronomist_box);
     form->addRow("Вместимость:", capacity_label);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -190,7 +191,7 @@ void MainWindow::on_plant_clicked(int slot_index) {
         log_business_action(QString("Посадка: %1 растений культуры «%2», агроном: %3").arg(count).arg(crop_box->currentText()).arg(agronomist_box->currentText()), "Агроном");
         refresh_all_views();
         save_current_data(false);
-    } catch (const std::exception& e) { handle_exception(e, "Посадка растений"); }
+    } catch (const Greenhouse_exception& e) { handle_exception(e, "Посадка растений"); }
 }
 
 void MainWindow::on_change_bed_agronomist_clicked() {
@@ -255,7 +256,7 @@ void MainWindow::on_water_clicked() {
         log("Грядка полита.");
         log_business_action("Полив грядки; агроном: " + QString::fromStdString(state_.model.current_selected_bed_->get_agronomist_name()), "Агроном");
         refresh_all_views();
-    } catch (const std::exception& e) {
+    } catch (const Greenhouse_exception& e) {
         if (selected_equipment) selected_equipment->turn_off();
         handle_exception(e, "Полив (влажность > 100% или проблема оборудования)");
     }
@@ -294,7 +295,7 @@ void MainWindow::on_fertilize_clicked() {
         log("Грядка удобрена.");
         log_business_action("Удобрение грядки; агроном: " + QString::fromStdString(state_.model.current_selected_bed_->get_agronomist_name()), "Агроном");
         refresh_all_views();
-    } catch (const std::exception& e) {
+    } catch (const Greenhouse_exception& e) {
         if (selected_equipment) selected_equipment->turn_off();
         handle_exception(e, "Удобрение (pH вышел за пределы или проблема оборудования)");
     }
@@ -324,7 +325,7 @@ void MainWindow::on_collect_to_storage_clicked() {
 
     try {
         const auto harvested = Bed_care_service{}.collect_mature(*state_.model.current_selected_bed_, state_.model.storage_, 1.5,
-            [](Plant*) {});
+            [](Plant*) { /* No per-plant callback is needed; the owning view refreshes after the batch operation. */ });
         if (harvested == 0) {
             log("Нет созревших растений.");
             return;
@@ -358,7 +359,7 @@ void MainWindow::on_remove_dead_clicked() {
             log_business_action(QString("Удаление погибших растений: %1; получено удобрения: %2 ед.").arg(removed).arg(removed * 0.25, 0, 'f', 2), "Агроном");
             refresh_all_views();
         }
-    } catch (const std::exception& e) {
+    } catch (const Greenhouse_exception& e) {
         handle_exception(e, "Удаление мертвых растений");
     }
 }

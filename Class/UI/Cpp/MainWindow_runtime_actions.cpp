@@ -1,3 +1,4 @@
+#include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
@@ -64,6 +65,7 @@
 #include <fstream>
 #include <filesystem>
 #include <algorithm>
+#include <array>
 #include <random>
 #include <stdexcept>
 #include <QStringList>
@@ -75,13 +77,14 @@ void MainWindow::on_game_tick() {
     try {
     const double previous_game_time = state_.model.time_manager_.get_total_hours();
     state_.model.time_manager_.tick(1.0);
-    const double simulated_hours = state_.model.time_manager_.get_total_hours() - previous_game_time;
-
-    if (simulated_hours > 0.0) {
+    if (const double simulated_hours = state_.model.time_manager_.get_total_hours() - previous_game_time;
+        simulated_hours > 0.0) {
         state_.runtime.weather_timer_ += simulated_hours;
         while (state_.runtime.weather_timer_ >= 24.0) {
             state_.runtime.weather_timer_ -= 24.0;
 
+            // Погодная модель не выполняет криптографических операций: mt19937
+            // используется только для визуально-игровой случайности и не для токенов/паролей.
             static std::random_device rd;
             static std::mt19937 gen(rd());
             // Взвешенная модель: снег редок вне холодного сезона, гроза реже дождя.
@@ -193,6 +196,8 @@ void MainWindow::on_game_tick() {
     schedule_auto_save();
     } catch (const std::exception& e) {
         handle_exception(e, "Обновление симуляции");
+    // Последний catch-all намеренно оставлен на границе Qt-таймера: даже
+    // неизвестное исключение не должно завершать приложение из игрового цикла.
     } catch (...) {
         QMessageBox::critical(this, "Ошибка симуляции",
             "Произошла неизвестная ошибка. Работа программы продолжится; проверьте журнал событий.");
@@ -209,10 +214,13 @@ void MainWindow::on_speed_changed(int index) {
         }
     }
     if (!is_admin) { state_.widgets.bottom_panel_->set_speed_multiplier(state_.model.time_manager_.get_speed_multiplier()); return; }
-    const double speeds[] = {0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 250.0, 500.0, 1000.0, 2500.0};
-    if (index >= 0 && index < 14) {
-        state_.model.time_manager_.set_speed_multiplier(speeds[index]);
-        state_.widgets.bottom_panel_->set_speed_text(QString("Скорость: x%1").arg(speeds[index]));
+    static constexpr std::array<double, 14> speeds{
+        0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0,
+        20.0, 50.0, 100.0, 250.0, 500.0, 1000.0, 2500.0};
+    if (index >= 0 && static_cast<std::size_t>(index) < speeds.size()) {
+        const double selected_speed = speeds[static_cast<std::size_t>(index)];
+        state_.model.time_manager_.set_speed_multiplier(selected_speed);
+        state_.widgets.bottom_panel_->set_speed_text(QString("Скорость: x%1").arg(selected_speed));
     }
 }
 
@@ -225,7 +233,7 @@ bool MainWindow::select_operator_dialog(bool is_startup) {
         return op && op->get_access_level() >= 5;
     };
 
-    Human* bootstrap_admin = nullptr;
+    const Human* bootstrap_admin = nullptr;
     bool admin_account_exists = false;
     for (const auto& person : state_.model.humans_) {
         if (!person || person->get_role() != "Operator") continue;
@@ -241,9 +249,9 @@ bool MainWindow::select_operator_dialog(bool is_startup) {
     dialog.setWindowTitle(attempt == 0 ? title : title + QString(" — попытка %1 из 4").arg(attempt + 1));
     dialog.setModal(true);
     dialog.setMinimumWidth(390);
-    auto* form = new QFormLayout(&dialog);
-    auto* login_edit = new QLineEdit(&dialog);
-    auto* password_edit = new QLineEdit(&dialog);
+    auto* form = make_parent_owned<QFormLayout>(&dialog);
+    auto* login_edit = make_parent_owned<QLineEdit>(&dialog);
+    auto* password_edit = make_parent_owned<QLineEdit>(&dialog);
     password_edit->setEchoMode(QLineEdit::Password);
     login_edit->setPlaceholderText("Логин");
     password_edit->setPlaceholderText("Пароль");
@@ -251,16 +259,16 @@ bool MainWindow::select_operator_dialog(bool is_startup) {
     form->addRow("Пароль:", password_edit);
     QLineEdit* confirm_edit = nullptr;
     if (bootstrap) {
-        confirm_edit = new QLineEdit(&dialog);
+        confirm_edit = make_parent_owned<QLineEdit>(&dialog);
         confirm_edit->setEchoMode(QLineEdit::Password);
         confirm_edit->setPlaceholderText("Повторите пароль");
         form->addRow("Подтверждение:", confirm_edit);
-        auto* hint = new QLabel("Первый вход: создайте учётную запись администратора.", &dialog);
+        auto* hint = make_parent_owned<QLabel>("Первый вход: создайте учётную запись администратора.", &dialog);
         hint->setWordWrap(true);
         hint->setStyleSheet("color: #64748b;");
         form->addRow(hint);
     }
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     buttons->button(QDialogButtonBox::Ok)->setText(bootstrap ? "Создать и войти" : "Войти");
     buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     form->addRow(buttons);
@@ -300,7 +308,7 @@ bool MainWindow::select_operator_dialog(bool is_startup) {
         continue;
     }
 
-    Human* selected_person = nullptr;
+    const Human* selected_person = nullptr;
     for (const auto& person : state_.model.humans_) {
         if (person && person->get_role() == "Operator" && person->get_full_name() == operator_name) {
             selected_person = person.get();

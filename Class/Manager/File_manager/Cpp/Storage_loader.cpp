@@ -1,10 +1,11 @@
+#include "Class/Manager/File_manager/Header/Path_utils.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Exception/Header/All_exception.h"
 #include <fstream>
 #include <filesystem>
 
 void Storage_loader::save_to_file(const std::string& path, const Storage& storage) {
-    std::ofstream file(std::filesystem::u8path(path));
+    std::ofstream file(path_from_utf8(path));
     if (!file.is_open()) throw File_open_exception(path, "writing");
 
     file << "[STORAGE_EXPORT]\n";
@@ -16,7 +17,7 @@ void Storage_loader::save_to_file(const std::string& path, const Storage& storag
 }
 
 void Storage_loader::load_from_file(const std::string& path, Storage& storage) {
-    std::ifstream file(std::filesystem::u8path(path));
+    std::ifstream file(path_from_utf8(path));
     if (!file.is_open()) throw File_open_exception(path, "reading");
 
     std::string line;

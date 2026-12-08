@@ -2,6 +2,8 @@
 #include "Class/Manager/Authorization/Header/Custom_aes_file_encryptor.h"
 
 #include <array>
+#include <cstddef>
+#include <string_view>
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
@@ -22,10 +24,10 @@ using key_words = std::array<std::uint32_t, 60>;
 
 using sbox_type = std::array<std::uint8_t, 256>;
 
-void fill_secure_random(std::uint8_t* destination, std::size_t size) {
+void fill_secure_random(std::byte* destination, std::size_t size) {
     auto* generator = QRandomGenerator::system();
-    for (std::size_t i = 0; i < size; ++i) {
-        destination[i] = static_cast<std::uint8_t>(generator->generate() & 0xFFu);
+    for (std::size_t index = 0; index < size; ++index) {
+        destination[index] = static_cast<std::byte>(generator->generate() & 0xFFu);
     }
 }
 
@@ -92,9 +94,48 @@ void mix_columns(block& s){for(int c=0;c<4;++c){auto a=s[4*c],b=s[4*c+1],d=s[4*c
 void inv_mix_columns(block& s){for(int c=0;c<4;++c){auto a=s[4*c],b=s[4*c+1],d=s[4*c+2],e=s[4*c+3];s[4*c]=gf_mul(a,14)^gf_mul(b,11)^gf_mul(d,13)^gf_mul(e,9);s[4*c+1]=gf_mul(a,9)^gf_mul(b,14)^gf_mul(d,11)^gf_mul(e,13);s[4*c+2]=gf_mul(a,13)^gf_mul(b,9)^gf_mul(d,14)^gf_mul(e,11);s[4*c+3]=gf_mul(a,11)^gf_mul(b,13)^gf_mul(d,9)^gf_mul(e,14);}}
 block encrypt(const block& plain,const key_words& rk,const sbox_type& sbox){block s=plain;add_round_key(s,&rk[0]);for(int r=1;r<=13;++r){sub_bytes(s,sbox);shift_rows(s);mix_columns(s);add_round_key(s,&rk[r*4]);}sub_bytes(s,sbox);shift_rows(s);add_round_key(s,&rk[56]);return s;}
 block decrypt(const block& cipher,const key_words& rk,const sbox_type& inv){block s=cipher;add_round_key(s,&rk[56]);inv_shift_rows(s);inv_sub_bytes(s,inv);for(int r=13;r>=1;--r){add_round_key(s,&rk[r*4]);inv_mix_columns(s);inv_shift_rows(s);inv_sub_bytes(s,inv);}add_round_key(s,&rk[0]);return s;}
-std::array<std::uint8_t,key_size> password_key(const std::string& password){std::array<std::uint8_t,key_size> k{};std::memcpy(k.data(),password.data(),std::min(password.size(),k.size()));return k;}
-std::string to_hex(const std::vector<std::uint8_t>& bytes){static const char* h="0123456789abcdef";std::string out;out.reserve(bytes.size()*2);for(auto b:bytes){out.push_back(h[b>>4]);out.push_back(h[b&15]);}return out;}
-bool from_hex(const std::string& s,std::vector<std::uint8_t>& out){if(s.size()%2)return false;out.clear();out.reserve(s.size()/2);auto val=[](char c)->int{if(c>='0'&&c<='9')return c-'0';if(c>='a'&&c<='f')return c-'a'+10;if(c>='A'&&c<='F')return c-'A'+10;return -1;};for(std::size_t i=0;i<s.size();i+=2){int a=val(s[i]),b=val(s[i+1]);if(a<0||b<0)return false;out.push_back(static_cast<std::uint8_t>((a<<4)|b));}return true;}
+std::array<std::uint8_t, key_size> password_key(std::string_view password) {
+    std::array<std::uint8_t, key_size> key{};
+    std::memcpy(key.data(), password.data(), std::min(password.size(), key.size()));
+    return key;
+}
+std::string to_hex(const std::vector<std::uint8_t>& bytes) {
+    static constexpr char hex_digits[] = "0123456789abcdef";
+    std::string result;
+    result.reserve(bytes.size() * 2);
+    for (const auto value : bytes) {
+        const std::byte byte = static_cast<std::byte>(value);
+        const auto numeric_value = std::to_integer<unsigned int>(byte);
+        result.push_back(hex_digits[numeric_value >> 4]);
+        result.push_back(hex_digits[numeric_value & 0x0fu]);
+    }
+    return result;
+}
+
+bool from_hex(const std::string& source, std::vector<std::uint8_t>& output) {
+    if (source.size() % 2 != 0) {
+        return false;
+    }
+    output.clear();
+    output.reserve(source.size() / 2);
+    const auto value_of = [](char character) {
+        if (character >= '0' && character <= '9') return character - '0';
+        if (character >= 'a' && character <= 'f') return character - 'a' + 10;
+        if (character >= 'A' && character <= 'F') return character - 'A' + 10;
+        return -1;
+    };
+    for (std::size_t index = 0; index < source.size(); index += 2) {
+        const int high = value_of(source[index]);
+        const int low = value_of(source[index + 1]);
+        if (high < 0 || low < 0) {
+            output.clear();
+            return false;
+        }
+        const std::byte decoded = static_cast<std::byte>((high << 4) | low);
+        output.push_back(std::to_integer<std::uint8_t>(decoded));
+    }
+    return true;
+}
 }
 
 namespace {
@@ -109,9 +150,10 @@ QByteArray hmac_sha256(const QByteArray& key, const QByteArray& message) {
     QByteArray inner_pad(block_size, '\0');
     QByteArray outer_pad(block_size, '\0');
     for (int i = 0; i < block_size; ++i) {
-        const auto byte = static_cast<unsigned char>(normalized_key.at(i));
-        inner_pad[i] = static_cast<char>(byte ^ 0x36u);
-        outer_pad[i] = static_cast<char>(byte ^ 0x5cu);
+        const std::byte key_byte = static_cast<std::byte>(
+            static_cast<unsigned char>(normalized_key.at(i)));
+        inner_pad[i] = static_cast<char>(std::to_integer<unsigned int>(key_byte ^ std::byte{0x36}));
+        outer_pad[i] = static_cast<char>(std::to_integer<unsigned int>(key_byte ^ std::byte{0x5c}));
     }
 
     inner_pad.append(message);
@@ -195,11 +237,13 @@ bool Custom_aes_password_hasher::verify_password(const std::string& password,
             return false;
         }
 
-        unsigned char difference = 0;
-        for (int i = 0; i < expected.size(); ++i) {
-            difference |= static_cast<unsigned char>(expected.at(i) ^ actual.at(i));
+        std::byte difference{};
+        for (int index = 0; index < expected.size(); ++index) {
+            const auto expected_byte = static_cast<std::byte>(static_cast<unsigned char>(expected.at(index)));
+            const auto actual_byte = static_cast<std::byte>(static_cast<unsigned char>(actual.at(index)));
+            difference |= expected_byte ^ actual_byte;
         }
-        return difference == 0;
+        return difference == std::byte{0};
     }
 
     // Совместимость с ранее созданными учётными записями. После смены пароля
@@ -211,11 +255,15 @@ bool Custom_aes_password_hasher::verify_password(const std::string& password,
     custom_aes::sbox_type sbox{};
     std::copy_n(record.begin(), 256, sbox.begin());
     std::array<bool, 256> seen{};
-    for (const auto byte : sbox) {
+    const bool is_permutation = std::all_of(sbox.cbegin(), sbox.cend(), [&seen](const auto byte) {
         if (seen[byte]) {
             return false;
         }
         seen[byte] = true;
+        return true;
+    });
+    if (!is_permutation) {
+        return false;
     }
 
     std::array<std::uint8_t, 256> inverse{};
@@ -243,7 +291,7 @@ bool Custom_aes_file_encryptor::encrypt_file(const std::string& input_path,
     custom_aes::sbox_type sbox{};
     custom_aes::shuffle_sbox(sbox);
     std::array<std::uint8_t,16> iv{};
-    custom_aes::fill_secure_random(iv.data(), iv.size());
+    custom_aes::fill_secure_random(reinterpret_cast<std::byte*>(iv.data()), iv.size());
     const auto rk=custom_aes::expand_key(custom_aes::password_key(password),sbox);
     output.write(reinterpret_cast<const char*>(sbox.data()),static_cast<std::streamsize>(sbox.size()));
     output.write(reinterpret_cast<const char*>(iv.data()),static_cast<std::streamsize>(iv.size()));

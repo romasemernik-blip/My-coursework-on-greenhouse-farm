@@ -1,36 +1,50 @@
+#include "Class/Manager/File_manager/Header/Path_utils.h"
 #include "Class/Greenhouse/Header/Greenhouse_manager.h"
 #include <fstream>
 #include <filesystem>
 #include <utility>
 #include <algorithm>
+#include <cstddef>
 #include <stdexcept>
 
 namespace {
 std::string encode_field(const std::string& value) {
     std::string out;
-    for (unsigned char c : value) {
-        if (c == '%' || c == '\t' || c == '\n' || c == '\r') {
-            static const char hex[] = "0123456789ABCDEF";
-            out.push_back('%'); out.push_back(hex[c >> 4]); out.push_back(hex[c & 15]);
-        } else out.push_back(static_cast<char>(c));
+    for (const char character : value) {
+        const std::byte byte = static_cast<std::byte>(static_cast<unsigned char>(character));
+        const auto code = std::to_integer<unsigned int>(byte);
+        if (code == '%' || code == '\t' || code == '\n' || code == '\r') {
+            static constexpr char hex[] = "0123456789ABCDEF";
+            out.push_back('%');
+            out.push_back(hex[code >> 4]);
+            out.push_back(hex[code & 15]);
+        } else {
+            out.push_back(static_cast<char>(code));
+        }
     }
     return out;
 }
 std::string decode_field(const std::string& value) {
     std::string out;
-    for (std::size_t i = 0; i < value.size(); ++i) {
-        if (value[i] == '%' && i + 2 < value.size()) {
-            auto digit = [](char c) {
-                if (c >= '0' && c <= '9') return c - '0';
-                if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-                if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    for (std::size_t index = 0; index < value.size(); ++index) {
+        const std::byte current = static_cast<std::byte>(static_cast<unsigned char>(value[index]));
+        if (current == static_cast<std::byte>('%') && index + 2 < value.size()) {
+            const auto digit = [](char character) {
+                if (character >= '0' && character <= '9') return character - '0';
+                if (character >= 'A' && character <= 'F') return character - 'A' + 10;
+                if (character >= 'a' && character <= 'f') return character - 'a' + 10;
                 return -1;
             };
-            const int hi = digit(value[i + 1]);
-            const int lo = digit(value[i + 2]);
-            if (hi >= 0 && lo >= 0) { out.push_back(static_cast<char>((hi << 4) | lo)); i += 2; continue; }
+            const int high = digit(value[index + 1]);
+            const int low = digit(value[index + 2]);
+            if (high >= 0 && low >= 0) {
+                const auto decoded = static_cast<unsigned char>((high << 4) | low);
+                out.push_back(static_cast<char>(static_cast<std::byte>(decoded)));
+                index += 2;
+                continue;
+            }
         }
-        out.push_back(value[i]);
+        out.push_back(value[index]);
     }
     return out;
 }
@@ -71,7 +85,7 @@ bool Greenhouse_manager::save_manifest(const std::string& path) const {
     return static_cast<bool>(out);
 }
 bool Greenhouse_manager::load_manifest(const std::string& path) {
-    std::ifstream in(std::filesystem::u8path(path));
+    std::ifstream in(path_from_utf8(path));
     if (!in) return false;
     std::string magic; std::getline(in, magic);
     if (magic != "GREENHOUSE_REGISTRY_V1") return false;
