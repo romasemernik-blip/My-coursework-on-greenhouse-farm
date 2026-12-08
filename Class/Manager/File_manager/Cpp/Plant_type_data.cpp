@@ -11,14 +11,14 @@ namespace {
 bool is_russian_label(std::string_view value) {
     if (value.empty()) return false;
     for (std::size_t i = 0; i < value.size();) {
-        const unsigned char c = static_cast<unsigned char>(value[i]);
+        const auto c = static_cast<unsigned char>(value[i]);
         if (c < 0x80) {
             if (!((c >= '0' && c <= '9') || c == ' ' || c == '-' || c == '_')) return false;
             ++i;
             continue;
         }
         if (i + 1 >= value.size()) return false;
-        const unsigned char next = static_cast<unsigned char>(value[i + 1]);
+        const auto next = static_cast<unsigned char>(value[i + 1]);
         if (const bool cyrillic = (c == 0xD0 && next >= 0x80 && next <= 0xBF) ||
                                   (c == 0xD1 && next >= 0x80 && next <= 0xBF); !cyrillic) {
             return false;

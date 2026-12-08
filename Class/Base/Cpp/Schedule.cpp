@@ -25,7 +25,7 @@ std::unique_ptr<Operation> Schedule::remove_operation(std::size_t index) {
 
 void Schedule::clear_operations() { operations_.clear(); }
 
-void Schedule::update(double dt) {
+void Schedule::update(double dt) const {
     if (is_paused_) {
         return;
     }

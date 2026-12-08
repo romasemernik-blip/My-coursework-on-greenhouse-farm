@@ -23,7 +23,7 @@ public:
     std::unique_ptr<Operation> remove_operation(std::size_t index);
     void clear_operations();
 
-    void update(double dt);
+    void update(double dt) const;
     void execute_all() const;
 
     void pause();

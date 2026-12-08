@@ -72,18 +72,18 @@
 
 namespace {
 void apply_schedule_field(MainWindowScheduleRecord& record,
-                          const std::string& key, const std::string& value) {
-    if (key == "name") record.name = value;
-    else if (key == "type") record.type = value;
-    else if (key == "bed") record.bed_index = std::stoi(value);
-    else if (key == "equipment") record.equipment_index = std::stoi(value);
-    else if (key == "effect") record.effect = std::stod(value);
-    else if (key == "energy") record.energy = std::stod(value);
-    else if (key == "interval") record.interval = std::stod(value);
-    else if (key == "first") record.first_run_delay = std::stod(value);
-    else if (key == "priority") record.priority = std::stoi(value);
-    else if (key == "elapsed") record.elapsed = std::stod(value);
-    else if (key == "pending") record.pending = std::stoi(value);
+                          std::string_view key, std::string_view value) {
+    if (key == "name") record.name = std::string(value);
+    else if (key == "type") record.type = std::string(value);
+    else if (key == "bed") record.bed_index = std::stoi(std::string(value));
+    else if (key == "equipment") record.equipment_index = std::stoi(std::string(value));
+    else if (key == "effect") record.effect = std::stod(std::string(value));
+    else if (key == "energy") record.energy = std::stod(std::string(value));
+    else if (key == "interval") record.interval = std::stod(std::string(value));
+    else if (key == "first") record.first_run_delay = std::stod(std::string(value));
+    else if (key == "priority") record.priority = std::stoi(std::string(value));
+    else if (key == "elapsed") record.elapsed = std::stod(std::string(value));
+    else if (key == "pending") record.pending = std::stoi(std::string(value));
 }
 }
 

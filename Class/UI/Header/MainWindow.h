@@ -124,10 +124,11 @@ protected:
     void collect_selected_plant();
     void remove_selected_plant();
     void create_warehouse();
-    void delete_greenhouse_from_catalog(QListWidget* list, const std::function<void()>& refresh_list);
+    template <typename RefreshList>
+    void delete_greenhouse_from_catalog(QListWidget* list, RefreshList&& refresh_list);
+    template <typename LoadFolder, typename SelectOperator>
     void select_greenhouse_from_catalog(QListWidget* list, QDialog* dialog,
-        const std::function<bool(const QString&)>& load_folder,
-        const std::function<bool(bool)>& select_operator);
+        LoadFolder&& load_folder, SelectOperator&& select_operator);
     void save_schedule_operation(const QString& operation_type, const QString& operation_name,
         int bed_index, int equipment_index, double effect, double interval,
         double first_run_delay, double energy_cost, int priority);

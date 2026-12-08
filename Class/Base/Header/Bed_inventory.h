@@ -21,6 +21,7 @@ public:
     void clear_plants();
     void clear_equipments();
     std::size_t get_plant_count() const noexcept;
+    const Collection<std::unique_ptr<Plant>>& get_plants() const noexcept { return plants_; }
     std::size_t get_equipment_count() const noexcept;
     Plant* get_plant(std::size_t index);
     const Plant* get_plant(std::size_t index) const;

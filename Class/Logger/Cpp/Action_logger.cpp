@@ -21,12 +21,8 @@ Action_logger::~Action_logger() noexcept {
     if (!file_.is_open()) {
         return;
     }
-    try {
-        file_.flush();
-        file_.close();
-    } catch (const std::ios_base::failure&) {
-        // Destructors must not propagate I/O failures.
-    }
+    file_.flush();
+    file_.close();
 }
 
 void Action_logger::log_action(const std::string& role, const std::string& name, const std::string& action) {

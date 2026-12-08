@@ -1,23 +1,24 @@
 #pragma once
 #include <memory>
 #include <string>
+#include <string_view>
 #include "Class/Manager/Authorization/Header/Password_hasher.h"
 #include "Class/Manager/Authorization/Header/Custom_aes_password_hasher.h"
 
 class Authorization_manager {
 public:
     explicit Authorization_manager(std::string credentials_file);
-    bool has_account(const std::string& operator_name) const;
-    bool create_account(const std::string& operator_name,
-                        const std::string& login,
-                        const std::string& password,
+    bool has_account(std::string_view operator_name) const;
+    bool create_account(std::string_view operator_name,
+                        std::string_view login,
+                        std::string_view password,
                         std::string* error = nullptr) const;
-    bool update_account(const std::string& operator_name, const std::string& login,
-                        const std::string& password, std::string* error = nullptr) const;
-    bool authenticate(const std::string& operator_name,
-                      const std::string& login,
-                      const std::string& password) const;
-    bool authenticate_by_login(const std::string& login, const std::string& password,
+    bool update_account(std::string_view operator_name, std::string_view login,
+                        std::string_view password, std::string* error = nullptr) const;
+    bool authenticate(std::string_view operator_name,
+                      std::string_view login,
+                      std::string_view password) const;
+    bool authenticate_by_login(std::string_view login, std::string_view password,
                                std::string* operator_name) const;
 private:
     std::string credentials_file_;

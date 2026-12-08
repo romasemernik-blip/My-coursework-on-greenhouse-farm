@@ -66,7 +66,7 @@ QString create_salt() {
 Authorization_manager::Authorization_manager(std::string path)
     : credentials_file_(std::move(path)) {}
 
-bool Authorization_manager::has_account(const std::string& operator_name) const {
+bool Authorization_manager::has_account(std::string_view operator_name) const {
     QFile file(QString::fromStdString(credentials_file_));
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return false;
     QTextStream in(&file);
@@ -78,8 +78,8 @@ bool Authorization_manager::has_account(const std::string& operator_name) const 
     return false;
 }
 
-bool Authorization_manager::create_account(const std::string& operator_name,
-        const std::string& login, const std::string& password, std::string* error) const {
+bool Authorization_manager::create_account(std::string_view operator_name,
+        std::string_view login, std::string_view password, std::string* error) const {
     if (!validate_credentials(login, password, error)) {
         return false;
     }
@@ -97,7 +97,8 @@ bool Authorization_manager::create_account(const std::string& operator_name,
     }
 
     const QString salt = create_salt();
-    const std::string encoded = password_hasher_->hash_password(password, salt.toStdString());
+    const std::string password_value(password);
+    const std::string encoded = password_hasher_->hash_password(password_value, salt.toStdString());
     if (encoded.empty()) {
         assign_error(error, "Не удалось сформировать проверочную запись пароля.");
         return false;
@@ -118,8 +119,8 @@ bool Authorization_manager::create_account(const std::string& operator_name,
     return true;
 }
 
-bool Authorization_manager::update_account(const std::string& operator_name,
-        const std::string& login, const std::string& password, std::string* error) const {
+bool Authorization_manager::update_account(std::string_view operator_name,
+        std::string_view login, std::string_view password, std::string* error) const {
     const QString qlogin = QString::fromUtf8(login.data(), static_cast<int>(login.size()));
     if (operator_name.empty() || password.size() < 8 ||
         !QRegularExpression("^[A-Za-z0-9_.-]{3,32}$").match(qlogin).hasMatch()) {
@@ -138,7 +139,8 @@ bool Authorization_manager::update_account(const std::string& operator_name,
         if (const QStringList fields = line.split('|');
             fields.size() == 4 && fields[0] == QString::fromUtf8(operator_name.data(), static_cast<int>(operator_name.size()))) {
             const QString salt = create_salt();
-            const std::string hash = password_hasher_->hash_password(password, salt.toStdString());
+            const std::string password_value(password);
+            const std::string hash = password_hasher_->hash_password(password_value, salt.toStdString());
             line = fields[0] + '|' + qlogin + '|' + salt + '|' + QString::fromStdString(hash);
             found = true;
         } else if (fields.size() == 4 && fields[1] == qlogin) {
@@ -162,8 +164,8 @@ bool Authorization_manager::update_account(const std::string& operator_name,
     out.flush(); return out.status() == QTextStream::Ok;
 }
 
-bool Authorization_manager::authenticate(const std::string& operator_name,
-        const std::string& login, const std::string& password) const {
+bool Authorization_manager::authenticate(std::string_view operator_name,
+        std::string_view login, std::string_view password) const {
     QFile file(QString::fromStdString(credentials_file_));
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return false;
     QTextStream in(&file);
@@ -172,22 +174,24 @@ bool Authorization_manager::authenticate(const std::string& operator_name,
         if (fields.size() != 4) continue;
         if (fields[0] == QString::fromUtf8(operator_name.data(), static_cast<int>(operator_name.size())) &&
             fields[1] == QString::fromUtf8(login.data(), static_cast<int>(login.size()))) {
-            return password_hasher_->verify_password(password, fields[2].toStdString(), fields[3].toStdString());
+            const std::string password_value(password);
+            return password_hasher_->verify_password(password_value, fields[2].toStdString(), fields[3].toStdString());
         }
     }
     return false;
 }
 
 
-bool Authorization_manager::authenticate_by_login(const std::string& login,
-        const std::string& password, std::string* operator_name) const {
+bool Authorization_manager::authenticate_by_login(std::string_view login,
+        std::string_view password, std::string* operator_name) const {
     QFile file(QString::fromStdString(credentials_file_));
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return false;
     QTextStream in(&file);
     while (!in.atEnd()) {
         const QStringList fields = in.readLine().split('|');
         if (fields.size() != 4 || fields[1] != QString::fromUtf8(login.data(), static_cast<int>(login.size()))) continue;
-        if (!password_hasher_->verify_password(password, fields[2].toStdString(), fields[3].toStdString()))
+        const std::string password_value(password);
+        if (!password_hasher_->verify_password(password_value, fields[2].toStdString(), fields[3].toStdString()))
             return false;
         if (operator_name) *operator_name = fields[0].toStdString();
         return true;

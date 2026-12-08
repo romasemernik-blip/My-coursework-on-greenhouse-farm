@@ -162,8 +162,9 @@ void MainWindow::on_create_greenhouse_clicked() {
     QMessageBox::information(this, "Теплица создана", "Теплица добавлена в реестр хозяйства. Для работы выберите её через кнопку «Выбрать теплицу».");
 }
 
+template <typename RefreshList>
 void MainWindowCore::delete_greenhouse_from_catalog(
-        QListWidget* list, const std::function<void()>& refresh_list) {
+        QListWidget* list, RefreshList&& refresh_list) {
     const QListWidgetItem* item = list != nullptr ? list->currentItem() : nullptr;
     if (item == nullptr) {
         QMessageBox::information(this, "Каталог теплиц", "Сначала выберите теплицу.");
@@ -195,10 +196,10 @@ void MainWindowCore::delete_greenhouse_from_catalog(
     refresh_list();
 }
 
+template <typename LoadFolder, typename SelectOperator>
 void MainWindowCore::select_greenhouse_from_catalog(
         QListWidget* list, QDialog* dialog,
-        const std::function<bool(const QString&)>& load_folder,
-        const std::function<bool(bool)>& select_operator) {
+        LoadFolder&& load_folder, SelectOperator&& select_operator) {
     const QListWidgetItem* item = list != nullptr ? list->currentItem() : nullptr;
     if (item == nullptr) {
         QMessageBox::information(this, "Каталог теплиц", "Сначала выберите теплицу.");

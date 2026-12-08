@@ -95,9 +95,9 @@ void choose_daily_weather(MainWindowState& state) {
     else state.model.current_weather_ = std::make_unique<Snow>();
 }
 
+template <typename LogMessage, typename RefreshWeather>
 void update_daily_weather(MainWindowState& state, double simulated_hours,
-                          const std::function<void(const QString&)>& log_message,
-                          const std::function<void()>& refresh_weather) {
+                          LogMessage&& log_message, RefreshWeather&& refresh_weather) {
     state.runtime.weather_timer_ += simulated_hours;
     while (state.runtime.weather_timer_ >= 24.0) {
         state.runtime.weather_timer_ -= 24.0;
