@@ -4,6 +4,7 @@
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
+#include <string_view>
 
 namespace {
 void trim(std::string& value) {
@@ -55,36 +56,36 @@ struct Plant_record {
     }
 };
 
-void apply_bed_field(Bed& bed, const std::string& key, const std::string& value) {
-    if (key == "row") bed.set_numb_row(std::stoi(value));
-    else if (key == "crop_row") bed.set_numb_crop_row(std::stoi(value));
-    else if (key == "length") bed.set_length(std::stod(value));
-    else if (key == "width") bed.set_width(std::stod(value));
-    else if (key == "light_intensity") bed.set_light_intensity(std::stod(value));
-    else if (key == "lighting_on") bed.set_lighting_on(std::stoi(value) != 0);
+void apply_bed_field(Bed& bed, std::string_view key, std::string_view value) {
+    if (key == "row") bed.set_numb_row(std::stoi(std::string(value)));
+    else if (key == "crop_row") bed.set_numb_crop_row(std::stoi(std::string(value)));
+    else if (key == "length") bed.set_length(std::stod(std::string(value)));
+    else if (key == "width") bed.set_width(std::stod(std::string(value)));
+    else if (key == "light_intensity") bed.set_light_intensity(std::stod(std::string(value)));
+    else if (key == "lighting_on") bed.set_lighting_on(std::stoi(std::string(value)) != 0);
     else if (key == "agronomist") bed.set_agronomist_name(value);
-    else if (key == "ph") bed.set_soil_ph(std::stod(value));
-    else if (key == "moisture") bed.set_moisture(std::stod(value));
-    else if (key == "readiness") bed.set_readiness(std::stod(value));
+    else if (key == "ph") bed.set_soil_ph(std::stod(std::string(value)));
+    else if (key == "moisture") bed.set_moisture(std::stod(std::string(value)));
+    else if (key == "readiness") bed.set_readiness(std::stod(std::string(value)));
 }
 
-void apply_plant_field(Plant_record& plant, const std::string& key, const std::string& value) {
-    if (key == "id") plant.id = value;
-    else if (key == "type") plant.type = value;
-    else if (key == "visual_id") plant.visual_id = value;
-    else if (key == "optimal_light") plant.optimal_light = std::stod(value);
-    else if (key == "height") plant.height = std::stod(value);
-    else if (key == "occupied_area") static_cast<void>(std::stod(value));
-    else if (key == "water_req") plant.water_requirement = std::stod(value);
-    else if (key == "opt_temp") plant.temperature = std::stod(value);
-    else if (key == "opt_hum") plant.humidity = std::stod(value);
-    else if (key == "opt_ph") plant.ph = std::stod(value);
-    else if (key == "opt_co2") plant.co2 = std::stod(value);
-    else if (key == "bed_slot") plant.bed_slot = std::stoi(value);
-    else if (key == "growth_speed") plant.growth_speed = std::stod(value);
-    else if (key == "stage") plant.stage = std::stoi(value);
-    else if (key == "stage_prog") plant.stage_progress = std::stod(value);
-    else if (key == "stage_dur") plant.stage_duration = std::stod(value);
+void apply_plant_field(Plant_record& plant, std::string_view key, std::string_view value) {
+    if (key == "id") plant.id = std::string(value);
+    else if (key == "type") plant.type = std::string(value);
+    else if (key == "visual_id") plant.visual_id = std::string(value);
+    else if (key == "optimal_light") plant.optimal_light = std::stod(std::string(value));
+    else if (key == "height") plant.height = std::stod(std::string(value));
+    else if (key == "occupied_area") static_cast<void>(std::stod(std::string(value)));
+    else if (key == "water_req") plant.water_requirement = std::stod(std::string(value));
+    else if (key == "opt_temp") plant.temperature = std::stod(std::string(value));
+    else if (key == "opt_hum") plant.humidity = std::stod(std::string(value));
+    else if (key == "opt_ph") plant.ph = std::stod(std::string(value));
+    else if (key == "opt_co2") plant.co2 = std::stod(std::string(value));
+    else if (key == "bed_slot") plant.bed_slot = std::stoi(std::string(value));
+    else if (key == "growth_speed") plant.growth_speed = std::stod(std::string(value));
+    else if (key == "stage") plant.stage = std::stoi(std::string(value));
+    else if (key == "stage_prog") plant.stage_progress = std::stod(std::string(value));
+    else if (key == "stage_dur") plant.stage_duration = std::stod(std::string(value));
 }
 }
 

@@ -90,8 +90,31 @@ void sub_bytes(block& s,const sbox_type& b){for(auto& x:s)x=b[x];}
 void inv_sub_bytes(block& s,const sbox_type& b){for(auto& x:s)x=b[x];}
 void shift_rows(block& s){block t=s;for(int r=1;r<4;++r)for(int c=0;c<4;++c)s[4*((c-r+4)%4)+r]=t[4*c+r];}
 void inv_shift_rows(block& s){block t=s;for(int r=1;r<4;++r)for(int c=0;c<4;++c)s[4*((c+r)%4)+r]=t[4*c+r];}
-void mix_columns(block& s){for(int c=0;c<4;++c){auto a=s[4*c],b=s[4*c+1],d=s[4*c+2],e=s[4*c+3];s[4*c]=gf_mul(a,2)^gf_mul(b,3)^d^e;s[4*c+1]=a^gf_mul(b,2)^gf_mul(d,3)^e;s[4*c+2]=a^b^gf_mul(d,2)^gf_mul(e,3);s[4*c+3]=gf_mul(a,3)^b^d^gf_mul(e,2);}}
-void inv_mix_columns(block& s){for(int c=0;c<4;++c){auto a=s[4*c],b=s[4*c+1],d=s[4*c+2],e=s[4*c+3];s[4*c]=gf_mul(a,14)^gf_mul(b,11)^gf_mul(d,13)^gf_mul(e,9);s[4*c+1]=gf_mul(a,9)^gf_mul(b,14)^gf_mul(d,11)^gf_mul(e,13);s[4*c+2]=gf_mul(a,13)^gf_mul(b,9)^gf_mul(d,14)^gf_mul(e,11);s[4*c+3]=gf_mul(a,11)^gf_mul(b,13)^gf_mul(d,9)^gf_mul(e,14);}}
+void mix_columns(block& state) {
+    for (int column = 0; column < 4; ++column) {
+        const auto a = state[4 * column];
+        const auto b = state[4 * column + 1];
+        const auto c = state[4 * column + 2];
+        const auto d = state[4 * column + 3];
+        state[4 * column] = gf_mul(a, 2) ^ gf_mul(b, 3) ^ c ^ d;
+        state[4 * column + 1] = a ^ gf_mul(b, 2) ^ gf_mul(c, 3) ^ d;
+        state[4 * column + 2] = a ^ b ^ gf_mul(c, 2) ^ gf_mul(d, 3);
+        state[4 * column + 3] = gf_mul(a, 3) ^ b ^ c ^ gf_mul(d, 2);
+    }
+}
+
+void inv_mix_columns(block& state) {
+    for (int column = 0; column < 4; ++column) {
+        const auto a = state[4 * column];
+        const auto b = state[4 * column + 1];
+        const auto c = state[4 * column + 2];
+        const auto d = state[4 * column + 3];
+        state[4 * column] = gf_mul(a, 14) ^ gf_mul(b, 11) ^ gf_mul(c, 13) ^ gf_mul(d, 9);
+        state[4 * column + 1] = gf_mul(a, 9) ^ gf_mul(b, 14) ^ gf_mul(c, 11) ^ gf_mul(d, 13);
+        state[4 * column + 2] = gf_mul(a, 13) ^ gf_mul(b, 9) ^ gf_mul(c, 14) ^ gf_mul(d, 11);
+        state[4 * column + 3] = gf_mul(a, 11) ^ gf_mul(b, 13) ^ gf_mul(c, 9) ^ gf_mul(d, 14);
+    }
+}
 block encrypt(const block& plain,const key_words& rk,const sbox_type& sbox){block s=plain;add_round_key(s,&rk[0]);for(int r=1;r<=13;++r){sub_bytes(s,sbox);shift_rows(s);mix_columns(s);add_round_key(s,&rk[r*4]);}sub_bytes(s,sbox);shift_rows(s);add_round_key(s,&rk[56]);return s;}
 block decrypt(const block& cipher,const key_words& rk,const sbox_type& inv){block s=cipher;add_round_key(s,&rk[56]);inv_shift_rows(s);inv_sub_bytes(s,inv);for(int r=13;r>=1;--r){add_round_key(s,&rk[r*4]);inv_mix_columns(s);inv_shift_rows(s);inv_sub_bytes(s,inv);}add_round_key(s,&rk[0]);return s;}
 std::array<std::uint8_t, key_size> password_key(std::string_view password) {
@@ -104,7 +127,7 @@ std::string to_hex(const std::vector<std::uint8_t>& bytes) {
     std::string result;
     result.reserve(bytes.size() * 2);
     for (const auto value : bytes) {
-        const std::byte byte = static_cast<std::byte>(value);
+        const auto byte = static_cast<std::byte>(value);
         const auto numeric_value = std::to_integer<unsigned int>(byte);
         result.push_back(hex_digits[numeric_value >> 4]);
         result.push_back(hex_digits[numeric_value & 0x0fu]);
@@ -131,7 +154,7 @@ bool from_hex(const std::string& source, std::vector<std::uint8_t>& output) {
             output.clear();
             return false;
         }
-        const std::byte decoded = static_cast<std::byte>((high << 4) | low);
+        const auto decoded = static_cast<std::byte>((high << 4) | low);
         output.push_back(std::to_integer<std::uint8_t>(decoded));
     }
     return true;
@@ -150,7 +173,7 @@ QByteArray hmac_sha256(const QByteArray& key, const QByteArray& message) {
     QByteArray inner_pad(block_size, '\0');
     QByteArray outer_pad(block_size, '\0');
     for (int i = 0; i < block_size; ++i) {
-        const std::byte key_byte = static_cast<std::byte>(
+        const auto key_byte = static_cast<std::byte>(
             static_cast<unsigned char>(normalized_key.at(i)));
         inner_pad[i] = static_cast<char>(std::to_integer<unsigned int>(key_byte ^ std::byte{0x36}));
         outer_pad[i] = static_cast<char>(std::to_integer<unsigned int>(key_byte ^ std::byte{0x5c}));
@@ -255,14 +278,11 @@ bool Custom_aes_password_hasher::verify_password(const std::string& password,
     custom_aes::sbox_type sbox{};
     std::copy_n(record.begin(), 256, sbox.begin());
     std::array<bool, 256> seen{};
-    const bool is_permutation = std::all_of(sbox.cbegin(), sbox.cend(), [&seen](const auto byte) {
-        if (seen[byte]) {
-            return false;
-        }
-        seen[byte] = true;
-        return true;
-    });
-    if (!is_permutation) {
+    if (const bool is_permutation = std::all_of(sbox.cbegin(), sbox.cend(), [&seen](const auto byte) {
+            if (seen[byte]) return false;
+            seen[byte] = true;
+            return true;
+        }); !is_permutation) {
         return false;
     }
 
@@ -274,12 +294,9 @@ bool Custom_aes_password_hasher::verify_password(const std::string& password,
     std::copy_n(record.begin() + 272, 16, cipher.begin());
     const auto round_keys = custom_aes::expand_key(custom_aes::password_key(password), sbox);
     const auto plain = custom_aes::decrypt(cipher, round_keys, inverse);
-    for (const auto byte : plain) {
-        if (byte != 0) {
-            return false;
-        }
-    }
-    return true;
+    return std::all_of(plain.cbegin(), plain.cend(), [](const auto byte) {
+        return byte == 0;
+    });
 }
 
 bool Custom_aes_file_encryptor::encrypt_file(const std::string& input_path,
@@ -316,8 +333,18 @@ bool Custom_aes_file_encryptor::decrypt_file(const std::string& input_path,
     std::ifstream input(input_path,std::ios::binary);if(!input)return false;
     custom_aes::sbox_type sbox{};
     if(!input.read(reinterpret_cast<char*>(sbox.data()),256))return false;
-    std::array<bool,256> seen{};for(auto b:sbox){if(seen[b])return false;seen[b]=true;}
-    std::array<std::uint8_t,256> inverse{};for(int i=0;i<256;++i)inverse[sbox[i]]=static_cast<std::uint8_t>(i);
+    std::array<bool, 256> seen{};
+    if (!std::all_of(sbox.cbegin(), sbox.cend(), [&seen](const auto value) {
+            if (seen[value]) return false;
+            seen[value] = true;
+            return true;
+        })) {
+        return false;
+    }
+    std::array<std::uint8_t, 256> inverse{};
+    for (std::size_t index = 0; index < inverse.size(); ++index) {
+        inverse[sbox[index]] = static_cast<std::uint8_t>(index);
+    }
     std::array<std::uint8_t,16> iv{};if(!input.read(reinterpret_cast<char*>(iv.data()),16))return false;
     custom_aes::block check_cipher{};if(!input.read(reinterpret_cast<char*>(check_cipher.data()),16))return false;
     const auto rk=custom_aes::expand_key(custom_aes::password_key(password),sbox);

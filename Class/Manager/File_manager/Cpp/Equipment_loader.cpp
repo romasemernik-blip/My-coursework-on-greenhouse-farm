@@ -10,6 +10,7 @@
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
+#include <string_view>
 
 namespace {
 void trim(std::string& value) {
@@ -43,23 +44,23 @@ struct Equipment_record {
 };
 
 void apply_equipment_field(Equipment_record& record,
-                           const std::string& key,
-                           const std::string& value) {
-    if (key == "type") record.type = value;
-    else if (key == "name") record.name = value;
-    else if (key == "energy") record.energy = std::stod(value);
+                           std::string_view key,
+                           std::string_view value) {
+    if (key == "type") record.type = std::string(value);
+    else if (key == "name") record.name = std::string(value);
+    else if (key == "energy") record.energy = std::stod(std::string(value));
     else if (key == "broken") record.broken = (value == "1");
     else if (key == "on") record.is_on = (value == "1");
-    else if (key == "wear") record.wear = std::stod(value);
+    else if (key == "wear") record.wear = std::stod(std::string(value));
     else if (key == "repairing") record.repairing = (value == "1");
-    else if (key == "repair_agronomist") record.repair_agronomist = value;
-    else if (key == "repair_agronomists") record.repair_agronomists = value;
-    else if (key == "repair_hours") record.repair_hours = std::stod(value);
-    else if (key == "resource") record.resource = std::stod(value);
-    else if (key == "consumption") record.consumption = std::stod(value);
-    else if (key == "brightness") record.brightness = std::stod(value);
-    else if (key == "spectrum") record.spectrum = std::stod(value);
-    else if (key == "sensor_value") record.sensor_value = std::stod(value);
+    else if (key == "repair_agronomist") record.repair_agronomist = std::string(value);
+    else if (key == "repair_agronomists") record.repair_agronomists = std::string(value);
+    else if (key == "repair_hours") record.repair_hours = std::stod(std::string(value));
+    else if (key == "resource") record.resource = std::stod(std::string(value));
+    else if (key == "consumption") record.consumption = std::stod(std::string(value));
+    else if (key == "brightness") record.brightness = std::stod(std::string(value));
+    else if (key == "spectrum") record.spectrum = std::stod(std::string(value));
+    else if (key == "sensor_value") record.sensor_value = std::stod(std::string(value));
 }
 
 void restore_repair_state(Equipment& equipment, const Equipment_record& record) {
@@ -82,8 +83,7 @@ void restore_repair_state(Equipment& equipment, const Equipment_record& record) 
         const auto end = record.repair_agronomists.find(';', begin);
         const auto length = end == std::string::npos
             ? std::string::npos : end - begin;
-        const std::string repairer = record.repair_agronomists.substr(begin, length);
-        if (!repairer.empty()) {
+        if (const std::string repairer = record.repair_agronomists.substr(begin, length); !repairer.empty()) {
             if (!equipment.get_repair_in_progress()) {
                 equipment.start_repair(repairer, record.repair_hours);
             } else {

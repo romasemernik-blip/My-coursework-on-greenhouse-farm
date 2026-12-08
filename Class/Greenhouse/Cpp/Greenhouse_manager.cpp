@@ -11,7 +11,7 @@ namespace {
 std::string encode_field(const std::string& value) {
     std::string out;
     for (const char character : value) {
-        const std::byte byte = static_cast<std::byte>(static_cast<unsigned char>(character));
+        const auto byte = static_cast<std::byte>(static_cast<unsigned char>(character));
         const auto code = std::to_integer<unsigned int>(byte);
         if (code == '%' || code == '\t' || code == '\n' || code == '\r') {
             static constexpr char hex[] = "0123456789ABCDEF";
@@ -26,25 +26,28 @@ std::string encode_field(const std::string& value) {
 }
 std::string decode_field(const std::string& value) {
     std::string out;
-    for (std::size_t index = 0; index < value.size(); ++index) {
-        const std::byte current = static_cast<std::byte>(static_cast<unsigned char>(value[index]));
-        if (current == static_cast<std::byte>('%') && index + 2 < value.size()) {
-            const auto digit = [](char character) {
-                if (character >= '0' && character <= '9') return character - '0';
-                if (character >= 'A' && character <= 'F') return character - 'A' + 10;
-                if (character >= 'a' && character <= 'f') return character - 'a' + 10;
-                return -1;
-            };
+    out.reserve(value.size());
+    const auto digit = [](char character) {
+        if (character >= '0' && character <= '9') return character - '0';
+        if (character >= 'A' && character <= 'F') return character - 'A' + 10;
+        if (character >= 'a' && character <= 'f') return character - 'a' + 10;
+        return -1;
+    };
+
+    for (std::size_t index = 0; index < value.size();) {
+        if (const auto current = static_cast<std::byte>(static_cast<unsigned char>(value[index]));
+            current == static_cast<std::byte>('%') && index + 2 < value.size()) {
             const int high = digit(value[index + 1]);
             const int low = digit(value[index + 2]);
             if (high >= 0 && low >= 0) {
                 const auto decoded = static_cast<unsigned char>((high << 4) | low);
                 out.push_back(static_cast<char>(static_cast<std::byte>(decoded)));
-                index += 2;
+                index += 3;
                 continue;
             }
         }
         out.push_back(value[index]);
+        ++index;
     }
     return out;
 }
@@ -89,7 +92,7 @@ bool Greenhouse_manager::load_manifest(const std::string& path) {
     if (!in) return false;
     std::string magic; std::getline(in, magic);
     if (magic != "GREENHOUSE_REGISTRY_V1") return false;
-    std::size_t active = static_cast<std::size_t>(-1);
+    auto active = static_cast<std::size_t>(-1);
     in >> active; in.ignore(1, '\n');
     std::vector<Greenhouse_entry> loaded;
     std::string line;

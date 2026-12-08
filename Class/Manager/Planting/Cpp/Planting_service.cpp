@@ -18,12 +18,17 @@ std::vector<Plant*> Planting_service::plant(Bed& bed, const Plant_type_data& typ
     if (count > maximum_capacity(bed))
         throw Invalid_argument_exception("capacity", "На грядке недостаточно свободного места для выбранного количества растений");
     std::vector<bool> occupied(capacity, false);
-    for (std::size_t i = 0; i < bed.get_plant_count(); ++i) {
-        const Plant* existing = bed.get_plant(i);
-        if (!existing) continue;
-        int slot = existing->get_bed_slot_index();
-        if (slot < 0) slot = static_cast<int>(i);
-        if (slot >= 0 && static_cast<std::size_t>(slot) < capacity) occupied[static_cast<std::size_t>(slot)] = true;
+    for (std::size_t plant_index = 0; plant_index < bed.get_plant_count(); ++plant_index) {
+        const Plant* existing = bed.get_plant(plant_index);
+        if (existing == nullptr) {
+            continue;
+        }
+        const int configured_slot = existing->get_bed_slot_index();
+        const std::size_t slot = configured_slot < 0
+            ? plant_index : static_cast<std::size_t>(configured_slot);
+        if (slot < capacity) {
+            occupied[slot] = true;
+        }
     }
     std::vector<std::size_t> chosen_slots;
     chosen_slots.reserve(count);
@@ -37,7 +42,7 @@ std::vector<Plant*> Planting_service::plant(Bed& bed, const Plant_type_data& typ
     std::vector<Plant*> planted;
     planted.reserve(count);
     for (std::size_t slot : chosen_slots) {
-        const auto id = std::string("plant_") + std::to_string(sequence.fetch_add(1));
+        const std::string id = std::string("plant_") + std::to_string(sequence.fetch_add(1));
         auto plant = std::make_unique<Plant>(id, type.get_type_name(), 1.0,
             type.get_water_requirement(), type.get_optimal_temperature(), type.get_optimal_humidity());
         plant->set_occupied_area(plant_footprint_area);

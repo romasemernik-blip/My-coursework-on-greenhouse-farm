@@ -69,6 +69,135 @@
 #include <stdexcept>
 #include <QStringList>
 #include <QTextStream>
+#include <utility>
+
+namespace {
+bool validate_source_folder(QWidget* parent, const QString& directory) {
+    const QStringList required_files = {"beds.txt", "equipment.txt", "progress.txt"};
+    QStringList missing;
+    for (const QString& name : required_files) {
+        const QFileInfo info(QDir(directory).filePath(name));
+        if (!info.exists() || !info.isFile() || !info.isReadable()) missing << name;
+    }
+    if (missing.isEmpty()) return true;
+    QMessageBox::warning(parent, "Неполный набор исходных данных",
+        "В выбранной папке отсутствуют или недоступны файлы:\n- " + missing.join("\n- ") +
+        "\n\nНужны beds.txt, equipment.txt и progress.txt. Файл humans.txt нужен только при первом запуске хозяйства.");
+    return false;
+}
+
+bool ensure_shared_human_file(QWidget* parent, const MainWindowState& state,
+                              const QString& directory) {
+    if (QFileInfo::exists(state.paths.farm_humans_path_)) return true;
+    const QString source = QFileDialog::getOpenFileName(parent,
+        "Выберите файл общего персонала", QDir(directory).absolutePath(), "Файлы сотрудников (*.txt)");
+    if (!source.isEmpty() && QFile::copy(source, state.paths.farm_humans_path_)) return true;
+    QMessageBox::warning(parent, "Нет общего файла персонала",
+        "Для первого запуска нужен humans.txt в папке первой теплицы. После переноса персонал будет общим для хозяйства.");
+    return false;
+}
+
+void activate_greenhouse_directory(MainWindowState& state, const QString& directory) {
+    const std::string path = directory.toUtf8().toStdString();
+    if (!state.model.greenhouse_manager_.contains_directory(path)) {
+        const QString default_name = QFileInfo(directory).fileName().isEmpty()
+            ? QString("Теплица") : QFileInfo(directory).fileName();
+        state.model.greenhouse_manager_.add_greenhouse(default_name.toUtf8().toStdString(), path);
+    }
+    const auto& entries = state.model.greenhouse_manager_.all();
+    for (std::size_t index = 0; index < entries.size(); ++index) {
+        if (entries[index].data_directory == path) {
+            state.model.greenhouse_manager_.set_active(index);
+            break;
+        }
+    }
+    state.model.greenhouse_ = &state.model.greenhouse_manager_.active_model();
+    state.model.schedule_.clear_operations();
+    state.model.greenhouse_->clear_beds();
+    state.model.greenhouse_->clear_equipment();
+    state.model.storage_.clear();
+    state.model.humans_.clear();
+    state.model.current_selected_bed_ = nullptr;
+    state.model.current_operator_name_.clear();
+}
+
+void load_greenhouse_configuration(Greenhouse& greenhouse, const QString& directory) {
+    greenhouse.set_name(QFileInfo(directory).fileName().toUtf8().toStdString());
+    greenhouse.set_length(20.0);
+    greenhouse.set_width(10.0);
+    greenhouse.set_height(4.0);
+    greenhouse.set_max_energy(10000.0);
+    greenhouse.set_current_energy(10000.0);
+
+    QFile config(QDir(directory).filePath("greenhouse.txt"));
+    if (!config.open(QIODevice::ReadOnly | QIODevice::Text)) return;
+    QTextStream input(&config);
+    while (!input.atEnd()) {
+        const QString line = input.readLine().trimmed();
+        const int separator = line.indexOf('=');
+        if (separator <= 0) continue;
+        const QString key = line.left(separator).trimmed();
+        bool ok = false;
+        const double value = line.mid(separator + 1).trimmed().toDouble(&ok);
+        if (!ok || value <= 0.0) continue;
+        if (key == "length") greenhouse.set_length(value);
+        else if (key == "width") greenhouse.set_width(value);
+        else if (key == "height") greenhouse.set_height(value);
+        else if (key == "max_energy") {
+            greenhouse.set_max_energy(value);
+            greenhouse.set_current_energy(value);
+        }
+    }
+}
+
+void restore_legacy_plant_visuals(MainWindowState& state) {
+    Greenhouse* greenhouse = state.model.greenhouse_;
+    const auto& types = state.model.file_manager_.get_plant_types();
+    for (std::size_t bed_index = 0; bed_index < greenhouse->get_bed_count(); ++bed_index) {
+        Bed* bed = greenhouse->get_bed(bed_index);
+        if (bed == nullptr) continue;
+        for (std::size_t plant_index = 0; plant_index < bed->get_plant_count(); ++plant_index) {
+            Plant* plant = bed->get_plant(plant_index);
+            if (plant == nullptr || !plant->get_visual_id().empty()) continue;
+            const QString stored_type = QString::fromStdString(plant->get_type());
+            for (const auto& type_data : types) {
+                const QString visual_id = QString::fromStdString(type_data.get_visual_id());
+                const bool matches = type_data.get_type_name() == plant->get_type() ||
+                    visual_id.compare(stored_type, Qt::CaseInsensitive) == 0;
+                if (!matches) continue;
+                plant->set_visual_id(type_data.get_visual_id());
+                plant->set_optimal_light_intensity(type_data.get_optimal_light_intensity());
+                break;
+            }
+        }
+    }
+}
+
+void preload_bed_visuals(MainWindowState& state) {
+    if (state.widgets.bottom_panel_ != nullptr) {
+        state.widgets.bottom_panel_->set_speed_multiplier(state.model.time_manager_.get_speed_multiplier());
+    }
+    if (state.widgets.beds_widget_ == nullptr) return;
+    state.widgets.beds_widget_->set_visual_root(QCoreApplication::applicationDirPath() + "/visuals");
+    QStringList visual_ids;
+    for (const auto& type_data : state.model.file_manager_.get_plant_types()) {
+        visual_ids << QString::fromStdString(type_data.get_visual_id());
+    }
+    state.widgets.beds_widget_->preload_plant_visuals(visual_ids);
+    state.widgets.beds_widget_->set_greenhouse_available(true);
+}
+
+std::pair<std::size_t, std::size_t> count_staff(const std::vector<std::unique_ptr<Human>>& humans) {
+    std::size_t operators = 0;
+    std::size_t agronomists = 0;
+    for (const auto& person : humans) {
+        if (person == nullptr) continue;
+        if (person->get_role() == "Operator") ++operators;
+        else if (person->get_role() == "Agronomist") ++agronomists;
+    }
+    return {operators, agronomists};
+}
+}
 
 MainWindowCore::MainWindowCore(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle("Симулятор управления теплицей");
@@ -300,54 +429,14 @@ bool MainWindow::create_initial_farm_without_files() {
 }
 
 bool MainWindow::load_source_folder(const QString& dir) {
-    const QStringList required_files = {
-        "beds.txt", "equipment.txt", "progress.txt"
-    };
-    QStringList missing;
-    for (const QString& name : required_files) {
-        const QFileInfo info(QDir(dir).filePath(name));
-        if (!info.exists() || !info.isFile() || !info.isReadable()) missing << name;
-    }
-    if (!missing.isEmpty()) {
-        QMessageBox::warning(this, "Неполный набор исходных данных",
-            "В выбранной папке отсутствуют или недоступны файлы:\n- " + missing.join("\n- ") +
-            "\n\nНужны beds.txt, equipment.txt и progress.txt. Файл humans.txt нужен только при первом запуске хозяйства.");
-        return false;
-    }
-    // Кадровый состав принадлежит всему хозяйству. При первом запуске переносим
-    // исходный humans.txt из первой выбранной теплицы в общий каталог хозяйства.
-    if (!QFileInfo::exists(state_.paths.farm_humans_path_)) {
-        const QString employees_file = QFileDialog::getOpenFileName(this, "Выберите файл общего персонала", QDir(dir).absolutePath(), "Файлы сотрудников (*.txt)");
-        if (employees_file.isEmpty() || !QFile::copy(employees_file, state_.paths.farm_humans_path_)) {
-            QMessageBox::warning(this, "Нет общего файла персонала",
-                "Для первого запуска нужен humans.txt в папке первой теплицы. После переноса персонал будет общим для хозяйства.");
-            return false;
-        }
-    }
+    if (!validate_source_folder(this, dir)) return false;
+    if (!ensure_shared_human_file(this, state_, dir)) return false;
 
     try {
-        // Перед переключением сохраняем предыдущую теплицу.
-        if (!state_.paths.current_save_folder_.isEmpty() && state_.paths.current_save_folder_ != dir) save_current_data(false);
-        if (!state_.model.greenhouse_manager_.contains_directory(dir.toUtf8().toStdString())) {
-            const QString default_name = QFileInfo(dir).fileName().isEmpty() ? "Теплица" : QFileInfo(dir).fileName();
-            state_.model.greenhouse_manager_.add_greenhouse(default_name.toUtf8().toStdString(), dir.toUtf8().toStdString());
+        if (!state_.paths.current_save_folder_.isEmpty() && state_.paths.current_save_folder_ != dir) {
+            save_current_data(false);
         }
-        for (std::size_t index = 0; index < state_.model.greenhouse_manager_.all().size(); ++index) {
-            if (state_.model.greenhouse_manager_.all()[index].data_directory == dir.toUtf8().toStdString()) {
-                state_.model.greenhouse_manager_.set_active(index);
-                break;
-            }
-        }
-        state_.model.greenhouse_ = &state_.model.greenhouse_manager_.active_model();
-        // Сначала удаляем автооперации: их callbacks могут ссылаться на старое оборудование/грядки.
-        state_.model.schedule_.clear_operations();
-        // Сброс модели перед повторной загрузкой, чтобы данные не дублировались.
-        state_.model.greenhouse_->clear_beds();
-        state_.model.greenhouse_->clear_equipment();
-        state_.model.storage_.clear();
-        state_.model.humans_.clear();
-        state_.model.current_selected_bed_ = nullptr;
-        state_.model.current_operator_name_.clear();
+        activate_greenhouse_directory(state_, dir);
 
         const QString project_data_root = QCoreApplication::applicationDirPath() + "/project_data";
         const QString shared_plant_catalogue = QDir(project_data_root).filePath("cultures/plant_types.txt");
@@ -355,90 +444,35 @@ bool MainWindow::load_source_folder(const QString& dir) {
             throw File_open_exception(shared_plant_catalogue.toUtf8().toStdString(), "reading");
         }
         state_.model.file_manager_.load_plant_types(shared_plant_catalogue.toUtf8().toStdString());
-        // Размеры и энергетический лимит, введённые в едином диалоге создания,
-        // применяются до загрузки грядок, чтобы геометрия проверялась по реальным размерам.
-        state_.model.greenhouse_->set_name(QFileInfo(dir).fileName().toUtf8().toStdString());
-        state_.model.greenhouse_->set_length(20.0);
-        state_.model.greenhouse_->set_width(10.0);
-        state_.model.greenhouse_->set_height(4.0);
-        state_.model.greenhouse_->set_max_energy(10000.0);
-        state_.model.greenhouse_->set_current_energy(10000.0);
-        QFile greenhouse_config(QDir(dir).filePath("greenhouse.txt"));
-        if (greenhouse_config.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            QTextStream config_in(&greenhouse_config);
-            while (!config_in.atEnd()) {
-                const QString line = config_in.readLine().trimmed();
-                const int separator = line.indexOf('=');
-                if (separator <= 0) continue;
-                const QString key = line.left(separator).trimmed();
-                bool ok = false;
-                const double value = line.mid(separator + 1).trimmed().toDouble(&ok);
-                if (!ok) continue;
-                if (key == "length" && value > 0.0) state_.model.greenhouse_->set_length(value);
-                else if (key == "width" && value > 0.0) state_.model.greenhouse_->set_width(value);
-                else if (key == "height" && value > 0.0) state_.model.greenhouse_->set_height(value);
-                else if (key == "max_energy" && value > 0.0) {
-                    state_.model.greenhouse_->set_max_energy(value);
-                    state_.model.greenhouse_->set_current_energy(value);
-                }
-            }
-        }
-        state_.model.file_manager_.load_all(dir.toUtf8().toStdString(), *state_.model.greenhouse_, state_.model.storage_, state_.model.time_manager_);
+        load_greenhouse_configuration(*state_.model.greenhouse_, dir);
+        state_.model.file_manager_.load_all(dir.toUtf8().toStdString(), *state_.model.greenhouse_,
+            state_.model.storage_, state_.model.time_manager_);
         load_farm_shared_state();
         state_.paths.current_save_folder_ = dir;
-        // Восстанавливаем visual_id и световые параметры растений из справочника,
-        // если открыта старая версия beds.txt без этих полей.
-        for (std::size_t bi = 0; bi < state_.model.greenhouse_->get_bed_count(); ++bi) {
-            Bed* bed = state_.model.greenhouse_->get_bed(bi);
-            for (std::size_t pi = 0; pi < bed->get_plant_count(); ++pi) {
-                Plant* plant = bed->get_plant(pi);
-                if (!plant || !plant->get_visual_id().empty()) continue;
-                for (const auto& type_data : state_.model.file_manager_.get_plant_types()) {
-                    const QString stored_type = QString::fromStdString(plant->get_type());
-                    const QString stored_visual_id = QString::fromStdString(type_data.get_visual_id());
-                    if (type_data.get_type_name() == plant->get_type() || stored_visual_id.compare(stored_type, Qt::CaseInsensitive) == 0) {
-                        plant->set_visual_id(type_data.get_visual_id());
-                        plant->set_optimal_light_intensity(type_data.get_optimal_light_intensity());
-                        break;
-                    }
-                }
-            }
-        }
+        restore_legacy_plant_visuals(state_);
         load_schedule_data();
-        if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->set_speed_multiplier(state_.model.time_manager_.get_speed_multiplier());
-        if (state_.widgets.beds_widget_) {
-            state_.widgets.beds_widget_->set_visual_root(QCoreApplication::applicationDirPath() + "/visuals");
-            QStringList visual_ids;
-            for (const auto& type_data : state_.model.file_manager_.get_plant_types())
-                visual_ids << QString::fromStdString(type_data.get_visual_id());
-            state_.widgets.beds_widget_->preload_plant_visuals(visual_ids);
-            state_.widgets.beds_widget_->set_greenhouse_available(true);
-        }
+        preload_bed_visuals(state_);
+
         auto loaded_humans = Human_loader::load(state_.paths.farm_humans_path_.toUtf8().toStdString());
         for (auto& human : loaded_humans) {
-            if (human) state_.model.humans_.push_back(std::move(human));
+            if (human != nullptr) state_.model.humans_.push_back(std::move(human));
         }
-
-        const auto operator_count = std::count_if(state_.model.humans_.begin(), state_.model.humans_.end(), [](const auto& person) {
-            return person && person->get_role() == "Operator";
-        });
-        const auto agronomist_count = std::count_if(state_.model.humans_.begin(), state_.model.humans_.end(), [](const auto& person) {
-            return person && person->get_role() == "Agronomist";
-        });
+        const auto [operator_count, agronomist_count] = count_staff(state_.model.humans_);
         if (operator_count == 0) {
-            QMessageBox::warning(this, "Нет операторов", "В humans.txt не найден ни один сотрудник с role=Operator.");
+            QMessageBox::warning(this, "Нет операторов",
+                "В humans.txt не найден ни один сотрудник с role=Operator.");
             return false;
         }
 
-        state_.paths.current_save_folder_ = dir;
-        state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+        state_.model.greenhouse_manager_.save_manifest(
+            state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
         state_.widgets.operator_label_->setText("Текущий оператор: Не выбран");
         refresh_all_views();
         if (state_.model.sys_log_) {
             state_.model.sys_log_->log("Загружена папка исходных данных: " + dir.toUtf8().toStdString());
             state_.model.sys_log_->log("Загружено сотрудников: " + std::to_string(state_.model.humans_.size()) +
-                          ", операторов: " + std::to_string(operator_count) +
-                          ", агрономов: " + std::to_string(agronomist_count));
+                ", операторов: " + std::to_string(operator_count) +
+                ", агрономов: " + std::to_string(agronomist_count));
         }
         log(QString("Исходные данные загружены. Персонал: %1, операторы: %2, агрономы: %3.")
             .arg(state_.model.humans_.size()).arg(operator_count).arg(agronomist_count));

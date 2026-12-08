@@ -158,7 +158,7 @@ void MainWindow::on_add_human_clicked() {
         password_edit->setVisible(is_operator);
         confirm_password_edit->setVisible(is_operator);
         // Скрываем и подписи полей, а не только сами виджеты.
-        if (auto* layout = qobject_cast<QFormLayout*>(shift_box->parentWidget()->layout())) {
+        if (const auto* layout = qobject_cast<const QFormLayout*>(shift_box->parentWidget()->layout())) {
             if (QWidget* label = layout->labelForField(shift_box)) label->setVisible(is_operator);
             if (QWidget* label = layout->labelForField(access_level)) label->setVisible(is_operator);
             if (QWidget* label = layout->labelForField(start_year)) label->setVisible(!is_operator);
@@ -175,16 +175,18 @@ void MainWindow::on_add_human_clicked() {
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&]() {
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog,
+        [&dialog, first_name, last_name, role_box, login_edit, password_edit, confirm_password_edit]() {
         if (first_name->text().trimmed().isEmpty() || last_name->text().trimmed().isEmpty()) {
             QMessageBox::warning(&dialog, "Не заполнены данные", "Имя и фамилия обязательны.");
             return;
         }
-        if (role_box->currentData().toString() == "Operator") {
-            if (!QRegularExpression("^[A-Za-z0-9_.-]{3,32}$").match(login_edit->text().trimmed()).hasMatch() || login_edit->text().trimmed().isEmpty() || password_edit->text().size() < 8 || password_edit->text() != confirm_password_edit->text()) {
-                QMessageBox::warning(&dialog, "Данные учётной записи", "Укажите логин, пароль не короче 8 символов и повторите пароль без ошибок.");
-                return;
-            }
+        if (role_box->currentData().toString() == "Operator" &&
+            (!QRegularExpression("^[A-Za-z0-9_.-]{3,32}$").match(login_edit->text().trimmed()).hasMatch() ||
+             login_edit->text().trimmed().isEmpty() || password_edit->text().size() < 8 ||
+             password_edit->text() != confirm_password_edit->text())) {
+            QMessageBox::warning(&dialog, "Данные учётной записи", "Укажите логин, пароль не короче 8 символов и повторите пароль без ошибок.");
+            return;
         }
         dialog.accept();
     });

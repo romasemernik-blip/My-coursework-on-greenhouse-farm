@@ -6,6 +6,7 @@
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
+#include <string_view>
 
 namespace {
 struct Human_record {
@@ -23,17 +24,17 @@ struct Human_record {
 };
 
 void apply_human_field(Human_record& record,
-                       const std::string& key,
-                       const std::string& value) {
-    if (key == "role") record.role = value;
-    else if (key == "first") record.first_name = value;
-    else if (key == "last") record.last_name = value;
-    else if (key == "middle") record.middle_name = value;
-    else if (key == "birth") record.birth_year = std::stoul(value);
-    else if (key == "gender") record.gender = value;
-    else if (key == "start_year" || key == "access") record.first_value = std::stoi(value);
-    else if (key == "exp") record.second_value = std::stoi(value);
-    else if (key == "shift") record.shift = value;
+                       std::string_view key,
+                       std::string_view value) {
+    if (key == "role") record.role = std::string(value);
+    else if (key == "first") record.first_name = std::string(value);
+    else if (key == "last") record.last_name = std::string(value);
+    else if (key == "middle") record.middle_name = std::string(value);
+    else if (key == "birth") record.birth_year = std::stoul(std::string(value));
+    else if (key == "gender") record.gender = std::string(value);
+    else if (key == "start_year" || key == "access") record.first_value = std::stoi(std::string(value));
+    else if (key == "exp") record.second_value = std::stoi(std::string(value));
+    else if (key == "shift") record.shift = std::string(value);
 }
 
 std::unique_ptr<Human> create_human(const Human_record& record) {

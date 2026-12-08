@@ -25,7 +25,12 @@ double Bed::get_area() const noexcept { return length_ * width_; }
 double Bed::get_light_intensity() const noexcept { return light_intensity_; }
 const std::string& Bed::get_agronomist_name() const noexcept { return agronomist_name_; }
 void Bed::set_agronomist_name(std::string_view name) { agronomist_name_ = name; }
-void Bed::set_light_intensity(double value) { if (!std::isfinite(value) || value < 0.0 || value > 100.0) throw Invalid_argument_exception("light_intensity", "must be in [0, 100]"); light_intensity_ = value; }
+void Bed::set_light_intensity(double value) {
+    if (!std::isfinite(value) || value < 0.0 || value > 100.0) {
+        throw Invalid_argument_exception("light_intensity", "must be in [0, 100]");
+    }
+    light_intensity_ = value;
+}
 bool Bed::get_lighting_on() const noexcept { return lighting_on_; }
 void Bed::set_lighting_on(bool value) noexcept { lighting_on_ = value; }
 int Bed::get_numb_row() const noexcept { return numb_row_; }

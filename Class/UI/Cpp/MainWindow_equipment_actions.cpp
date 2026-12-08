@@ -70,6 +70,33 @@
 #include <QStringList>
 #include <QTextStream>
 
+namespace {
+void set_equipment_field_visible(QFormLayout& form, QWidget* field, bool visible) {
+    field->setVisible(visible);
+    if (QWidget* label = form.labelForField(field)) label->setVisible(visible);
+}
+
+void update_equipment_parameter_fields(QFormLayout& form, QComboBox& type_box,
+        QDoubleSpinBox& brightness, QDoubleSpinBox& spectrum,
+        QDoubleSpinBox& resource, QDoubleSpinBox& consumption) {
+    const QString type = type_box.currentData().toString();
+    const bool is_lighting = type == "Lighting";
+    const bool is_consumable = type == "Watering_equipment" || type == "Fertilizer_equipment";
+    set_equipment_field_visible(form, &brightness, is_lighting);
+    set_equipment_field_visible(form, &spectrum, is_lighting);
+    set_equipment_field_visible(form, &resource, is_consumable);
+    set_equipment_field_visible(form, &consumption, is_consumable);
+
+    const bool watering = type == "Watering_equipment";
+    if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&resource))) {
+        label->setText(watering ? "Запас воды (л):" : "Запас удобрений (кг):");
+    }
+    if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&consumption))) {
+        label->setText(watering ? "Расход воды (л):" : "Расход удобрений (кг):");
+    }
+}
+}
+
 void MainWindow::on_add_equipment_clicked() {
     // В диалоге показываются только те типы оборудования, для которых в проекте
     // существуют конкретные (не абстрактные) классы и загрузчик файлов.
@@ -128,36 +155,10 @@ void MainWindow::on_add_equipment_clicked() {
     form->addRow("Начальный запас:", resource_spin);
     form->addRow("Расход за операцию:", consumption_spin);
 
-    auto set_field_visible = [form](QWidget* field, bool visible) {
-        field->setVisible(visible);
-        if (QWidget* label = form->labelForField(field)) {
-            label->setVisible(visible);
-        }
-    };
-
-    auto update_parameter_fields = [form, type_box, set_field_visible,
-                                    brightness_spin, spectrum_spin,
-                                    resource_spin, consumption_spin]() {
-        const QString type = type_box->currentData().toString();
-        const bool is_lighting = type == "Lighting";
-        const bool is_consumable = type == "Watering_equipment" ||
-                                  type == "Fertilizer_equipment";
-        set_field_visible(brightness_spin, is_lighting);
-        set_field_visible(spectrum_spin, is_lighting);
-        set_field_visible(resource_spin, is_consumable);
-        set_field_visible(consumption_spin, is_consumable);
-
-        if (type == "Watering_equipment") {
-            if (auto* label = qobject_cast<QLabel*>(form->labelForField(resource_spin)))
-                label->setText("Запас воды (л):");
-            if (auto* label = qobject_cast<QLabel*>(form->labelForField(consumption_spin)))
-                label->setText("Расход воды (л):");
-        } else if (type == "Fertilizer_equipment") {
-            if (auto* label = qobject_cast<QLabel*>(form->labelForField(resource_spin)))
-                label->setText("Запас удобрений (кг):");
-            if (auto* label = qobject_cast<QLabel*>(form->labelForField(consumption_spin)))
-                label->setText("Расход удобрений (кг):");
-        }
+    const auto update_parameter_fields = [form, type_box, brightness_spin, spectrum_spin,
+                                         resource_spin, consumption_spin]() {
+        update_equipment_parameter_fields(*form, *type_box, *brightness_spin,
+            *spectrum_spin, *resource_spin, *consumption_spin);
     };
     connect(type_box, QOverload<int>::of(&QComboBox::currentIndexChanged),
             &dialog, [update_parameter_fields](int) { update_parameter_fields(); });

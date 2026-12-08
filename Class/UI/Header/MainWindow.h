@@ -27,6 +27,7 @@
 #include "Class/Manager/Persistence/Header/Auto_save_manager.h"
 
 class QPushButton;
+class QDialog;
 class QTimer;
 class QCloseEvent;
 
@@ -81,6 +82,20 @@ struct MainWindowWidgetState {
     QPushButton* plant_remove_button_ = nullptr;
 };
 
+struct MainWindowScheduleRecord {
+    std::string name;
+    std::string type;
+    int bed_index = -1;
+    int equipment_index = -1;
+    int priority = 0;
+    int pending = 1;
+    double effect = 0.0;
+    double energy = 0.0;
+    double interval = 24.0;
+    double first_run_delay = 0.0;
+    double elapsed = 0.0;
+};
+
 struct MainWindowState {
     MainWindowPathState paths;
     MainWindowModelState model;
@@ -98,23 +113,42 @@ public:
 protected:
     void setup_ui();
     void refresh_all_views();
+    void refresh_plant_catalog_view();
     void refresh_tree();
     void refresh_storage_view();
     void refresh_equipment_view();
     void refresh_humans_view();
     void refresh_schedule_view();
     void refresh_weather_visual();
+    void show_selected_plant(int row);
+    void collect_selected_plant();
+    void remove_selected_plant();
+    void create_warehouse();
+    void delete_greenhouse_from_catalog(QListWidget* list, const std::function<void()>& refresh_list);
+    void select_greenhouse_from_catalog(QListWidget* list, QDialog* dialog,
+        const std::function<bool(const QString&)>& load_folder,
+        const std::function<bool(bool)>& select_operator);
+    void save_schedule_operation(const QString& operation_type, const QString& operation_name,
+        int bed_index, int equipment_index, double effect, double interval,
+        double first_run_delay, double energy_cost, int priority);
+    void handle_tree_item_clicked(QTreeWidgetItem* item, int column);
+    void handle_plant_context_action(int plant_index, const QString& action);
+    void handle_plant_lifecycle_action(int plant_index, Plant& plant, const QString& action);
+    void handle_plant_care_action(Plant& plant, const QString& action);
     void handle_exception(const std::exception& e, const QString& action_name);
     void log(const QString& message);
     void log_business_action(const QString& action, const QString& role = QString());
     bool is_agronomist_repairing(const std::string& full_name) const;
     void save_schedule_data() const;
     void load_schedule_data();
+    void restore_schedule_operation(const MainWindowScheduleRecord& record);
     void schedule_auto_save();
     void save_current_data(bool show_message);
     void load_farm_shared_state();
     void save_farm_shared_state() const;
     std::function<void()> build_schedule_action(const QString& type, const QString& name,
+        int bed_index, int equipment_index, double effect, double energy_cost);
+    void execute_schedule_action(const QString& type, const QString& name,
         int bed_index, int equipment_index, double effect, double energy_cost);
 
 private:

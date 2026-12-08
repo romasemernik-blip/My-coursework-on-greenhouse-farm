@@ -70,6 +70,180 @@
 #include <QStringList>
 #include <QTextStream>
 
+void MainWindowCore::show_selected_plant(int row) {
+    if (state_.model.greenhouse_ == nullptr || row < 0) return;
+    const QListWidgetItem* item = state_.widgets.plant_catalog_widget_->item(row);
+    if (item == nullptr) return;
+    const int bed_index = item->data(Qt::UserRole).toInt();
+    const int plant_index = item->data(Qt::UserRole + 1).toInt();
+    if (bed_index < 0 || plant_index < 0 ||
+        static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) return;
+    const Bed* bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+    const Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
+        ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
+    if (plant == nullptr) return;
+
+    const QString plant_state = plant->get_is_dead() ? "Сгнило" :
+        (plant->get_is_mature() ? "Взрослое растение — можно собрать" :
+         QString::fromStdString(growth_stage_to_string(plant->get_stage())));
+    const QString culture_name = QString::fromStdString(plant->get_type()).toHtmlEscaped();
+    const QString stage_name = QString::fromStdString(growth_stage_to_string(plant->get_stage())).toHtmlEscaped();
+    const QString state_color = plant->get_is_dead() ? "#a64b45" :
+        (plant->get_is_mature() ? "#347b4b" : "#477da5");
+    const QString progress = QString::number(
+        std::clamp(plant->get_stage_progress() * 100.0, 0.0, 100.0), 'f', 1);
+    state_.widgets.plant_details_label_->setText(QString(
+        "<div style='font-size:19px;font-weight:700;color:#203b2a'>%1</div>"
+        "<div style='margin:5px 0 12px;color:%2;font-weight:700'>● %3</div>"
+        "<table width='100%' cellspacing='7'>"
+        "<tr><td><b>Здоровье</b><br><span style='font-size:16px'>%4%</span></td><td><b>Высота</b><br><span style='font-size:16px'>%5 см</span></td><td><b>Прогресс стадии</b><br><span style='font-size:16px'>%6%</span></td></tr>"
+        "<tr><td colspan='3'><div style='height:8px;background:#dce8dc;border-radius:4px'><div style='height:8px;width:%6%;background:#5b9b68;border-radius:4px'></div></div></td></tr>"
+        "<tr><td><b>Стадия</b><br>%7</td><td><b>До созревания</b><br>%8 ч</td><td><b>Требование к воде</b><br>%9%</td></tr>"
+        "</table><hr style='border:0;border-top:1px solid #dce8dc'>"
+        "<b>Оптимальные условия выращивания</b><br>"
+        "Температура: %10 °C&nbsp;&nbsp; · &nbsp;&nbsp;Влажность: %11%<br>"
+        "Кислотность почвы (pH): %12&nbsp;&nbsp; · &nbsp;&nbsp;CO₂: %13 ppm<br>"
+        "Скорость роста: %14<br>Занимаемая площадь: %15 м²")
+        .arg(culture_name, state_color, plant_state)
+        .arg(plant->get_current_health(), 0, 'f', 1)
+        .arg(plant->get_height(), 0, 'f', 1).arg(progress).arg(stage_name)
+        .arg(plant->get_hours_until_mature(), 0, 'f', 1)
+        .arg(plant->get_water_requirement(), 0, 'f', 1)
+        .arg(plant->get_optimal_temperature(), 0, 'f', 1)
+        .arg(plant->get_optimal_humidity(), 0, 'f', 1)
+        .arg(plant->get_optimal_ph(), 0, 'f', 1)
+        .arg(plant->get_optimal_co2(), 0, 'f', 0)
+        .arg(plant->get_culture_growth_speed(), 0, 'f', 2)
+        .arg(plant->get_occupied_area(), 0, 'f', 2));
+
+    if (state_.widgets.plant_collect_button_ != nullptr) {
+        state_.widgets.plant_collect_button_->setEnabled(plant->get_is_mature() && !plant->get_is_dead());
+    }
+    if (state_.widgets.plant_remove_button_ != nullptr) {
+        state_.widgets.plant_remove_button_->setEnabled(plant->get_is_dead());
+    }
+    const QString visual_id = QString::fromStdString(plant->get_visual_id());
+    const QString suffix = plant->get_is_dead() ? "_died.jpg" :
+        (plant->get_is_mature() ? "_adult.jpg" : "_begin.jpg");
+    QString image_path = QDir(state_.paths.current_save_folder_).filePath(
+        "visuals/plants/" + visual_id + "/" + visual_id + suffix);
+    if (!QFileInfo::exists(image_path)) {
+        image_path = QDir(QCoreApplication::applicationDirPath()).filePath(
+            "visuals/plants/" + visual_id + "/" + visual_id + suffix);
+    }
+    const QPixmap pixmap(image_path);
+    if (!pixmap.isNull()) {
+        state_.widgets.plant_visual_label_->setPixmap(
+            pixmap.scaled(640, 480, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    } else {
+        state_.widgets.plant_visual_label_->setPixmap(QPixmap());
+        state_.widgets.plant_visual_label_->setText("Изображение растения не найдено");
+    }
+}
+
+void MainWindowCore::collect_selected_plant() {
+    const QListWidgetItem* item = state_.widgets.plant_catalog_widget_
+        ? state_.widgets.plant_catalog_widget_->currentItem() : nullptr;
+    if (state_.model.greenhouse_ == nullptr || item == nullptr) return;
+    const int bed_index = item->data(Qt::UserRole).toInt();
+    const int plant_index = item->data(Qt::UserRole + 1).toInt();
+    if (bed_index < 0 || plant_index < 0 ||
+        static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) return;
+    Bed* bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+    Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
+        ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
+    if (plant == nullptr || !plant->get_is_mature() || plant->get_is_dead()) return;
+    if (bed->get_agronomist_name().empty()) {
+        QMessageBox::warning(this, "Не назначен агроном", "Назначьте агронома этой грядке перед сбором урожая.");
+        return;
+    }
+    if (is_agronomist_repairing(bed->get_agronomist_name())) {
+        QMessageBox::warning(this, "Агроном занят", "Ответственный агроном сейчас ремонтирует оборудование.");
+        return;
+    }
+    const QString type = QString::fromStdString(plant->get_type());
+    try {
+        Bed_care_service{}.collect_plant(*bed, static_cast<std::size_t>(plant_index),
+            state_.model.storage_, 1.5, [](Plant*) {
+                // The owning view refreshes after the batch operation.
+            });
+        log(QString("Собрано растение «%1» из вкладки «Растения».").arg(type));
+        log_business_action(QString("Сбор растения «%1» из карточки культуры").arg(type), "Агроном");
+        refresh_all_views();
+        save_current_data(false);
+    } catch (const Greenhouse_exception& error) {
+        handle_exception(error, "Сбор растения");
+    } catch (const std::filesystem::filesystem_error& error) {
+        handle_exception(error, "Сбор растения: ошибка пути");
+    }
+}
+
+void MainWindowCore::remove_selected_plant() {
+    const QListWidgetItem* item = state_.widgets.plant_catalog_widget_
+        ? state_.widgets.plant_catalog_widget_->currentItem() : nullptr;
+    if (state_.model.greenhouse_ == nullptr || item == nullptr) return;
+    const int bed_index = item->data(Qt::UserRole).toInt();
+    const int plant_index = item->data(Qt::UserRole + 1).toInt();
+    if (bed_index < 0 || plant_index < 0 ||
+        static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) return;
+    Bed* bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+    Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
+        ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
+    if (plant == nullptr || !plant->get_is_dead()) return;
+    const QString type = QString::fromStdString(plant->get_type());
+    bed->remove_plant(static_cast<std::size_t>(plant_index));
+    log(QString("Сгнившее растение «%1» удалено из вкладки «Растения».").arg(type));
+    log_business_action(QString("Удаление сгнившего растения «%1» из карточки культуры").arg(type));
+    refresh_all_views();
+    save_current_data(false);
+}
+
+void MainWindowCore::create_warehouse() {
+    const Human* current = nullptr;
+    for (const auto& person : state_.model.humans_) {
+        if (person && QString::fromStdString(person->get_full_name()) == state_.model.current_operator_name_) {
+            current = person.get();
+            break;
+        }
+    }
+    const auto* op = dynamic_cast<const Operator*>(current);
+    if (op == nullptr || op->get_access_level() < 5) {
+        Warehouse_permission_exception error;
+        handle_exception(error, "Создание склада");
+        return;
+    }
+
+    bool ok = false;
+    const QString name = QInputDialog::getText(this, "Новый склад", "Название склада:",
+        QLineEdit::Normal, QString(), &ok).trimmed();
+    if (!ok || name.isEmpty()) return;
+    const double capacity = QInputDialog::getDouble(this, "Новый склад", "Вместимость (кг):",
+        500.0, 1.0, 1000000.0, 1, &ok);
+    if (!ok) return;
+
+    const QString directory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/warehouses";
+    QDir().mkpath(directory);
+    QString safe_name = name;
+    safe_name.replace(QRegularExpression("[^\\p{L}\\p{N}_-]"), "_");
+    const QString path = QDir(directory).filePath(safe_name + ".txt");
+    if (QFileInfo::exists(path)) {
+        QMessageBox::warning(this, "Склад уже существует", "Склад с таким именем уже создан.");
+        return;
+    }
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QMessageBox::warning(this, "Ошибка склада", "Не удалось создать файл склада.");
+        return;
+    }
+    QTextStream output(&file);
+    output << "name=" << name << "\ncapacity=" << capacity << "\n";
+    file.close();
+    log(QString("Администратор создал склад «%1» вместимостью %2 кг. Файл: %3")
+        .arg(name).arg(capacity).arg(path));
+    QMessageBox::information(this, "Склад создан",
+        "Создан отдельный файл склада. Текущий склад теплицы не изменён.");
+}
+
 void MainWindowCore::setup_ui() {
     auto* main_splitter = make_parent_owned<QSplitter>(Qt::Horizontal, this);
     auto* left_panel = make_parent_owned<QWidget>(this);
@@ -154,99 +328,13 @@ void MainWindowCore::setup_ui() {
     plant_tab_layout->addWidget(state_.widgets.plant_catalog_widget_, 1);
     plant_tab_layout->addWidget(plant_info_panel, 3);
     state_.widgets.tab_widget_->addTab(plant_tab, "Растения");
-    connect(state_.widgets.plant_catalog_widget_, &QListWidget::currentRowChanged, this, [this](int row) {
-        if (!state_.model.greenhouse_ || row < 0) return;
-        auto* item = state_.widgets.plant_catalog_widget_->item(row);
-        if (!item) return;
-        const int bed_index = item->data(Qt::UserRole).toInt();
-        const int plant_index = item->data(Qt::UserRole + 1).toInt();
-        if (bed_index < 0 || plant_index < 0 ||
-            static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) return;
-        const Bed* bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
-        const Plant* plant = bed ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
-        if (!plant) return;
-        const QString state = plant->get_is_dead() ? "Сгнило" :
-            (plant->get_is_mature() ? "Взрослое растение — можно собрать" : QString::fromStdString(growth_stage_to_string(plant->get_stage())));
-        const QString culture_name = QString::fromStdString(plant->get_type()).toHtmlEscaped();
-        const QString stage_name = QString::fromStdString(growth_stage_to_string(plant->get_stage())).toHtmlEscaped();
-        const QString state_color = plant->get_is_dead() ? "#a64b45" : (plant->get_is_mature() ? "#347b4b" : "#477da5");
-        const QString progress = QString::number(std::clamp(plant->get_stage_progress() * 100.0, 0.0, 100.0), 'f', 1);
-        state_.widgets.plant_details_label_->setText(QString(
-            "<div style='font-size:19px;font-weight:700;color:#203b2a'>%1</div>"
-            "<div style='margin:5px 0 12px;color:%2;font-weight:700'>● %3</div>"
-            "<table width='100%' cellspacing='7'>"
-            "<tr><td><b>Здоровье</b><br><span style='font-size:16px'>%4%</span></td><td><b>Высота</b><br><span style='font-size:16px'>%5 см</span></td><td><b>Прогресс стадии</b><br><span style='font-size:16px'>%6%</span></td></tr>"
-            "<tr><td colspan='3'><div style='height:8px;background:#dce8dc;border-radius:4px'><div style='height:8px;width:%6%;background:#5b9b68;border-radius:4px'></div></div></td></tr>"
-            "<tr><td><b>Стадия</b><br>%7</td><td><b>До созревания</b><br>%8 ч</td><td><b>Требование к воде</b><br>%9%</td></tr>"
-            "</table><hr style='border:0;border-top:1px solid #dce8dc'>"
-            "<b>Оптимальные условия выращивания</b><br>"
-            "Температура: %10 °C&nbsp;&nbsp; · &nbsp;&nbsp;Влажность: %11%<br>"
-            "Кислотность почвы (pH): %12&nbsp;&nbsp; · &nbsp;&nbsp;CO₂: %13 ppm<br>"
-            "Скорость роста: %14<br>Занимаемая площадь: %15 м²")
-            .arg(culture_name, state_color, state)
-            .arg(plant->get_current_health(), 0, 'f', 1)
-            .arg(plant->get_height(), 0, 'f', 1).arg(progress).arg(stage_name)
-            .arg(plant->get_hours_until_mature(), 0, 'f', 1)
-            .arg(plant->get_water_requirement(), 0, 'f', 1)
-            .arg(plant->get_optimal_temperature(), 0, 'f', 1)
-            .arg(plant->get_optimal_humidity(), 0, 'f', 1)
-            .arg(plant->get_optimal_ph(), 0, 'f', 1)
-            .arg(plant->get_optimal_co2(), 0, 'f', 0)
-            .arg(plant->get_culture_growth_speed(), 0, 'f', 2)
-            .arg(plant->get_occupied_area(), 0, 'f', 2));
-        if (state_.widgets.plant_collect_button_) state_.widgets.plant_collect_button_->setEnabled(plant->get_is_mature() && !plant->get_is_dead());
-        if (state_.widgets.plant_remove_button_) state_.widgets.plant_remove_button_->setEnabled(plant->get_is_dead());
-        const QString visual_id = QString::fromStdString(plant->get_visual_id());
-        QString suffix = plant->get_is_dead() ? "_died.jpg" :
-            (plant->get_is_mature() ? "_adult.jpg" : "_begin.jpg");
-        QString image_path = QDir(state_.paths.current_save_folder_).filePath("visuals/plants/" + visual_id + "/" + visual_id + suffix);
-        if (!QFileInfo::exists(image_path))
-            image_path = QDir(QCoreApplication::applicationDirPath()).filePath("visuals/plants/" + visual_id + "/" + visual_id + suffix);
-        QPixmap pixmap(image_path);
-        if (!pixmap.isNull()) state_.widgets.plant_visual_label_->setPixmap(pixmap.scaled(640, 480, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-        else { state_.widgets.plant_visual_label_->setPixmap(QPixmap()); state_.widgets.plant_visual_label_->setText("Изображение растения не найдено"); }
-    });
+    connect(state_.widgets.plant_catalog_widget_, &QListWidget::currentRowChanged,
+            this, &MainWindowCore::show_selected_plant);
 
-    connect(state_.widgets.plant_collect_button_, &QPushButton::clicked, this, [this]() {
-        const auto* item = state_.widgets.plant_catalog_widget_ ? state_.widgets.plant_catalog_widget_->currentItem() : nullptr;
-        if (!state_.model.greenhouse_ || !item) return;
-        const int bed_index = item->data(Qt::UserRole).toInt();
-        const int plant_index = item->data(Qt::UserRole + 1).toInt();
-        if (bed_index < 0 || plant_index < 0 || static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) return;
-        Bed* bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
-        Plant* plant = bed ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
-        if (!plant || !plant->get_is_mature() || plant->get_is_dead()) return;
-        if (bed->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Назначьте агронома этой грядке перед сбором урожая."); return; }
-        if (is_agronomist_repairing(bed->get_agronomist_name())) { QMessageBox::warning(this, "Агроном занят", "Ответственный агроном сейчас ремонтирует оборудование."); return; }
-        const QString type = QString::fromStdString(plant->get_type());
-        try {
-            Bed_care_service{}.collect_plant(*bed, static_cast<std::size_t>(plant_index), state_.model.storage_, 1.5, [](Plant*) { /* No per-plant callback is needed; the owning view refreshes after the batch operation. */ });
-            log(QString("Собрано растение «%1» из вкладки «Растения».").arg(type));
-            log_business_action(QString("Сбор растения «%1» из карточки культуры").arg(type), "Агроном");
-            refresh_all_views();
-            save_current_data(false);
-        } catch (const Greenhouse_exception& error) {
-            handle_exception(error, "Сбор растения");
-        } catch (const std::filesystem::filesystem_error& error) {
-            handle_exception(error, "Сбор растения: ошибка пути");
-        }
-    });
-    connect(state_.widgets.plant_remove_button_, &QPushButton::clicked, this, [this]() {
-        const auto* item = state_.widgets.plant_catalog_widget_ ? state_.widgets.plant_catalog_widget_->currentItem() : nullptr;
-        if (!state_.model.greenhouse_ || !item) return;
-        const int bed_index = item->data(Qt::UserRole).toInt();
-        const int plant_index = item->data(Qt::UserRole + 1).toInt();
-        if (bed_index < 0 || plant_index < 0 || static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) return;
-        Bed* bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
-        Plant* plant = bed ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
-        if (!plant || !plant->get_is_dead()) return;
-        const QString type = QString::fromStdString(plant->get_type());
-        bed->remove_plant(static_cast<std::size_t>(plant_index));
-        log(QString("Сгнившее растение «%1» удалено из вкладки «Растения».").arg(type));
-        log_business_action(QString("Удаление сгнившего растения «%1» из карточки культуры").arg(type));
-        refresh_all_views();
-        save_current_data(false);
-    });
+    connect(state_.widgets.plant_collect_button_, &QPushButton::clicked,
+            this, &MainWindowCore::collect_selected_plant);
+    connect(state_.widgets.plant_remove_button_, &QPushButton::clicked,
+            this, &MainWindowCore::remove_selected_plant);
 
     auto* storage_tab = make_parent_owned<QWidget>();
     auto* storage_layout = make_parent_owned<QVBoxLayout>(storage_tab);
@@ -260,29 +348,8 @@ void MainWindowCore::setup_ui() {
     storage_layout->addWidget(state_.widgets.storage_list_widget_);
     storage_layout->addWidget(btn_export_storage);
     storage_layout->addWidget(btn_add_warehouse);
-    connect(btn_add_warehouse, &QPushButton::clicked, this, [this]() {
-        const Human* current = nullptr;
-        for (const auto& person : state_.model.humans_) if (person && QString::fromStdString(person->get_full_name()) == state_.model.current_operator_name_) { current = person.get(); break; }
-        const auto* op = dynamic_cast<const Operator*>(current);
-        if (!op || op->get_access_level() < 5) {
-            Warehouse_permission_exception error; handle_exception(error, "Создание склада"); return;
-        }
-        bool ok = false;
-        const QString name = QInputDialog::getText(this, "Новый склад", "Название склада:", QLineEdit::Normal, QString(), &ok).trimmed();
-        if (!ok || name.isEmpty()) return;
-        const double capacity = QInputDialog::getDouble(this, "Новый склад", "Вместимость (кг):", 500.0, 1.0, 1000000.0, 1, &ok);
-        if (!ok) return;
-        const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/warehouses";
-        QDir().mkpath(dir);
-        QString safe = name; safe.replace(QRegularExpression("[^\\p{L}\\p{N}_-]"), "_");
-        const QString path = QDir(dir).filePath(safe + ".txt");
-        if (QFileInfo::exists(path)) { QMessageBox::warning(this, "Склад уже существует", "Склад с таким именем уже создан."); return; }
-        QFile file(path);
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) { QMessageBox::warning(this, "Ошибка склада", "Не удалось создать файл склада."); return; }
-        QTextStream out(&file); out << "name=" << name << "\ncapacity=" << capacity << "\n"; file.close();
-        log(QString("Администратор создал склад «%1» вместимостью %2 кг. Файл: %3").arg(name).arg(capacity).arg(path));
-        QMessageBox::information(this, "Склад создан", "Создан отдельный файл склада. Текущий склад теплицы не изменён.");
-    });
+    connect(btn_add_warehouse, &QPushButton::clicked,
+            this, &MainWindowCore::create_warehouse);
     state_.widgets.tab_widget_->addTab(storage_tab, "Склад");
 
     auto* equip_tab = make_parent_owned<QWidget>();

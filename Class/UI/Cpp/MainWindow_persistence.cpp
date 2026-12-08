@@ -70,6 +70,23 @@
 #include <QStringList>
 #include <QTextStream>
 
+namespace {
+void apply_schedule_field(MainWindowScheduleRecord& record,
+                          const std::string& key, const std::string& value) {
+    if (key == "name") record.name = value;
+    else if (key == "type") record.type = value;
+    else if (key == "bed") record.bed_index = std::stoi(value);
+    else if (key == "equipment") record.equipment_index = std::stoi(value);
+    else if (key == "effect") record.effect = std::stod(value);
+    else if (key == "energy") record.energy = std::stod(value);
+    else if (key == "interval") record.interval = std::stod(value);
+    else if (key == "first") record.first_run_delay = std::stod(value);
+    else if (key == "priority") record.priority = std::stoi(value);
+    else if (key == "elapsed") record.elapsed = std::stod(value);
+    else if (key == "pending") record.pending = std::stoi(value);
+}
+}
+
 void MainWindowCore::save_schedule_data() const {
     if (state_.paths.current_save_folder_.isEmpty()) return;
     std::ofstream out(path_from_utf8(QDir(state_.paths.current_save_folder_).filePath("schedule.txt").toUtf8().toStdString()), std::ios::trunc);
@@ -94,44 +111,53 @@ void MainWindowCore::save_schedule_data() const {
     }
 }
 
+void MainWindowCore::restore_schedule_operation(const MainWindowScheduleRecord& record) {
+    if (record.name.empty() || record.bed_index < 0 || state_.model.greenhouse_ == nullptr ||
+        static_cast<std::size_t>(record.bed_index) >= state_.model.greenhouse_->get_bed_count()) {
+        return;
+    }
+    auto action = build_schedule_action(QString::fromStdString(record.type),
+        QString::fromStdString(record.name), record.bed_index, record.equipment_index,
+        record.effect, record.energy);
+    Auto_operation_options options;
+    options.interval = record.interval;
+    options.priority_level = record.priority;
+    options.action = std::move(action);
+    options.first_run_delay = record.first_run_delay;
+    options.operation_type = record.type;
+    options.bed_index = record.bed_index;
+    options.equipment_index = record.equipment_index;
+    options.effect = record.effect;
+    auto operation = std::make_unique<Auto_operation>(record.name, record.energy,
+        nullptr, nullptr, std::move(options));
+    operation->restore_timer_state(record.elapsed, record.pending != 0);
+    state_.model.schedule_.add_operation(std::move(operation));
+}
+
 void MainWindowCore::load_schedule_data() {
     state_.model.schedule_.clear_operations();
     if (state_.paths.current_save_folder_.isEmpty()) return;
-    std::ifstream in(path_from_utf8(QDir(state_.paths.current_save_folder_).filePath("schedule.txt").toUtf8().toStdString()));
-    if (!in) return;
-    std::string line, name, type;
-    int bed = -1, equipment = -1, priority = 0, pending = 1;
-    double effect = 0.0, energy = 0.0, interval = 24.0, first = 0.0, elapsed = 0.0;
-    auto reset = [&]() { name.clear(); type.clear(); bed = -1; equipment = -1; priority = 0; pending = 1; effect = energy = elapsed = first = 0.0; interval = 24.0; };
-    while (std::getline(in, line)) {
-        if (line == "[OPERATION]") { reset(); continue; }
-        if (line == "[/OPERATION]") {
-            if (!name.empty() && bed >= 0 && static_cast<std::size_t>(bed) < state_.model.greenhouse_->get_bed_count()) {
-                auto action = build_schedule_action(QString::fromStdString(type), QString::fromStdString(name), bed, equipment, effect, energy);
-                Auto_operation_options options;
-                options.interval = interval;
-                options.priority_level = priority;
-                options.action = std::move(action);
-                options.first_run_delay = first;
-                options.operation_type = type;
-                options.bed_index = bed;
-                options.equipment_index = equipment;
-                options.effect = effect;
-                auto op = std::make_unique<Auto_operation>(name, energy, nullptr, nullptr, std::move(options));
-                op->restore_timer_state(elapsed, pending != 0);
-                state_.model.schedule_.add_operation(std::move(op));
-            }
+    const QString schedule_path = QDir(state_.paths.current_save_folder_).filePath("schedule.txt");
+    std::ifstream input(path_from_utf8(schedule_path.toUtf8().toStdString()));
+    if (!input) return;
+
+    MainWindowScheduleRecord record;
+    std::string line;
+    while (std::getline(input, line)) {
+        if (line == "[OPERATION]") {
+            record = MainWindowScheduleRecord{};
             continue;
         }
-        const auto pos = line.find('='); if (pos == std::string::npos) continue;
-        const auto key = line.substr(0, pos), value = line.substr(pos + 1);
+        if (line == "[/OPERATION]") {
+            restore_schedule_operation(record);
+            continue;
+        }
+        const std::size_t separator = line.find('=');
+        if (separator == std::string::npos) continue;
+        const std::string key = line.substr(0, separator);
+        const std::string value = line.substr(separator + 1);
         try {
-            if (key == "name") name = value; else if (key == "type") type = value;
-            else if (key == "bed") bed = std::stoi(value); else if (key == "equipment") equipment = std::stoi(value);
-            else if (key == "effect") effect = std::stod(value); else if (key == "energy") energy = std::stod(value);
-            else if (key == "interval") interval = std::stod(value); else if (key == "first") first = std::stod(value);
-            else if (key == "priority") priority = std::stoi(value); else if (key == "elapsed") elapsed = std::stod(value);
-            else if (key == "pending") pending = std::stoi(value);
+            apply_schedule_field(record, key, value);
         } catch (const std::invalid_argument& error) {
             qWarning() << "Пропущено повреждённое поле операции:" << key.c_str() << error.what();
         } catch (const std::out_of_range& error) {

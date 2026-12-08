@@ -121,7 +121,9 @@ void MainWindowCore::save_farm_shared_state() const {
     out << "capacity=" << state_.model.storage_.get_capacity() << "\n";
     out << "total_hours=" << state_.model.time_manager_.get_total_hours() << "\n";
     out << "speed=" << state_.model.time_manager_.get_speed_multiplier() << "\n";
-    for (const auto& item : state_.model.storage_.get_contents()) out << "item_" << QString::fromStdString(item.first) << "=" << item.second << "\n";
+    for (const auto& [crop_name, amount] : state_.model.storage_.get_contents()) {
+        out << "item_" << QString::fromStdString(crop_name) << "=" << amount << "\n";
+    }
 }
 
 void MainWindow::on_export_storage_clicked() {

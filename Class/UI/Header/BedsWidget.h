@@ -37,6 +37,13 @@ signals:
     void plant_context_action(int plant_index, const QString& action);
 
 private:
+    void set_action_controls_enabled(bool enabled);
+    void update_bed_summary(const Bed& bed, int capacity);
+    void populate_bed_slots(const Bed& bed, int capacity, bool is_light_on);
+    void add_empty_slot(int slot, int row, int column);
+    void add_plant_slot(const Plant& plant, int plant_index, int row, int column, bool is_light_on);
+    void connect_plant_context_menu(QToolButton* button, int plant_index);
+
     QLabel* info_label_;
     QWidget* grid_widget_;
     QGridLayout* grid_layout_;

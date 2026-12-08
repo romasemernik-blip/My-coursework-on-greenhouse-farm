@@ -70,6 +70,85 @@
 #include <QStringList>
 #include <QTextStream>
 
+namespace {
+QString required_equipment_type(const QString& operation_type) {
+    if (operation_type == "Watering") return "Watering_equipment";
+    if (operation_type == "Fertilizer") return "Fertilizer_equipment";
+    if (operation_type == "VentilationOn" || operation_type == "VentilationOff") {
+        return "Ventilation_equipment";
+    }
+    return "Lighting";
+}
+
+QString operation_effect_label(const QString& operation_type) {
+    if (operation_type == "Watering") return "Увеличение влажности:";
+    if (operation_type == "Fertilizer") return "Ускорение созревания (часы):";
+    return "Эффект операции:";
+}
+
+void populate_equipment_options(const Greenhouse& greenhouse, QComboBox* equipment_box,
+                                QComboBox* type_box, QDoubleSpinBox* effect_spin,
+                                QFormLayout* form) {
+    const QString operation_type = type_box->currentData().toString();
+    const QString required_type = required_equipment_type(operation_type);
+    const bool uses_effect = operation_type == "Watering" || operation_type == "Fertilizer";
+    effect_spin->setValue(operation_type == "Fertilizer" ? 5.0 : 20.0);
+    effect_spin->setToolTip(operation_type == "Fertilizer"
+        ? "Дополнительное количество часов роста для растений на грядке."
+        : "На сколько процентных пунктов увеличить влажность грядки.");
+    if (QLabel* label = qobject_cast<QLabel*>(form->labelForField(effect_spin))) {
+        label->setText(operation_effect_label(operation_type));
+    }
+    effect_spin->setVisible(uses_effect);
+    if (QWidget* label = form->labelForField(effect_spin)) label->setVisible(uses_effect);
+
+    equipment_box->clear();
+    equipment_box->addItem("Без привязки к устройству", -1);
+    for (std::size_t index = 0; index < greenhouse.get_equipment_count(); ++index) {
+        const Equipment* equipment = greenhouse.get_equipment(index);
+        if (equipment == nullptr || QString::fromStdString(equipment->get_type()) != required_type) continue;
+        equipment_box->addItem(QString::fromStdString(equipment->get_name()) +
+            QString(" (%1)").arg(QString::fromStdString(equipment->get_type())),
+            static_cast<int>(index));
+    }
+}
+}
+
+void MainWindowCore::save_schedule_operation(const QString& operation_type,
+        const QString& operation_name, int bed_index, int equipment_index,
+        double effect, double interval, double first_run_delay,
+        double energy_cost, int priority) {
+    try {
+        auto action = build_schedule_action(operation_type, operation_name,
+            bed_index, equipment_index, effect, energy_cost);
+        Auto_operation_options options;
+        options.interval = interval;
+        options.priority_level = priority;
+        options.action = std::move(action);
+        options.first_run_delay = first_run_delay;
+        options.operation_type = operation_type.toUtf8().toStdString();
+        options.bed_index = bed_index;
+        options.equipment_index = equipment_index;
+        options.effect = effect;
+        auto operation = std::make_unique<Auto_operation>(
+            operation_name.toUtf8().toStdString(), energy_cost, nullptr, nullptr, std::move(options));
+        state_.model.schedule_.add_operation(std::move(operation));
+        save_schedule_data();
+        log_business_action(QString("Создана автоматическая операция «%1»").arg(operation_name), "Администратор");
+        log(QString("Создана автооперация '%1': первый запуск через %2 ч, повтор каждые %3 ч.")
+            .arg(operation_name).arg(first_run_delay, 0, 'f', 2).arg(interval, 0, 'f', 2));
+        if (state_.model.sys_log_) {
+            state_.model.sys_log_->log("Создана автооперация: " + operation_name.toUtf8().toStdString() +
+                "; тип: " + operation_type.toUtf8().toStdString() +
+                "; первый запуск через " + std::to_string(first_run_delay) +
+                " ч; интервал " + std::to_string(interval) + " ч.");
+        }
+        refresh_schedule_view();
+    } catch (const Greenhouse_exception& error) {
+        handle_exception(error, "Создание автоматической операции");
+    }
+}
+
 void MainWindow::on_add_schedule_operation_clicked() {
     if (state_.model.greenhouse_->get_bed_count() == 0) {
         QMessageBox::warning(this, "Нет грядок", "Сначала загрузите или создайте хотя бы одну грядку.");
@@ -145,43 +224,8 @@ void MainWindow::on_add_schedule_operation_clicked() {
     form->addRow("Затраты энергии:", energy_spin);
     form->addRow("Эффект операции:", effect_spin);
 
-    auto update_equipment_options = [this, type_box, equipment_box, effect_spin, form]() {
-        const QString operation_type = type_box->currentData().toString();
-        QString required_type;
-        QString effect_label;
-        if (operation_type == "Watering") {
-            required_type = "Watering_equipment";
-            effect_label = "Увеличение влажности:";
-            effect_spin->setValue(20.0);
-            effect_spin->setToolTip("На сколько процентных пунктов увеличить влажность грядки.");
-        } else if (operation_type == "Fertilizer") {
-            required_type = "Fertilizer_equipment";
-            effect_label = "Ускорение созревания (часы):";
-            effect_spin->setValue(5.0);
-            effect_spin->setToolTip("Дополнительное количество часов роста для растений на грядке.");
-        } else if (operation_type == "VentilationOn" || operation_type == "VentilationOff") {
-            required_type = "Ventilation_equipment";
-            effect_label = "Эффект операции:";
-        } else {
-            required_type = "Lighting";
-            effect_label = "Эффект операции:";
-        }
-        if (auto* label = qobject_cast<QLabel*>(form->labelForField(effect_spin))) label->setText(effect_label);
-        const bool uses_effect = operation_type == "Watering" || operation_type == "Fertilizer";
-        effect_spin->setVisible(uses_effect);
-        if (QWidget* label = form->labelForField(effect_spin)) label->setVisible(uses_effect);
-
-        equipment_box->clear();
-        equipment_box->addItem("Без привязки к устройству", -1);
-        for (std::size_t i = 0; i < state_.model.greenhouse_->get_equipment_count(); ++i) {
-            const Equipment* equipment = state_.model.greenhouse_->get_equipment(i);
-            if (equipment && QString::fromStdString(equipment->get_type()) == required_type) {
-                equipment_box->addItem(
-                    QString::fromStdString(equipment->get_name()) +
-                    QString(" (%1)").arg(QString::fromStdString(equipment->get_type())),
-                    static_cast<int>(i));
-            }
-        }
+    const auto update_equipment_options = [this, type_box, equipment_box, effect_spin, form]() {
+        populate_equipment_options(*state_.model.greenhouse_, equipment_box, type_box, effect_spin, form);
     };
     connect(type_box, QOverload<int>::of(&QComboBox::currentIndexChanged),
             &dialog, [update_equipment_options](int) { update_equipment_options(); });
@@ -220,44 +264,8 @@ void MainWindow::on_add_schedule_operation_clicked() {
 
     const int equipment_index = equipment_box->currentData().toInt();
 
-    try {
-        const QString operation_name = name_edit->text().trimmed();
-        const double effect = effect_spin->value();
-        const double interval = interval_spin->value();
-        const double first_run_delay = first_run_spin->value();
-        const double energy_cost = energy_spin->value();
-        const int priority = priority_spin->value();
-        const QString operation_type_for_log = type_box->currentText();
-
-        const int equipment_index_for_save = equipment_index;
-        auto action = build_schedule_action(operation_type, operation_name, bed_index, equipment_index_for_save, effect, energy_cost);
-
-        Auto_operation_options options;
-        options.interval = interval;
-        options.priority_level = priority;
-        options.action = std::move(action);
-        options.first_run_delay = first_run_delay;
-        options.operation_type = operation_type.toUtf8().toStdString();
-        options.bed_index = bed_index;
-        options.equipment_index = equipment_index_for_save;
-        options.effect = effect;
-        auto auto_operation = std::make_unique<Auto_operation>(
-            operation_name.toUtf8().toStdString(), energy_cost, nullptr, nullptr, std::move(options));
-        state_.model.schedule_.add_operation(std::move(auto_operation));
-        save_schedule_data();
-
-        log_business_action(QString("Создана автоматическая операция «%1»").arg(operation_name), "Администратор");
-        log(QString("Создана автооперация '%1': первый запуск через %2 ч, повтор каждые %3 ч.")
-                .arg(operation_name).arg(first_run_delay, 0, 'f', 2).arg(interval, 0, 'f', 2));
-        if (state_.model.sys_log_) {
-            state_.model.sys_log_->log("Создана автооперация: " + operation_name.toUtf8().toStdString() +
-                          "; тип: " + operation_type_for_log.toUtf8().toStdString() +
-                          "; первый запуск через " + std::to_string(first_run_delay) +
-                          " ч; интервал " + std::to_string(interval) + " ч.");
-        }
-        refresh_schedule_view();
-    } catch (const Greenhouse_exception& e) {
-        handle_exception(e, "Создание автоматической операции");
-    }
+    save_schedule_operation(operation_type, name_edit->text().trimmed(), bed_index,
+        equipment_index, effect_spin->value(), interval_spin->value(),
+        first_run_spin->value(), energy_spin->value(), priority_spin->value());
 }
 

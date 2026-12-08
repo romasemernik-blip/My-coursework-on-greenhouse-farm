@@ -116,10 +116,10 @@ void MainWindow::on_plant_clicked(int slot_index) {
     if (!state_.model.current_selected_bed_) return;
     Planting_service planting_service;
     constexpr double plant_cell_area = Planting_service::plant_footprint_area;
-    const int total_slots = static_cast<int>(std::floor((state_.model.current_selected_bed_->get_area() + 1e-9) / plant_cell_area));
-    const int occupied_slots = static_cast<int>(state_.model.current_selected_bed_->get_plant_count());
+    const auto total_slots = static_cast<int>(std::floor((state_.model.current_selected_bed_->get_area() + 1e-9) / plant_cell_area));
+    const auto occupied_slots = static_cast<int>(state_.model.current_selected_bed_->get_plant_count());
     const int max_count = std::max(0, total_slots - occupied_slots);
-    Q_UNUSED(slot_index); // Любое свободное место на грядке доступно для посадки.
+    Q_UNUSED(slot_index) // Любое свободное место на грядке доступно для посадки.
     if (max_count <= 0) {
         QMessageBox::warning(this, "Нет свободного места", QString("Свободная площадь: %1 м². Для одного растения требуется %2 м².")
             .arg(state_.model.current_selected_bed_->get_free_plant_area(), 0, 'f', 2).arg(plant_cell_area, 0, 'f', 2));

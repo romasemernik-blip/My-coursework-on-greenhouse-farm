@@ -66,138 +66,192 @@
 #include <filesystem>
 #include <algorithm>
 #include <array>
-#include <random>
+#include <QRandomGenerator>
 #include <stdexcept>
 #include <QStringList>
 #include <QTextStream>
+#include <functional>
 #include <utility>
 #include <vector>
 
+namespace {
+using Plant_state_snapshot = std::vector<std::pair<bool, bool>>;
+
+void choose_daily_weather(MainWindowState& state) {
+    const int day = static_cast<int>(std::fmod(
+        std::max(0.0, state.model.time_manager_.get_total_hours()) / 24.0, 360.0));
+    const bool cold_season = day < 60 || day >= 300;
+    const int choice = QRandomGenerator::system()->bounded(100);
+    if (cold_season) {
+        if (choice < 55) state.model.current_weather_ = std::make_unique<Clear>();
+        else if (choice < 77) state.model.current_weather_ = std::make_unique<Rain>();
+        else if (choice < 85) state.model.current_weather_ = std::make_unique<Storm>();
+        else state.model.current_weather_ = std::make_unique<Snow>();
+        return;
+    }
+    if (choice < 58) state.model.current_weather_ = std::make_unique<Clear>();
+    else if (choice < 88) state.model.current_weather_ = std::make_unique<Rain>();
+    else if (choice < 98) state.model.current_weather_ = std::make_unique<Storm>();
+    else state.model.current_weather_ = std::make_unique<Snow>();
+}
+
+void update_daily_weather(MainWindowState& state, double simulated_hours,
+                          const std::function<void(const QString&)>& log_message,
+                          const std::function<void()>& refresh_weather) {
+    state.runtime.weather_timer_ += simulated_hours;
+    while (state.runtime.weather_timer_ >= 24.0) {
+        state.runtime.weather_timer_ -= 24.0;
+        choose_daily_weather(state);
+        log_message("Погода изменилась на: " + QString::fromStdString(state.model.current_weather_->get_name()));
+        refresh_weather();
+    }
+}
+
+void apply_weather_to_beds(MainWindowState& state, double simulated_hours) {
+    for (std::size_t index = 0; index < state.model.greenhouse_->get_bed_count(); ++index) {
+        Bed* bed = state.model.greenhouse_->get_bed(index);
+        if (bed == nullptr) continue;
+        const double moisture_delta = state.model.current_weather_->get_moisture_effect() * simulated_hours;
+        bed->set_moisture(std::clamp(bed->get_moisture() + moisture_delta, 0.0, 100.0));
+        bed->set_soil_ph(std::clamp(bed->get_soil_ph() +
+            state.model.current_weather_->get_ph_effect() * simulated_hours, 0.0, 14.0));
+        bed->set_weather_growth_factor(state.model.current_weather_->get_growth_modifier());
+    }
+}
+
+Plant_state_snapshot capture_plant_states(const Greenhouse& greenhouse, std::size_t& plant_count) {
+    Plant_state_snapshot states;
+    plant_count = 0;
+    for (std::size_t bed_index = 0; bed_index < greenhouse.get_bed_count(); ++bed_index) {
+        const Bed* bed = greenhouse.get_bed(bed_index);
+        if (bed == nullptr) continue;
+        plant_count += bed->get_plant_count();
+        for (std::size_t plant_index = 0; plant_index < bed->get_plant_count(); ++plant_index) {
+            const Plant* plant = bed->get_plant(plant_index);
+            if (plant != nullptr) states.emplace_back(plant->get_is_mature(), plant->get_is_dead());
+        }
+    }
+    return states;
+}
+
+bool plant_states_changed(const Greenhouse& greenhouse,
+                          const Plant_state_snapshot& previous_states,
+                          std::size_t previous_count) {
+    std::size_t current_count = 0;
+    std::size_t state_index = 0;
+    bool changed = false;
+    for (std::size_t bed_index = 0; bed_index < greenhouse.get_bed_count(); ++bed_index) {
+        const Bed* bed = greenhouse.get_bed(bed_index);
+        if (bed == nullptr) continue;
+        current_count += bed->get_plant_count();
+        for (std::size_t plant_index = 0; plant_index < bed->get_plant_count(); ++plant_index) {
+            const Plant* plant = bed->get_plant(plant_index);
+            if (plant == nullptr) continue;
+            const auto current_state = std::make_pair(plant->get_is_mature(), plant->get_is_dead());
+            if (state_index < previous_states.size() && previous_states[state_index] != current_state) {
+                changed = true;
+            }
+            ++state_index;
+        }
+    }
+    return changed || current_count != previous_count;
+}
+
+void refresh_plant_card_remaining_time(MainWindowState& state) {
+    QListWidget* catalog = state.widgets.plant_catalog_widget_;
+    Greenhouse* greenhouse = state.model.greenhouse_;
+    if (catalog == nullptr || greenhouse == nullptr) return;
+    for (int row = 0; row < catalog->count(); ++row) {
+        QListWidgetItem* item = catalog->item(row);
+        if (item == nullptr) continue;
+        const int bed_index = item->data(Qt::UserRole).toInt();
+        const int plant_index = item->data(Qt::UserRole + 1).toInt();
+        if (bed_index < 0 || plant_index < 0 ||
+            static_cast<std::size_t>(bed_index) >= greenhouse->get_bed_count()) continue;
+        const Bed* bed = greenhouse->get_bed(static_cast<std::size_t>(bed_index));
+        const Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
+            ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
+        if (plant == nullptr) continue;
+        QString plant_state;
+        if (plant->get_is_dead()) plant_state = "сгнило";
+        else if (plant->get_is_mature()) plant_state = "взрослое растение — можно собрать";
+        else plant_state = QString("до созревания %1 ч.").arg(
+            static_cast<int>(std::ceil(plant->get_hours_until_mature())));
+        item->setText(QString("Грядка %1 — %2 (%3)").arg(bed_index + 1)
+            .arg(QString::fromStdString(plant->get_type()), plant_state));
+    }
+    const int selected_row = catalog->currentRow();
+    if (selected_row >= 0) {
+        catalog->setCurrentRow(-1);
+        catalog->setCurrentRow(selected_row);
+    }
+}
+
+void refresh_selected_bed_widgets(MainWindowState& state) {
+    if (state.model.current_selected_bed_ == nullptr) return;
+    state.model.is_bed_light_on_ = state.model.current_selected_bed_->get_lighting_on();
+    if (state.widgets.beds_widget_ != nullptr) {
+        state.widgets.beds_widget_->set_bed(state.model.current_selected_bed_,
+            state.model.is_bed_light_on_, state.model.time_manager_.get_total_hours());
+    }
+    if (state.widgets.environment_indicators_ != nullptr) {
+        const Bed& bed = *state.model.current_selected_bed_;
+        state.widgets.environment_indicators_->set_values(
+            bed.get_lighting_on() ? bed.get_light_intensity() : 0.0,
+            bed.get_moisture(), bed.get_soil_ph(), bed.get_co2_level());
+    }
+}
+}
+
 void MainWindow::on_game_tick() {
     try {
-    const double previous_game_time = state_.model.time_manager_.get_total_hours();
-    state_.model.time_manager_.tick(1.0);
-    if (const double simulated_hours = state_.model.time_manager_.get_total_hours() - previous_game_time;
-        simulated_hours > 0.0) {
-        state_.runtime.weather_timer_ += simulated_hours;
-        while (state_.runtime.weather_timer_ >= 24.0) {
-            state_.runtime.weather_timer_ -= 24.0;
+        const double previous_game_time = state_.model.time_manager_.get_total_hours();
+        state_.model.time_manager_.tick(1.0);
+        const double simulated_hours = state_.model.time_manager_.get_total_hours() - previous_game_time;
+        if (simulated_hours > 0.0) {
+            update_daily_weather(state_, simulated_hours,
+                [this](const QString& message) { log(message); },
+                [this]() { refresh_weather_visual(); });
+            apply_weather_to_beds(state_, simulated_hours);
 
-            // Погодная модель не выполняет криптографических операций: mt19937
-            // используется только для визуально-игровой случайности и не для токенов/паролей.
-            static std::random_device rd;
-            static std::mt19937 gen(rd());
-            // Взвешенная модель: снег редок вне холодного сезона, гроза реже дождя.
-            const int day = static_cast<int>(std::fmod(std::max(0.0, state_.model.time_manager_.get_total_hours()) / 24.0, 360.0));
-            const bool cold_season = day < 60 || day >= 300;
-            std::discrete_distribution<> weather_pick = cold_season
-                ? std::discrete_distribution<>({55, 22, 8, 15})
-                : std::discrete_distribution<>({58, 30, 10, 2});
-            const int r = weather_pick(gen);
-            if (r == 0) state_.model.current_weather_ = std::make_unique<Clear>();
-            else if (r == 1) state_.model.current_weather_ = std::make_unique<Rain>();
-            else if (r == 2) state_.model.current_weather_ = std::make_unique<Storm>();
-            else state_.model.current_weather_ = std::make_unique<Snow>();
+            std::size_t plant_count_before = 0;
+            const Plant_state_snapshot previous_states = capture_plant_states(
+                *state_.model.greenhouse_, plant_count_before);
+            Simulation_service simulation_service;
+            const auto tick_result = simulation_service.advance(*state_.model.greenhouse_,
+                state_.model.schedule_, simulated_hours,
+                state_.model.time_manager_.get_total_hours(), state_.model.is_bed_light_on_);
 
-            log("Погода изменилась на: " + QString::fromStdString(state_.model.current_weather_->get_name()));
-            refresh_weather_visual();
-        }
-
-        for (std::size_t bed_index = 0; bed_index < state_.model.greenhouse_->get_bed_count(); ++bed_index) {
-            Bed* bed = state_.model.greenhouse_->get_bed(bed_index);
-            if (!bed) continue;
-            const double moisture_delta = state_.model.current_weather_->get_moisture_effect() * simulated_hours;
-            bed->set_moisture(std::clamp(bed->get_moisture() + moisture_delta, 0.0, 100.0));
-            bed->set_soil_ph(std::clamp(bed->get_soil_ph() + state_.model.current_weather_->get_ph_effect() * simulated_hours, 0.0, 14.0));
-            bed->set_weather_growth_factor(state_.model.current_weather_->get_growth_modifier());
-        }
-
-        std::vector<std::pair<bool, bool>> plant_states_before;
-        std::size_t plant_count_before = 0;
-        for (std::size_t bi = 0; bi < state_.model.greenhouse_->get_bed_count(); ++bi) {
-            Bed* bed = state_.model.greenhouse_->get_bed(bi);
-            if (!bed) continue;
-            plant_count_before += bed->get_plant_count();
-            for (std::size_t pi = 0; pi < bed->get_plant_count(); ++pi) {
-                const Plant* plant = bed->get_plant(pi);
-                if (plant) plant_states_before.emplace_back(plant->get_is_mature(), plant->get_is_dead());
+            if (plant_states_changed(*state_.model.greenhouse_, previous_states, plant_count_before)) {
+                refresh_all_views();
+            } else {
+                refresh_plant_card_remaining_time(state_);
             }
-        }
-        Simulation_service simulation_service;
-        const auto tick_result = simulation_service.advance(*state_.model.greenhouse_, state_.model.schedule_, simulated_hours,
-            state_.model.time_manager_.get_total_hours(), state_.model.is_bed_light_on_);
-        bool plant_state_changed = false;
-        std::size_t plant_count_after = 0;
-        std::size_t state_index = 0;
-        for (std::size_t bi = 0; bi < state_.model.greenhouse_->get_bed_count(); ++bi) {
-            Bed* bed = state_.model.greenhouse_->get_bed(bi);
-            if (!bed) continue;
-            plant_count_after += bed->get_plant_count();
-            for (std::size_t pi = 0; pi < bed->get_plant_count(); ++pi) {
-                const Plant* plant = bed->get_plant(pi);
-                if (!plant) continue;
-                if (state_index < plant_states_before.size() &&
-                    plant_states_before[state_index] != std::make_pair(plant->get_is_mature(), plant->get_is_dead()))
-                    plant_state_changed = true;
-                ++state_index;
+            if (tick_result.sensor_updated || tick_result.repair_state_changed) refresh_equipment_view();
+            for (const auto& equipment_name : tick_result.completed_repairs) {
+                const QString name = QString::fromStdString(equipment_name);
+                log("Ремонт оборудования «" + name + "» завершён.");
+                log_business_action("Завершён ремонт оборудования «" + name + "»", "Агроном");
             }
+            save_schedule_data();
         }
-        if (plant_count_before != plant_count_after) plant_state_changed = true;
-        if (plant_state_changed) {
-            refresh_all_views();
-        } else if (state_.widgets.plant_catalog_widget_ && state_.model.greenhouse_) {
-            // Обновляем оставшееся время созревания в карточках по мере хода симуляции.
-            for (int row = 0; row < state_.widgets.plant_catalog_widget_->count(); ++row) {
-                QListWidgetItem* item = state_.widgets.plant_catalog_widget_->item(row);
-                if (!item) continue;
-                const int bed_index = item->data(Qt::UserRole).toInt();
-                const int plant_index = item->data(Qt::UserRole + 1).toInt();
-                if (bed_index < 0 || plant_index < 0 || static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) continue;
-                const Bed* bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
-                const Plant* plant = bed && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
-                    ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
-                if (!plant) continue;
-                QString state = plant->get_is_dead() ? "сгнило" : (plant->get_is_mature()
-                    ? "взрослое растение — можно собрать"
-                    : QString("до созревания %1 ч.").arg(static_cast<int>(std::ceil(plant->get_hours_until_mature()))));
-                item->setText(QString("Грядка %1 — %2 (%3)").arg(bed_index + 1)
-                    .arg(QString::fromStdString(plant->get_type()), state));
-            }
-            const int selected_row = state_.widgets.plant_catalog_widget_->currentRow();
-            if (selected_row >= 0) {
-                state_.widgets.plant_catalog_widget_->setCurrentRow(-1);
-                state_.widgets.plant_catalog_widget_->setCurrentRow(selected_row);
-            }
-        }
-        if (state_.model.current_selected_bed_) state_.model.is_bed_light_on_ = state_.model.current_selected_bed_->get_lighting_on();
-        if (tick_result.sensor_updated || tick_result.repair_state_changed) refresh_equipment_view();
-        for (const auto& equipment_name : tick_result.completed_repairs) {
-            log("Ремонт оборудования «" + QString::fromStdString(equipment_name) + "» завершён.");
-            log_business_action("Завершён ремонт оборудования «" + QString::fromStdString(equipment_name) + "»", "Агроном");
-        }
-        save_schedule_data();
-    }
 
-    state_.widgets.bottom_panel_->set_time_text(QString::fromStdString(state_.model.time_manager_.get_formatted_time()));
-    state_.widgets.bottom_panel_->set_weather_text("Погода: " + QString::fromStdString(state_.model.current_weather_->get_name()));
-    refresh_weather_visual();
-
-    if (state_.model.current_selected_bed_) {
-        state_.widgets.beds_widget_->set_bed(state_.model.current_selected_bed_, state_.model.is_bed_light_on_, state_.model.time_manager_.get_total_hours());
-        if (state_.widgets.environment_indicators_) state_.widgets.environment_indicators_->set_values(
-            state_.model.current_selected_bed_->get_lighting_on() ? state_.model.current_selected_bed_->get_light_intensity() : 0.0,
-            state_.model.current_selected_bed_->get_moisture(), state_.model.current_selected_bed_->get_soil_ph(),
-            state_.model.current_selected_bed_->get_co2_level());
-    }
-
-    if (state_.widgets.tab_widget_->currentIndex() == 5) {
-        refresh_schedule_view();
-    }
-    schedule_auto_save();
-    } catch (const std::exception& e) {
-        handle_exception(e, "Обновление симуляции");
-    // Последний catch-all намеренно оставлен на границе Qt-таймера: даже
-    // неизвестное исключение не должно завершать приложение из игрового цикла.
+        state_.widgets.bottom_panel_->set_time_text(
+            QString::fromStdString(state_.model.time_manager_.get_formatted_time()));
+        state_.widgets.bottom_panel_->set_weather_text(
+            "Погода: " + QString::fromStdString(state_.model.current_weather_->get_name()));
+        refresh_weather_visual();
+        refresh_selected_bed_widgets(state_);
+        if (state_.widgets.tab_widget_->currentIndex() == 5) refresh_schedule_view();
+        schedule_auto_save();
+    } catch (const Greenhouse_exception& error) {
+        handle_exception(error, "Обновление симуляции");
+    } catch (const std::filesystem::filesystem_error& error) {
+        handle_exception(error, "Ошибка файловой системы в игровом цикле");
+    } catch (const std::exception& error) {
+        // Последняя граница обработки исключений Qt-таймера не позволяет
+        // непредвиденной ошибке завершить игровой цикл.
+        handle_exception(error, "Непредвиденная ошибка игрового цикла");
     } catch (...) {
         QMessageBox::critical(this, "Ошибка симуляции",
             "Произошла неизвестная ошибка. Работа программы продолжится; проверьте журнал событий.");

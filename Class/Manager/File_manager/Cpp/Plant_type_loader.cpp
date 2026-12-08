@@ -4,6 +4,7 @@
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
+#include <string_view>
 
 namespace {
 Plant_type_configuration empty_plant_type_record() {
@@ -16,19 +17,19 @@ Plant_type_configuration empty_plant_type_record() {
 }
 
 void apply_plant_type_field(Plant_type_configuration& configuration,
-                            const std::string& key,
-                            const std::string& value) {
-    if (key == "name" || key == "name_ru") configuration.type_name = value;
-    else if (key == "temp") configuration.optimal_temperature = std::stod(value);
-    else if (key == "hum") configuration.optimal_humidity = std::stod(value);
-    else if (key == "water") configuration.water_requirement = std::stod(value);
-    else if (key == "speed") configuration.growth_speed = std::stod(value);
-    else if (key == "visual_id") configuration.visual_id = value;
+                            std::string_view key,
+                            std::string_view value) {
+    if (key == "name" || key == "name_ru") configuration.type_name = std::string(value);
+    else if (key == "temp") configuration.optimal_temperature = std::stod(std::string(value));
+    else if (key == "hum") configuration.optimal_humidity = std::stod(std::string(value));
+    else if (key == "water") configuration.water_requirement = std::stod(std::string(value));
+    else if (key == "speed") configuration.growth_speed = std::stod(std::string(value));
+    else if (key == "visual_id") configuration.visual_id = std::string(value);
     else if (key == "occupied_area") {
-        static_cast<void>(std::stod(value));
+        static_cast<void>(std::stod(std::string(value)));
         configuration.occupied_area = 0.25;
     } else if (key == "optimal_light") {
-        configuration.optimal_light_intensity = std::stod(value);
+        configuration.optimal_light_intensity = std::stod(std::string(value));
     }
 }
 }

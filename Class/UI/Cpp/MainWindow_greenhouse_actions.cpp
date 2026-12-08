@@ -162,6 +162,81 @@ void MainWindow::on_create_greenhouse_clicked() {
     QMessageBox::information(this, "Теплица создана", "Теплица добавлена в реестр хозяйства. Для работы выберите её через кнопку «Выбрать теплицу».");
 }
 
+void MainWindowCore::delete_greenhouse_from_catalog(
+        QListWidget* list, const std::function<void()>& refresh_list) {
+    const QListWidgetItem* item = list != nullptr ? list->currentItem() : nullptr;
+    if (item == nullptr) {
+        QMessageBox::information(this, "Каталог теплиц", "Сначала выберите теплицу.");
+        return;
+    }
+    const std::size_t index = static_cast<std::size_t>(item->data(Qt::UserRole).toULongLong());
+    const auto& entries = state_.model.greenhouse_manager_.all();
+    if (index >= entries.size()) return;
+    if (index == state_.model.greenhouse_manager_.active_index()) {
+        QMessageBox::warning(this, "Нельзя удалить текущую теплицу", "Сначала переключитесь на другую теплицу.");
+        return;
+    }
+    const QString name = QString::fromStdString(entries[index].name);
+    const auto answer = QMessageBox::question(this, "Удалить из каталога",
+        "Убрать теплицу «" + name + "» из списка переключения?\nФайлы и папка на диске останутся без изменений.",
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes) return;
+    const bool removed = state_.model.greenhouse_manager_.remove_greenhouse(index);
+    const bool saved = removed && state_.model.greenhouse_manager_.save_manifest(
+        state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+    if (!saved) {
+        QMessageBox::warning(this, "Ошибка", "Не удалось обновить каталог теплиц.");
+        return;
+    }
+    if (state_.model.sys_log_) {
+        state_.model.sys_log_->log("Теплица удалена из каталога: " + name.toUtf8().toStdString());
+    }
+    log("Теплица удалена из каталога: " + name);
+    refresh_list();
+}
+
+void MainWindowCore::select_greenhouse_from_catalog(
+        QListWidget* list, QDialog* dialog,
+        const std::function<bool(const QString&)>& load_folder,
+        const std::function<bool(bool)>& select_operator) {
+    const QListWidgetItem* item = list != nullptr ? list->currentItem() : nullptr;
+    if (item == nullptr) {
+        QMessageBox::information(this, "Каталог теплиц", "Сначала выберите теплицу.");
+        return;
+    }
+    const std::size_t index = static_cast<std::size_t>(item->data(Qt::UserRole).toULongLong());
+    const auto entries = state_.model.greenhouse_manager_.all();
+    if (index >= entries.size()) return;
+    const QString directory = QString::fromStdString(entries[index].data_directory);
+    if (directory == state_.paths.current_save_folder_) {
+        dialog->accept();
+        return;
+    }
+
+    const QString previous_directory = state_.paths.current_save_folder_;
+    const QString previous_operator = state_.model.current_operator_name_;
+    if (!load_folder(directory)) return;
+    if (!select_operator(false)) {
+        if (!previous_directory.isEmpty()) {
+            load_folder(previous_directory);
+            state_.model.current_operator_name_ = previous_operator;
+            state_.widgets.operator_label_->setText("Текущий оператор: " + previous_operator);
+        }
+        QMessageBox::information(this, "Переключение отменено",
+            "Возвращены предыдущая теплица и оператор.");
+        return;
+    }
+
+    state_.model.greenhouse_manager_.set_active(index);
+    state_.model.greenhouse_manager_.save_manifest(
+        state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+    log("Выполнено переключение на теплицу: " + QString::fromStdString(entries[index].name));
+    if (state_.model.sys_log_) {
+        state_.model.sys_log_->log("Выбрана теплица: " + directory.toUtf8().toStdString());
+    }
+    dialog->accept();
+}
+
 void MainWindow::on_switch_greenhouse_clicked() {
     QDialog dialog(this);
     dialog.setWindowTitle("Каталог теплиц");
@@ -193,60 +268,12 @@ void MainWindow::on_switch_greenhouse_clicked() {
 
     connect(close_button, &QPushButton::clicked, &dialog, &QDialog::reject);
     connect(delete_button, &QPushButton::clicked, &dialog, [this, list, refresh_list]() {
-        auto* item = list->currentItem();
-        if (!item) {
-            QMessageBox::information(this, "Каталог теплиц", "Сначала выберите теплицу.");
-            return;
-        }
-        const auto index = static_cast<std::size_t>(item->data(Qt::UserRole).toULongLong());
-        const auto& entries_now = state_.model.greenhouse_manager_.all();
-        if (index >= entries_now.size()) return;
-        if (index == state_.model.greenhouse_manager_.active_index()) {
-            QMessageBox::warning(this, "Нельзя удалить текущую теплицу", "Сначала переключитесь на другую теплицу.");
-            return;
-        }
-        const QString name = QString::fromStdString(entries_now[index].name);
-        const auto answer = QMessageBox::question(this, "Удалить из каталога",
-            "Убрать теплицу «" + name + "» из списка переключения?\nФайлы и папка на диске останутся без изменений.",
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-        if (answer != QMessageBox::Yes) return;
-        if (!state_.model.greenhouse_manager_.remove_greenhouse(index) ||
-            !state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString())) {
-            QMessageBox::warning(this, "Ошибка", "Не удалось обновить каталог теплиц.");
-            return;
-        }
-        if (state_.model.sys_log_) state_.model.sys_log_->log("Теплица удалена из каталога: " + name.toUtf8().toStdString());
-        log("Теплица удалена из каталога: " + name);
-        refresh_list();
+        delete_greenhouse_from_catalog(list, refresh_list);
     });
     connect(select_button, &QPushButton::clicked, &dialog, [this, list, &dialog]() {
-        auto* item = list->currentItem();
-        if (!item) {
-            QMessageBox::information(this, "Каталог теплиц", "Сначала выберите теплицу.");
-            return;
-        }
-        const auto index = static_cast<std::size_t>(item->data(Qt::UserRole).toULongLong());
-        const auto entries_now = state_.model.greenhouse_manager_.all();
-        if (index >= entries_now.size()) return;
-        const QString directory = QString::fromStdString(entries_now[index].data_directory);
-        if (directory == state_.paths.current_save_folder_) { dialog.accept(); return; }
-        const QString previous_directory = state_.paths.current_save_folder_;
-        const QString previous_operator = state_.model.current_operator_name_;
-        if (!load_source_folder(directory)) return;
-        if (!select_operator_dialog(false)) {
-            if (!previous_directory.isEmpty()) {
-                load_source_folder(previous_directory);
-                state_.model.current_operator_name_ = previous_operator;
-                state_.widgets.operator_label_->setText("Текущий оператор: " + previous_operator);
-            }
-            QMessageBox::information(this, "Переключение отменено", "Возвращены предыдущая теплица и оператор.");
-            return;
-        }
-        state_.model.greenhouse_manager_.set_active(index);
-        state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
-        log("Выполнено переключение на теплицу: " + QString::fromStdString(entries_now[index].name));
-        if (state_.model.sys_log_) state_.model.sys_log_->log("Выбрана теплица: " + directory.toUtf8().toStdString());
-        dialog.accept();
+        select_greenhouse_from_catalog(list, &dialog,
+            [this](const QString& directory) { return load_source_folder(directory); },
+            [this](bool is_startup) { return select_operator_dialog(is_startup); });
     });
     dialog.exec();
 }
