@@ -71,12 +71,12 @@
 #include <QTextStream>
 
 namespace {
-void set_equipment_field_visible(QFormLayout& form, QWidget* field, bool visible) {
+void set_equipment_field_visible(const QFormLayout& form, QWidget* field, bool visible) {
     field->setVisible(visible);
     if (QWidget* label = form.labelForField(field)) label->setVisible(visible);
 }
 
-void update_equipment_parameter_fields(QFormLayout& form, QComboBox& type_box,
+void update_equipment_parameter_fields(const QFormLayout& form, const QComboBox& type_box,
         QDoubleSpinBox& brightness, QDoubleSpinBox& spectrum,
         QDoubleSpinBox& resource, QDoubleSpinBox& consumption) {
     const QString type = type_box.currentData().toString();

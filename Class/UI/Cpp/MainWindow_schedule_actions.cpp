@@ -87,8 +87,8 @@ QString operation_effect_label(const QString& operation_type) {
 }
 
 void populate_equipment_options(const Greenhouse& greenhouse, QComboBox* equipment_box,
-                                QComboBox* type_box, QDoubleSpinBox* effect_spin,
-                                QFormLayout* form) {
+                                const QComboBox* type_box, QDoubleSpinBox* effect_spin,
+                                const QFormLayout* form) {
     const QString operation_type = type_box->currentData().toString();
     const QString required_type = required_equipment_type(operation_type);
     const bool uses_effect = operation_type == "Watering" || operation_type == "Fertilizer";

@@ -76,7 +76,7 @@ void advance_repairs(Greenhouse& greenhouse, double elapsed_hours,
 }
 }
 
-Simulation_tick_result Simulation_service::advance(Greenhouse& greenhouse, Schedule& schedule,
+Simulation_tick_result Simulation_service::advance(Greenhouse& greenhouse, const Schedule& schedule,
         double elapsed_hours, double total_hours, bool global_light_on) const {
     Simulation_tick_result result;
     if (!std::isfinite(elapsed_hours) || elapsed_hours <= 0.0) {

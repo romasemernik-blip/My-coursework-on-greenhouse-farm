@@ -164,7 +164,7 @@ void MainWindow::on_create_greenhouse_clicked() {
 
 template <typename RefreshList>
 void MainWindowCore::delete_greenhouse_from_catalog(
-        QListWidget* list, RefreshList&& refresh_list) {
+        const QListWidget* list, RefreshList&& refresh_list) {
     const QListWidgetItem* item = list != nullptr ? list->currentItem() : nullptr;
     if (item == nullptr) {
         QMessageBox::information(this, "Каталог теплиц", "Сначала выберите теплицу.");
@@ -198,7 +198,7 @@ void MainWindowCore::delete_greenhouse_from_catalog(
 
 template <typename LoadFolder, typename SelectOperator>
 void MainWindowCore::select_greenhouse_from_catalog(
-        QListWidget* list, QDialog* dialog,
+        const QListWidget* list, QDialog* dialog,
         LoadFolder&& load_folder, SelectOperator&& select_operator) {
     const QListWidgetItem* item = list != nullptr ? list->currentItem() : nullptr;
     if (item == nullptr) {

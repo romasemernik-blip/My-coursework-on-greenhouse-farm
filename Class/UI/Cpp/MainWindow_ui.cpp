@@ -83,13 +83,22 @@ void MainWindowCore::show_selected_plant(int row) {
         ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
     if (plant == nullptr) return;
 
-    const QString plant_state = plant->get_is_dead() ? "Сгнило" :
-        (plant->get_is_mature() ? "Взрослое растение — можно собрать" :
-         QString::fromStdString(growth_stage_to_string(plant->get_stage())));
+    QString plant_state;
+    if (plant->get_is_dead()) {
+        plant_state = "Сгнило";
+    } else if (plant->get_is_mature()) {
+        plant_state = "Взрослое растение — можно собрать";
+    } else {
+        plant_state = QString::fromStdString(growth_stage_to_string(plant->get_stage()));
+    }
     const QString culture_name = QString::fromStdString(plant->get_type()).toHtmlEscaped();
     const QString stage_name = QString::fromStdString(growth_stage_to_string(plant->get_stage())).toHtmlEscaped();
-    const QString state_color = plant->get_is_dead() ? "#a64b45" :
-        (plant->get_is_mature() ? "#347b4b" : "#477da5");
+    QString state_color = "#477da5";
+    if (plant->get_is_dead()) {
+        state_color = "#a64b45";
+    } else if (plant->get_is_mature()) {
+        state_color = "#347b4b";
+    }
     const QString progress = QString::number(
         std::clamp(plant->get_stage_progress() * 100.0, 0.0, 100.0), 'f', 1);
     state_.widgets.plant_details_label_->setText(QString(
@@ -123,8 +132,12 @@ void MainWindowCore::show_selected_plant(int row) {
         state_.widgets.plant_remove_button_->setEnabled(plant->get_is_dead());
     }
     const QString visual_id = QString::fromStdString(plant->get_visual_id());
-    const QString suffix = plant->get_is_dead() ? "_died.jpg" :
-        (plant->get_is_mature() ? "_adult.jpg" : "_begin.jpg");
+    QString suffix = "_begin.jpg";
+    if (plant->get_is_dead()) {
+        suffix = "_died.jpg";
+    } else if (plant->get_is_mature()) {
+        suffix = "_adult.jpg";
+    }
     QString image_path = QDir(state_.paths.current_save_folder_).filePath(
         "visuals/plants/" + visual_id + "/" + visual_id + suffix);
     if (!QFileInfo::exists(image_path)) {
@@ -150,7 +163,7 @@ void MainWindowCore::collect_selected_plant() {
     if (bed_index < 0 || plant_index < 0 ||
         static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) return;
     Bed* bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
-    Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
+    const Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
         ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
     if (plant == nullptr || !plant->get_is_mature() || plant->get_is_dead()) return;
     if (bed->get_agronomist_name().empty()) {
@@ -187,7 +200,7 @@ void MainWindowCore::remove_selected_plant() {
     if (bed_index < 0 || plant_index < 0 ||
         static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) return;
     Bed* bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
-    Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
+    const Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
         ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
     if (plant == nullptr || !plant->get_is_dead()) return;
     const QString type = QString::fromStdString(plant->get_type());

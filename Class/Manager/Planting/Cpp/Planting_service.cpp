@@ -14,14 +14,13 @@ std::vector<Plant*> Planting_service::plant(Bed& bed, const Plant_type_data& typ
                              const std::string& agronomist_name, std::size_t preferred_slot) const {
     if (count == 0) throw Invalid_argument_exception("count", "Количество растений должно быть положительным");
     if (agronomist_name.empty()) throw Invalid_argument_exception("agronomist", "Не выбран ответственный агроном");
-    const std::size_t capacity = static_cast<std::size_t>(std::floor((bed.get_area() + 1e-9) / plant_footprint_area));
+    const auto capacity = static_cast<std::size_t>(std::floor((bed.get_area() + 1e-9) / plant_footprint_area));
     if (count > maximum_capacity(bed))
         throw Invalid_argument_exception("capacity", "На грядке недостаточно свободного места для выбранного количества растений");
     std::vector<bool> occupied(capacity, false);
     std::size_t plant_index = 0;
     for (const auto& existing_ptr : bed.get_plants()) {
-        const auto* existing = existing_ptr.get();
-        if (existing != nullptr) {
+        if (const auto* existing = existing_ptr.get(); existing != nullptr) {
             const int configured_slot = existing->get_bed_slot_index();
             const std::size_t slot = configured_slot < 0
                 ? plant_index : static_cast<std::size_t>(configured_slot);

@@ -190,9 +190,10 @@ bool Authorization_manager::authenticate_by_login(std::string_view login,
     while (!in.atEnd()) {
         const QStringList fields = in.readLine().split('|');
         if (fields.size() != 4 || fields[1] != QString::fromUtf8(login.data(), static_cast<int>(login.size()))) continue;
-        const std::string password_value(password);
-        if (!password_hasher_->verify_password(password_value, fields[2].toStdString(), fields[3].toStdString()))
+        if (const std::string password_value(password);
+            !password_hasher_->verify_password(password_value, fields[2].toStdString(), fields[3].toStdString())) {
             return false;
+        }
         if (operator_name) *operator_name = fields[0].toStdString();
         return true;
     }

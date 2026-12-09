@@ -87,6 +87,51 @@ void apply_plant_field(Plant_record& plant, std::string_view key, std::string_vi
     else if (key == "stage_prog") plant.stage_progress = std::stod(std::string(value));
     else if (key == "stage_dur") plant.stage_duration = std::stod(std::string(value));
 }
+void process_bed_line(const std::string& line, const std::string& path,
+                      std::size_t line_number,
+                      Collection<std::unique_ptr<Bed>>& result,
+                      std::unique_ptr<Bed>& current_bed,
+                      Plant_record& plant_record, bool& reading_plant) {
+    if (line == "[BED]") {
+        current_bed = std::make_unique<Bed>();
+        reading_plant = false;
+        return;
+    }
+    if (line == "[/BED]") {
+        if (current_bed) result.push_back(std::move(current_bed));
+        reading_plant = false;
+        return;
+    }
+    if (line == "[PLANT]") {
+        plant_record.reset();
+        reading_plant = true;
+        return;
+    }
+    if (line == "[/PLANT]") {
+        if (current_bed) current_bed->add_plant(plant_record.create());
+        reading_plant = false;
+        return;
+    }
+
+    const auto separator = line.find('=');
+    if (separator == std::string::npos) return;
+    const auto key = line.substr(0, separator);
+    const auto value = line.substr(separator + 1);
+    try {
+        if (reading_plant) apply_plant_field(plant_record, key, value);
+        else if (current_bed) apply_bed_field(*current_bed, key, value);
+    } catch (const Greenhouse_exception& error) {
+        throw File_format_exception(path, line_number,
+            "invalid value for key " + key + ": " + error.what());
+    } catch (const std::invalid_argument& error) {
+        throw File_format_exception(path, line_number,
+            "invalid value for key " + key + ": " + error.what());
+    } catch (const std::out_of_range& error) {
+        throw File_format_exception(path, line_number,
+            "out-of-range value for key " + key + ": " + error.what());
+    }
+}
+
 }
 
 void Bed_loader::save(const std::string& path, const Collection<std::unique_ptr<Bed>>& beds) {
@@ -150,56 +195,9 @@ Collection<std::unique_ptr<Bed>> Bed_loader::load(const std::string& path) {
     while (std::getline(file, line)) {
         ++line_number;
         trim(line);
-        if (line.empty() || line.front() == '#') {
-            continue;
-        }
-        if (line == "[BED]") {
-            current_bed = std::make_unique<Bed>();
-            reading_plant = false;
-            continue;
-        }
-        if (line == "[/BED]") {
-            if (current_bed) {
-                result.push_back(std::move(current_bed));
-            }
-            reading_plant = false;
-            continue;
-        }
-        if (line == "[PLANT]") {
-            plant_record.reset();
-            reading_plant = true;
-            continue;
-        }
-        if (line == "[/PLANT]") {
-            if (current_bed) {
-                current_bed->add_plant(plant_record.create());
-            }
-            reading_plant = false;
-            continue;
-        }
-
-        const auto separator = line.find('=');
-        if (separator == std::string::npos) {
-            continue;
-        }
-        const auto key = line.substr(0, separator);
-        const auto value = line.substr(separator + 1);
-        try {
-            if (reading_plant) {
-                apply_plant_field(plant_record, key, value);
-            } else if (current_bed) {
-                apply_bed_field(*current_bed, key, value);
-            }
-        } catch (const Greenhouse_exception& error) {
-            throw File_format_exception(path, line_number,
-                "invalid value for key " + key + ": " + error.what());
-        } catch (const std::invalid_argument& error) {
-            throw File_format_exception(path, line_number,
-                "invalid value for key " + key + ": " + error.what());
-        } catch (const std::out_of_range& error) {
-            throw File_format_exception(path, line_number,
-                "out-of-range value for key " + key + ": " + error.what());
-        }
+        if (line.empty() || line.front() == '#') continue;
+        process_bed_line(line, path, line_number, result, current_bed,
+                         plant_record, reading_plant);
     }
     return result;
 }

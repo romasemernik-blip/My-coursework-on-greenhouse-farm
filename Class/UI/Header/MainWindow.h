@@ -125,9 +125,9 @@ protected:
     void remove_selected_plant();
     void create_warehouse();
     template <typename RefreshList>
-    void delete_greenhouse_from_catalog(QListWidget* list, RefreshList&& refresh_list);
+    void delete_greenhouse_from_catalog(const QListWidget* list, RefreshList&& refresh_list);
     template <typename LoadFolder, typename SelectOperator>
-    void select_greenhouse_from_catalog(QListWidget* list, QDialog* dialog,
+    void select_greenhouse_from_catalog(const QListWidget* list, QDialog* dialog,
         LoadFolder&& load_folder, SelectOperator&& select_operator);
     void save_schedule_operation(const QString& operation_type, const QString& operation_name,
         int bed_index, int equipment_index, double effect, double interval,

@@ -54,8 +54,8 @@ void apply_plant_state_style(PlantSlotButton& label, const Plant& plant,
         : "QToolButton { background-color: #f0fdf4; color: #166534; border: 2px solid #16a34a; border-radius: 10px; }");
     double hours_left = plant.get_hours_until_mature();
     if (is_light_on) hours_left /= 1.5;
-    const int days = static_cast<int>(hours_left / 24);
-    const int hours = static_cast<int>(std::fmod(hours_left, 24.0));
+    const auto days = static_cast<int>(hours_left / 24);
+    const auto hours = static_cast<int>(std::fmod(hours_left, 24.0));
     const QString remaining = days > 0
         ? QString("%1 д. %2 ч.").arg(days).arg(hours)
         : QString("%1 ч.").arg(hours);
@@ -178,7 +178,7 @@ void BedsWidget::clear() {
 }
 
 void BedsWidget::set_action_controls_enabled(bool enabled) {
-    for (QToolButton* button : {bed_action_button_, plant_action_button_, care_action_button_}) {
+    for (auto* button : {bed_action_button_, plant_action_button_, care_action_button_}) {
         if (button != nullptr) button->setEnabled(enabled);
     }
 }
@@ -208,29 +208,36 @@ void BedsWidget::add_empty_slot(int slot, int row, int column) {
     grid_layout_->addWidget(empty_slot, row, column);
 }
 
-void BedsWidget::connect_plant_context_menu(QToolButton* button, int plant_index) {
+void BedsWidget::connect_plant_context_menu(const QToolButton* button, int plant_index) {
     connect(button, &QToolButton::customContextMenuRequested, this,
         [this, button, plant_index](const QPoint& point) {
-            QMenu menu(this);
-            const QAction* info = menu.addAction("Характеристики");
-            const QAction* requirements = menu.addAction("Настроить требования растения");
-            const QAction* water = menu.addAction("Полить");
-            const QAction* fertilize = menu.addAction("Удобрить");
-            const QAction* collect = menu.addAction("Собрать в склад");
-            const QAction* remove_rotten = menu.addAction("Убрать сгнившее растение");
-            const QAction* chosen = menu.exec(button->mapToGlobal(point));
-            const auto emit_action = [this, plant_index](const QString& action) {
-                QMetaObject::invokeMethod(this, [this, plant_index, action]() {
-                    emit plant_context_action(plant_index, action);
-                }, Qt::QueuedConnection);
-            };
-            if (chosen == requirements) emit_action("requirements");
-            else if (chosen == info) emit_action("info");
-            else if (chosen == water) emit_action("water");
-            else if (chosen == fertilize) emit_action("fertilize");
-            else if (chosen == collect) emit_action("collect");
-            else if (chosen == remove_rotten) emit_action("remove_rotten");
+            show_plant_context_menu(button, plant_index, point);
         });
+}
+
+void BedsWidget::show_plant_context_menu(const QToolButton* button, int plant_index,
+                                         const QPoint& point) {
+    QMenu menu(this);
+    const QAction* info = menu.addAction("Характеристики");
+    const QAction* requirements = menu.addAction("Настроить требования растения");
+    const QAction* water = menu.addAction("Полить");
+    const QAction* fertilize = menu.addAction("Удобрить");
+    const QAction* collect = menu.addAction("Собрать в склад");
+    const QAction* remove_rotten = menu.addAction("Убрать сгнившее растение");
+    const QAction* chosen = menu.exec(button->mapToGlobal(point));
+
+    QString action;
+    if (chosen == requirements) action = "requirements";
+    else if (chosen == info) action = "info";
+    else if (chosen == water) action = "water";
+    else if (chosen == fertilize) action = "fertilize";
+    else if (chosen == collect) action = "collect";
+    else if (chosen == remove_rotten) action = "remove_rotten";
+    if (!action.isEmpty()) {
+        QMetaObject::invokeMethod(this, [this, plant_index, action]() {
+            emit plant_context_action(plant_index, action);
+        }, Qt::QueuedConnection);
+    }
 }
 
 void BedsWidget::add_plant_slot(const Plant& plant, int plant_index,
@@ -256,8 +263,8 @@ void BedsWidget::add_plant_slot(const Plant& plant, int plant_index,
     QString suffix = "_begin.jpg";
     if (plant.get_is_dead()) suffix = "_died.jpg";
     else if (plant.get_is_mature()) suffix = "_adult.jpg";
-    const QString key = QString::fromStdString(plant.get_visual_id()) + suffix;
-    if (plant_visual_cache_.contains(key)) {
+    if (const QString key = QString::fromStdString(plant.get_visual_id()) + suffix;
+        plant_visual_cache_.contains(key)) {
         const QPixmap visible = plant_visual_cache_.value(key).scaled(
             QSize(140, 140), Qt::KeepAspectRatio, Qt::SmoothTransformation);
         label->setIcon(QIcon(visible));
@@ -276,8 +283,8 @@ void BedsWidget::add_plant_slot(const Plant& plant, int plant_index,
 }
 
 void BedsWidget::populate_bed_slots(const Bed& bed, int capacity, bool is_light_on) {
-    std::vector<const Plant*> slot_plants(static_cast<std::size_t>(capacity), nullptr);
-    std::vector<int> slot_plant_indices(static_cast<std::size_t>(capacity), -1);
+    std::vector slot_plants(static_cast<std::size_t>(capacity), static_cast<const Plant*>(nullptr));
+    std::vector slot_plant_indices(static_cast<std::size_t>(capacity), -1);
     for (std::size_t index = 0; index < bed.get_plant_count(); ++index) {
         const Plant* plant = bed.get_plant(index);
         if (plant == nullptr || capacity <= 0) continue;
@@ -291,17 +298,17 @@ void BedsWidget::populate_bed_slots(const Bed& bed, int capacity, bool is_light_
         }
     }
     for (int slot = 0; slot < capacity; ++slot) {
-        const int row = slot / 4;
-        const int row_start = row * 4;
-        const int row_count = std::min(4, capacity - row_start);
-        const int column = slot % 4 + (4 - row_count) / 2;
+        const auto row = slot / 4;
+        const auto row_start = row * 4;
+        const auto row_count = std::min(4, capacity - row_start);
+        const auto column = slot % 4 + (4 - row_count) / 2;
         const Plant* plant = slot_plants[static_cast<std::size_t>(slot)];
         if (plant == nullptr) add_empty_slot(slot, row, column);
         else add_plant_slot(*plant, slot_plant_indices[static_cast<std::size_t>(slot)], row, column, is_light_on);
     }
 }
 
-void BedsWidget::set_bed(Bed* bed, bool is_light_on, double current_time_hours) {
+void BedsWidget::set_bed(const Bed* bed, bool is_light_on, double current_time_hours) {
     Q_UNUSED(current_time_hours)
     clear();
     if (add_button_ != nullptr) add_button_->setEnabled(greenhouse_available_);
@@ -314,7 +321,7 @@ void BedsWidget::set_bed(Bed* bed, bool is_light_on, double current_time_hours) 
     }
     set_action_controls_enabled(true);
     constexpr double plant_cell_area = 0.25;
-    const int capacity = static_cast<int>(std::floor((bed->get_area() + 1e-9) / plant_cell_area));
+    const auto capacity = static_cast<int>(std::floor((bed->get_area() + 1e-9) / plant_cell_area));
     update_bed_summary(*bed, capacity);
     populate_bed_slots(*bed, capacity, is_light_on);
 }

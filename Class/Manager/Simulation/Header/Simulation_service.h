@@ -14,6 +14,6 @@ struct Simulation_tick_result {
 // Предметная логика одного шага симуляции. UI только передаёт время и отображает результат.
 class Simulation_service {
 public:
-    Simulation_tick_result advance(Greenhouse& greenhouse, Schedule& schedule,
+    Simulation_tick_result advance(Greenhouse& greenhouse, const Schedule& schedule,
         double elapsed_hours, double total_hours, bool global_light_on) const;
 };

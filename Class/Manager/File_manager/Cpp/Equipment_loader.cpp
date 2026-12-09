@@ -128,6 +128,45 @@ std::unique_ptr<Equipment> create_equipment(const Equipment_record& record) {
     }
     return equipment;
 }
+void process_equipment_line(const std::string& line, const std::string& path,
+                            std::size_t line_number,
+                            Collection<std::unique_ptr<Equipment>>& result,
+                            Equipment_record& record) {
+    if (line == "[EQUIPMENT]") {
+        record.reset();
+        return;
+    }
+    if (line == "[/EQUIPMENT]") {
+        try {
+            auto equipment = create_equipment(record);
+            if (equipment) result.push_back(std::move(equipment));
+        } catch (const Greenhouse_exception& error) {
+            throw File_format_exception(path, line_number,
+                std::string("invalid equipment data: ") + error.what());
+        } catch (const std::invalid_argument& error) {
+            throw File_format_exception(path, line_number,
+                std::string("invalid equipment data: ") + error.what());
+        } catch (const std::out_of_range& error) {
+            throw File_format_exception(path, line_number,
+                std::string("equipment value is out of range: ") + error.what());
+        }
+        return;
+    }
+    const auto separator = line.find('=');
+    if (separator == std::string::npos) return;
+    const auto key = line.substr(0, separator);
+    const auto value = line.substr(separator + 1);
+    try {
+        apply_equipment_field(record, key, value);
+    } catch (const std::invalid_argument& error) {
+        throw File_format_exception(path, line_number,
+            std::string("invalid numeric value: ") + error.what());
+    } catch (const std::out_of_range& error) {
+        throw File_format_exception(path, line_number,
+            std::string("numeric value is out of range: ") + error.what());
+    }
+}
+
 }
 
 void Equipment_loader::save(const std::string& path, const Collection<std::unique_ptr<Equipment>>& equipment) {
@@ -191,47 +230,8 @@ Collection<std::unique_ptr<Equipment>> Equipment_loader::load(const std::string&
     while (std::getline(file, line)) {
         ++line_number;
         trim(line);
-        if (line.empty() || line.front() == '#') {
-            continue;
-        }
-        if (line == "[EQUIPMENT]") {
-            record.reset();
-            continue;
-        }
-        if (line == "[/EQUIPMENT]") {
-            try {
-                auto equipment = create_equipment(record);
-                if (equipment) {
-                    result.push_back(std::move(equipment));
-                }
-            } catch (const Greenhouse_exception& error) {
-                throw File_format_exception(path, line_number,
-                    std::string("invalid equipment data: ") + error.what());
-            } catch (const std::invalid_argument& error) {
-                throw File_format_exception(path, line_number,
-                    std::string("invalid equipment data: ") + error.what());
-            } catch (const std::out_of_range& error) {
-                throw File_format_exception(path, line_number,
-                    std::string("equipment value is out of range: ") + error.what());
-            }
-            continue;
-        }
-
-        const auto separator = line.find('=');
-        if (separator == std::string::npos) {
-            continue;
-        }
-        const auto key = line.substr(0, separator);
-        const auto value = line.substr(separator + 1);
-        try {
-            apply_equipment_field(record, key, value);
-        } catch (const std::invalid_argument& error) {
-            throw File_format_exception(path, line_number,
-                std::string("invalid numeric value: ") + error.what());
-        } catch (const std::out_of_range& error) {
-            throw File_format_exception(path, line_number,
-                std::string("numeric value is out of range: ") + error.what());
-        }
+        if (line.empty() || line.front() == '#') continue;
+        process_equipment_line(line, path, line_number, result, record);
     }
     return result;
 }

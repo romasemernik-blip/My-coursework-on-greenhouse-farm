@@ -16,7 +16,7 @@ public:
     explicit BedsWidget(QWidget *parent = nullptr);
 
     // Метод для обновления интерфейса при выборе грядки
-    void set_bed(Bed* bed, bool is_light_on, double current_time_hours);
+    void set_bed(const Bed* bed, bool is_light_on, double current_time_hours);
     void clear();
     void set_visual_root(const QString& path);
     void preload_plant_visuals(const QStringList& visual_ids);
@@ -42,7 +42,8 @@ private:
     void populate_bed_slots(const Bed& bed, int capacity, bool is_light_on);
     void add_empty_slot(int slot, int row, int column);
     void add_plant_slot(const Plant& plant, int plant_index, int row, int column, bool is_light_on);
-    void connect_plant_context_menu(QToolButton* button, int plant_index);
+    void connect_plant_context_menu(const QToolButton* button, int plant_index);
+    void show_plant_context_menu(const QToolButton* button, int plant_index, const QPoint& point);
 
     QLabel* info_label_;
     QWidget* grid_widget_;

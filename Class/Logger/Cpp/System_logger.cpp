@@ -21,8 +21,12 @@ System_logger::~System_logger() noexcept {
     if (!file_.is_open()) {
         return;
     }
-    file_.flush();
-    file_.close();
+    try {
+        file_.flush();
+        file_.close();
+    } catch (...) {
+        // Logging cleanup must not propagate exceptions from a destructor.
+    }
 }
 
 void System_logger::log(const std::string& message) {

@@ -198,7 +198,7 @@ void MainWindow::on_add_human_clicked() {
         const std::string last = last_name->text().trimmed().toUtf8().toStdString();
         const std::string middle = middle_name->text().trimmed().toUtf8().toStdString();
         const std::string gender = gender_box->currentData().toString().toUtf8().toStdString();
-        const std::size_t birth = static_cast<std::size_t>(birth_year->value());
+        const auto birth = static_cast<std::size_t>(birth_year->value());
 
         Human_factory human_factory;
         std::unique_ptr<Human> new_person;

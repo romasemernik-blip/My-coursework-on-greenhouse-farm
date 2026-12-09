@@ -89,9 +89,9 @@ bool validate_source_folder(QWidget* parent, const QString& directory) {
 bool ensure_shared_human_file(QWidget* parent, const MainWindowState& state,
                               const QString& directory) {
     if (QFileInfo::exists(state.paths.farm_humans_path_)) return true;
-    const QString source = QFileDialog::getOpenFileName(parent,
-        "Выберите файл общего персонала", QDir(directory).absolutePath(), "Файлы сотрудников (*.txt)");
-    if (!source.isEmpty() && QFile::copy(source, state.paths.farm_humans_path_)) return true;
+    if (const QString source = QFileDialog::getOpenFileName(parent,
+            "Выберите файл общего персонала", QDir(directory).absolutePath(), "Файлы сотрудников (*.txt)");
+        !source.isEmpty() && QFile::copy(source, state.paths.farm_humans_path_)) return true;
     QMessageBox::warning(parent, "Нет общего файла персонала",
         "Для первого запуска нужен humans.txt в папке первой теплицы. После переноса персонал будет общим для хозяйства.");
     return false;
@@ -162,9 +162,9 @@ void restore_legacy_plant_visuals(MainWindowState& state) {
             const QString stored_type = QString::fromStdString(plant->get_type());
             for (const auto& type_data : types) {
                 const QString visual_id = QString::fromStdString(type_data.get_visual_id());
-                const bool matches = type_data.get_type_name() == plant->get_type() ||
-                    visual_id.compare(stored_type, Qt::CaseInsensitive) == 0;
-                if (!matches) continue;
+                if (const bool matches = type_data.get_type_name() == plant->get_type() ||
+                        visual_id.compare(stored_type, Qt::CaseInsensitive) == 0;
+                    !matches) continue;
                 plant->set_visual_id(type_data.get_visual_id());
                 plant->set_optimal_light_intensity(type_data.get_optimal_light_intensity());
                 break;
@@ -339,9 +339,15 @@ bool MainWindow::create_initial_farm_without_files() {
     QDialog dialog(this);
     dialog.setWindowTitle("Первичная настройка тепличного хозяйства");
     QFormLayout form(&dialog);
-    QLineEdit first, last, middle, login, password, greenhouse_name;
+    QLineEdit first;
+    QLineEdit last;
+    QLineEdit middle;
+    QLineEdit login;
+    QLineEdit password;
+    QLineEdit greenhouse_name;
     QLineEdit password_confirm;
-    QDoubleSpinBox greenhouse_length, greenhouse_width;
+    QDoubleSpinBox greenhouse_length;
+    QDoubleSpinBox greenhouse_width;
     greenhouse_length.setRange(1.0, 10000.0); greenhouse_length.setDecimals(1); greenhouse_length.setValue(30.0); greenhouse_length.setSuffix(" м");
     greenhouse_width.setRange(1.0, 10000.0); greenhouse_width.setDecimals(1); greenhouse_width.setValue(12.0); greenhouse_width.setSuffix(" м");
     const QRegularExpressionValidator cyrillic_validator(QRegularExpression("^[А-Яа-яЁё\\s-]+$"), &dialog);

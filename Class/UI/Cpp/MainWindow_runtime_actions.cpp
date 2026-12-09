@@ -78,7 +78,7 @@ namespace {
 using Plant_state_snapshot = std::vector<std::pair<bool, bool>>;
 
 void choose_daily_weather(MainWindowState& state) {
-    const int day = static_cast<int>(std::fmod(
+    const auto day = static_cast<int>(std::fmod(
         std::max(0.0, state.model.time_manager_.get_total_hours()) / 24.0, 360.0));
     const bool cold_season = day < 60 || day >= 300;
     const int choice = QRandomGenerator::system()->bounded(100);
@@ -147,8 +147,8 @@ bool plant_states_changed(const Greenhouse& greenhouse,
         for (std::size_t plant_index = 0; plant_index < bed->get_plant_count(); ++plant_index) {
             const Plant* plant = bed->get_plant(plant_index);
             if (plant == nullptr) continue;
-            const auto current_state = std::make_pair(plant->get_is_mature(), plant->get_is_dead());
-            if (state_index < previous_states.size() && previous_states[state_index] != current_state) {
+            if (const auto current_state = std::make_pair(plant->get_is_mature(), plant->get_is_dead());
+                state_index < previous_states.size() && previous_states[state_index] != current_state) {
                 changed = true;
             }
             ++state_index;
@@ -207,8 +207,8 @@ void MainWindow::on_game_tick() {
     try {
         const double previous_game_time = state_.model.time_manager_.get_total_hours();
         state_.model.time_manager_.tick(1.0);
-        const double simulated_hours = state_.model.time_manager_.get_total_hours() - previous_game_time;
-        if (simulated_hours > 0.0) {
+        if (const double simulated_hours = state_.model.time_manager_.get_total_hours() - previous_game_time;
+            simulated_hours > 0.0) {
             update_daily_weather(state_, simulated_hours,
                 [this](const QString& message) { log(message); },
                 [this]() { refresh_weather_visual(); });
@@ -345,9 +345,8 @@ bool MainWindow::select_operator_dialog(bool is_startup) {
                 "Пароль должен содержать не менее 8 символов, а оба поля пароля должны совпадать.");
             continue;
         }
-        std::string error;
-        if (!authorization.create_account(bootstrap_admin->get_full_name(), login.toUtf8().toStdString(),
-                                          password.toUtf8().toStdString(), &error)) {
+        if (std::string error; !authorization.create_account(bootstrap_admin->get_full_name(),
+                login.toUtf8().toStdString(), password.toUtf8().toStdString(), &error)) {
             QMessageBox::warning(this, "Не удалось создать учётную запись", QString::fromStdString(error));
             continue;
         }

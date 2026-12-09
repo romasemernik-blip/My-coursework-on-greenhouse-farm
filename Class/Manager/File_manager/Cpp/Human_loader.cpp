@@ -50,6 +50,45 @@ std::unique_ptr<Human> create_human(const Human_record& record) {
     }
     return nullptr;
 }
+void process_human_line(const std::string& line, const std::string& path,
+                        std::size_t line_number,
+                        Collection<std::unique_ptr<Human>>& result,
+                        Human_record& record) {
+    if (line == "[HUMAN]") {
+        record.reset();
+        return;
+    }
+    if (line == "[/HUMAN]") {
+        try {
+            auto human = create_human(record);
+            if (human) result.push_back(std::move(human));
+        } catch (const Greenhouse_exception& error) {
+            throw File_format_exception(path, line_number,
+                std::string("Error creating human: ") + error.what());
+        } catch (const std::invalid_argument& error) {
+            throw File_format_exception(path, line_number,
+                std::string("Invalid human data: ") + error.what());
+        } catch (const std::out_of_range& error) {
+            throw File_format_exception(path, line_number,
+                std::string("Human data is out of range: ") + error.what());
+        }
+        return;
+    }
+    const auto separator = line.find('=');
+    if (separator == std::string::npos) return;
+    const auto key = line.substr(0, separator);
+    const auto value = line.substr(separator + 1);
+    try {
+        apply_human_field(record, key, value);
+    } catch (const std::invalid_argument& error) {
+        throw File_format_exception(path, line_number,
+            std::string("invalid value: ") + error.what());
+    } catch (const std::out_of_range& error) {
+        throw File_format_exception(path, line_number,
+            std::string("value is out of range: ") + error.what());
+    }
+}
+
 }
 
 void Human_loader::save(const std::string& path, const Collection<std::unique_ptr<Human>>& humans) {
@@ -124,47 +163,8 @@ Collection<std::unique_ptr<Human>> Human_loader::load(const std::string& path) {
 
     while (std::getline(file, line)) {
         ++line_number;
-        if (line.empty() || line.front() == '#') {
-            continue;
-        }
-        if (line == "[HUMAN]") {
-            record.reset();
-            continue;
-        }
-        if (line == "[/HUMAN]") {
-            try {
-                auto human = create_human(record);
-                if (human) {
-                    result.push_back(std::move(human));
-                }
-            } catch (const Greenhouse_exception& error) {
-                throw File_format_exception(path, line_number,
-                    std::string("Error creating human: ") + error.what());
-            } catch (const std::invalid_argument& error) {
-                throw File_format_exception(path, line_number,
-                    std::string("Invalid human data: ") + error.what());
-            } catch (const std::out_of_range& error) {
-                throw File_format_exception(path, line_number,
-                    std::string("Human data is out of range: ") + error.what());
-            }
-            continue;
-        }
-
-        const auto separator = line.find('=');
-        if (separator == std::string::npos) {
-            continue;
-        }
-        const auto key = line.substr(0, separator);
-        const auto value = line.substr(separator + 1);
-        try {
-            apply_human_field(record, key, value);
-        } catch (const std::invalid_argument& error) {
-            throw File_format_exception(path, line_number,
-                std::string("invalid value: ") + error.what());
-        } catch (const std::out_of_range& error) {
-            throw File_format_exception(path, line_number,
-                std::string("value is out of range: ") + error.what());
-        }
+        if (line.empty() || line.front() == '#') continue;
+        process_human_line(line, path, line_number, result, record);
     }
     return result;
 }
