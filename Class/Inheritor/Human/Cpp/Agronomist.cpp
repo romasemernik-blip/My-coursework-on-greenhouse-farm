@@ -1,11 +1,32 @@
 #include "Class/Inheritor/Human/Header/Agronomist.h"
 #include "Class/Exception/Header/All_exception.h"
+#include <chrono>
+#include <ctime>
+
+namespace {
+int current_year_value() {
+    const std::time_t now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+    std::tm local{};
+#if defined(_WIN32)
+    if (localtime_s(&local, &now) != 0) return 2100;
+#else
+    if (localtime_r(&now, &local) == nullptr) return 2100;
+#endif
+    return local.tm_year + 1900;
+}
+void validate_agronomist_dates(std::size_t birth, int start, int experience) {
+    const int current = current_year_value();
+    if (start < static_cast<int>(birth) + 18 || start > current)
+        throw Invalid_argument_exception("start_year", "Год начала работы должен быть не раньше 18-летия и не позже текущего года.");
+    if (experience < 0 || experience > current - start)
+        throw Invalid_argument_exception("experience_years", "Стаж должен быть от 0 до количества лет с начала работы по текущий год.");
+}
+}
 
 Agronomist::Agronomist(std::string_view first_name, std::string_view last_name, std::string_view middle_name, std::size_t birth_date, std::string_view gender, int start_year, int experience_years)
     : Human(first_name, last_name, middle_name, birth_date, gender), start_year_(start_year), experience_years_(experience_years) 
 {
-    if (experience_years < 0) 
-        throw Invalid_argument_exception("experience_years", "must be non-negative");
+    validate_agronomist_dates(birth_date, start_year, experience_years);
 }
 
 std::string Agronomist::get_role() const { return "Agronomist"; }
@@ -14,12 +35,32 @@ int Agronomist::get_start_year()       const noexcept { return start_year_; }
 int Agronomist::get_experience_years() const noexcept { return experience_years_; }
 std::size_t Agronomist::get_bed_count() const noexcept { return assigned_beds_.size(); }
 
-void Agronomist::set_start_year(int value) { start_year_ = value; }
+void Agronomist::set_start_year(int value) {
+    validate_agronomist_dates(get_birth_date(), value, experience_years_);
+    start_year_ = value;
+}
 
 void Agronomist::set_experience_years(int value) {
-    if (value < 0) 
-        throw Invalid_argument_exception("experience_years", "must be non-negative");
+    validate_agronomist_dates(get_birth_date(), start_year_, value);
     experience_years_ = value;
+}
+
+void Agronomist::set_employment_data(int start_year, int experience_years) {
+    validate_agronomist_dates(get_birth_date(), start_year, experience_years);
+    start_year_ = start_year;
+    experience_years_ = experience_years;
+}
+
+void Agronomist::set_birth_date(std::size_t value) {
+    validate_agronomist_dates(value, start_year_, experience_years_);
+    Human::set_birth_date(value);
+}
+
+void Agronomist::set_agronomist_data(std::size_t birth_year, int start_year, int experience_years) {
+    validate_agronomist_dates(birth_year, start_year, experience_years);
+    Human::set_birth_date(birth_year);
+    start_year_ = start_year;
+    experience_years_ = experience_years;
 }
 
 void Agronomist::add_bed(std::unique_ptr<Bed> bed) {

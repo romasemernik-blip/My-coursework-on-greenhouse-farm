@@ -1,6 +1,7 @@
 #include "Class/Base/Header/Equipment.h"
 #include "Class/Exception/Header/All_exception.h"
 #include <algorithm>
+#include <cmath>
 
 Equipment::Equipment(const std::string_view name, double energy_requirement)
     : name_(name)
@@ -30,7 +31,8 @@ void Equipment::repair() const {
 void Equipment::start_repair(std::string_view agronomist_name, double duration_hours) {
     if (agronomist_name.empty()) throw Invalid_argument_exception("agronomist_name", "must not be empty");
     if (duration_hours <= 0.0) throw Invalid_argument_exception("duration_hours", "must be positive");
-    if (!is_broken_) throw Invalid_argument_exception("equipment", "equipment does not need repair");
+    if (!is_broken_ && wear_level_ < 10.0)
+        throw Invalid_argument_exception("equipment", "Ремонт доступен при износе от 10% или при поломке оборудования.");
     if (repair_in_progress_) throw Invalid_argument_exception("equipment", "repair already in progress");
     repair_agronomist_ = std::string(agronomist_name);
     repair_agronomists_.clear();
@@ -63,6 +65,7 @@ void Equipment::add_repair_agronomist(std::string_view name) {
         repair_agronomists_.push_back(value);
 }
 double Equipment::get_repair_hours_left() const noexcept { return repair_hours_left_; }
+double Equipment::get_required_spare_parts() const noexcept { return required_spare_parts_; }
 
 
 const std::string& Equipment::get_name()               const noexcept { return name_; }
@@ -91,6 +94,12 @@ void Equipment::set_energy_requirement(double value) {
     if (value < 0.0)
         throw Invalid_argument_exception("energy_requirement", "must be non-negative");
     energy_requirement_ = value;
+}
+
+void Equipment::set_required_spare_parts(double value) {
+    if (!std::isfinite(value) || value < 0.0)
+        throw Invalid_argument_exception("required_spare_parts", "must be finite and non-negative");
+    required_spare_parts_ = value;
 }
 
 void Equipment::set_wear_level(double value) {

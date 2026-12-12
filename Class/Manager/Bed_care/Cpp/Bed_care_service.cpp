@@ -2,6 +2,7 @@
 #include "Class/Exception/Header/All_exception.h"
 #include <algorithm>
 #include <cmath>
+#include <map>
 
 void Bed_care_service::water_bed(Bed& bed, double amount) const {
     if (!std::isfinite(amount) || amount < 0.0)
@@ -37,7 +38,13 @@ std::size_t Bed_care_service::collect_mature(Bed& bed, Storage& storage, double 
         if (plant && plant->get_is_mature()) { harvested.push_back(plant); indices.push_back(i); }
     }
     if (harvested.empty()) return 0;
-    storage.add("Урожай", amount_per_plant * static_cast<double>(harvested.size()));
+    std::map<std::string, std::size_t> crop_counts;
+    for (const Plant* plant : harvested) ++crop_counts[plant->get_type()];
+    const double total_yield = amount_per_plant * static_cast<double>(harvested.size());
+    if (total_yield > storage.get_free_space())
+        throw Storage_overflow_exception(total_yield, storage.get_free_space());
+    for (const auto& entry : crop_counts)
+        storage.add(entry.first, amount_per_plant * static_cast<double>(entry.second));
     if (before_remove) for (Plant* plant : harvested) before_remove(plant);
     for (auto it = indices.rbegin(); it != indices.rend(); ++it) bed.remove_plant(*it);
     return harvested.size();

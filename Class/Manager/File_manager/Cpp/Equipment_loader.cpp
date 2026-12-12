@@ -5,6 +5,8 @@
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Solar_panel.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Soil_conditioner_equipment.h"
 #include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h"
 #include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h"
 #include <fstream>
@@ -33,7 +35,9 @@ struct Equipment_record {
     double brightness = 50.0;
     double spectrum = 550.0;
     double sensor_value = 0.0;
+    double generation_rate = 25.0;
     double repair_hours = 0.0;
+    double required_spare_parts = -1.0;
     std::string repair_agronomist;
     std::string repair_agronomists;
     bool repairing = false;
@@ -56,18 +60,20 @@ void apply_equipment_field(Equipment_record& record,
     else if (key == "repair_agronomist") record.repair_agronomist = std::string(value);
     else if (key == "repair_agronomists") record.repair_agronomists = std::string(value);
     else if (key == "repair_hours") record.repair_hours = std::stod(std::string(value));
+    else if (key == "required_spare_parts") record.required_spare_parts = std::stod(std::string(value));
     else if (key == "resource") record.resource = std::stod(std::string(value));
     else if (key == "consumption") record.consumption = std::stod(std::string(value));
     else if (key == "brightness") record.brightness = std::stod(std::string(value));
     else if (key == "spectrum") record.spectrum = std::stod(std::string(value));
     else if (key == "sensor_value") record.sensor_value = std::stod(std::string(value));
+    else if (key == "generation_rate") record.generation_rate = std::stod(std::string(value));
 }
 
 void restore_repair_state(Equipment& equipment, const Equipment_record& record) {
     equipment.set_is_broken(record.broken);
     equipment.set_is_on(record.is_on);
     equipment.set_wear_level(record.wear);
-    if (!record.repairing || !record.broken || record.repair_hours <= 0.0) {
+    if (!record.repairing || (!record.broken && record.wear < 10.0) || record.repair_hours <= 0.0) {
         return;
     }
 
@@ -116,6 +122,10 @@ std::unique_ptr<Equipment> create_equipment(const Equipment_record& record) {
         sensor->set_environment_value(record.sensor_value);
         sensor->read();
         equipment = std::move(sensor);
+    } else if (record.type == "Solar_panel") {
+        equipment = std::make_unique<Solar_panel>(record.name, record.generation_rate);
+    } else if (record.type == "Soil_conditioner_equipment") {
+        equipment = std::make_unique<Soil_conditioner_equipment>(record.name, record.energy);
     } else if (record.type == "Watering_equipment") {
         equipment = std::make_unique<Watering_equipment>(record.name, record.energy,
                                                          record.resource, record.consumption);
@@ -124,6 +134,13 @@ std::unique_ptr<Equipment> create_equipment(const Equipment_record& record) {
                                                            record.resource, record.consumption);
     }
     if (equipment) {
+        double default_parts = 1.0;
+        if (record.type == "Lighting" || record.type == "Soil_conditioner_equipment") default_parts = 2.0;
+        else if (record.type == "Ventilation_equipment") default_parts = 1.5;
+        else if (record.type == "Light_sensor" || record.type == "CO2_sensor") default_parts = 0.5;
+        else if (record.type == "Solar_panel") default_parts = 3.0;
+        else if (record.type == "Fertilizer_equipment") default_parts = 1.5;
+        equipment->set_required_spare_parts(record.required_spare_parts >= 0.0 ? record.required_spare_parts : default_parts);
         restore_repair_state(*equipment, record);
     }
     return equipment;
@@ -191,6 +208,7 @@ void Equipment_loader::save(const std::string& path, const Collection<std::uniqu
         }
         file << "\n";
         file << "repair_hours=" << eq->get_repair_hours_left() << "\n";
+        file << "required_spare_parts=" << eq->get_required_spare_parts() << "\n";
         
         if (eq->get_type() == "Lighting") {
             const auto* light = dynamic_cast<const Lighting*>(eq);
@@ -198,6 +216,9 @@ void Equipment_loader::save(const std::string& path, const Collection<std::uniqu
                 file << "brightness=" << light->get_brightness() << "\n";
                 file << "spectrum=" << light->get_spectrum_nm() << "\n";
             }
+        } else if (eq->get_type() == "Solar_panel") {
+            const auto* panel = dynamic_cast<const Solar_panel*>(eq);
+            if (panel) file << "generation_rate=" << panel->get_generation_rate() << "\n";
         } else if (eq->get_type() == "Light_sensor") {
             const auto* sensor = dynamic_cast<const Light_sensor*>(eq);
             if (sensor) file << "sensor_value=" << sensor->get_last_value() << "\n";

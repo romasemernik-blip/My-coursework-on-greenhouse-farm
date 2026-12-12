@@ -69,28 +69,252 @@
 #include <stdexcept>
 #include <QStringList>
 #include <QTextStream>
+#include <QPainter>
+#include <QMouseEvent>
+#include <QSizeF>
+#include <QList>
+#include <QGroupBox>
+#include <QFrame>
+#include <QLinearGradient>
+
+
+namespace {
+class GreenhousePlacementMap final : public QWidget {
+public:
+    explicit GreenhousePlacementMap(const Greenhouse& greenhouse, QWidget* parent = nullptr, bool interactive = true)
+        : QWidget(parent), greenhouse_(greenhouse), interactive_(interactive) {
+        setMinimumSize(620, 340);
+        setMouseTracking(true);
+        setToolTip("Зажмите левую кнопку мыши в начальной точке, протяните до нужного размера и отпустите.");
+    }
+    void set_bed_size(double length, double width) { bed_length_ = length; bed_width_ = width; update(); }
+    void set_highlighted_bed(int index) { highlighted_bed_ = index; update(); }
+    void set_bed_selection_callback(std::function<void(int)> callback) { bed_selection_callback_ = std::move(callback); }
+    void set_position_callback(std::function<void(double,double,double,double)> callback) { selected_callback_ = std::move(callback); }
+    bool has_selection() const noexcept { return selected_x_ >= 0.0 && selected_y_ >= 0.0; }
+    bool selection_valid() const { return has_selection() && placement_valid(selected_x_, selected_y_); }
+    double selected_x() const noexcept { return selected_x_; }
+    double selected_y() const noexcept { return selected_y_; }
+    double selected_bed_length() const noexcept { return bed_length_; }
+    double selected_bed_width() const noexcept { return bed_width_; }
+    void clear_selection() { selected_x_ = selected_y_ = -1.0; update(); }
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const QRectF area = map_area();
+        painter.fillRect(rect(), QColor("#f2f6f1"));
+        QLinearGradient floor_gradient(area.topLeft(), area.bottomRight());
+        floor_gradient.setColorAt(0.0, QColor("#f0f7ed"));
+        floor_gradient.setColorAt(1.0, QColor("#dcebdc"));
+        painter.setPen(QPen(QColor("#78917d"), 2));
+        painter.setBrush(floor_gradient);
+        painter.drawRoundedRect(area, 10, 10);
+        const double scale = scale_factor();
+        painter.setPen(QPen(QColor("#d0dbd0"), 1, Qt::DotLine));
+        for (double x = 0.5; x < greenhouse_.get_length(); x += 0.5)
+            painter.drawLine(QPointF(area.left()+x*scale, area.top()), QPointF(area.left()+x*scale, area.bottom()));
+        for (double y = 0.5; y < greenhouse_.get_width(); y += 0.5)
+            painter.drawLine(QPointF(area.left(), area.top()+y*scale), QPointF(area.right(), area.top()+y*scale));
+        for (std::size_t i=0; i<greenhouse_.get_bed_count(); ++i) {
+            const Bed* bed = greenhouse_.get_bed(i);
+            QRectF r(area.left()+bed->get_position_x()*scale, area.top()+bed->get_position_y()*scale,
+                     bed->get_length()*scale, bed->get_width()*scale);
+            QLinearGradient soil_gradient(r.topLeft(), r.bottomLeft());
+            soil_gradient.setColorAt(0.0, QColor("#b8895c"));
+            soil_gradient.setColorAt(1.0, QColor("#805b3d"));
+            painter.setBrush(soil_gradient);
+            painter.setPen(QPen(i == static_cast<std::size_t>(highlighted_bed_) ? QColor("#ffe66d") : QColor("#684a32"), i == static_cast<std::size_t>(highlighted_bed_) ? 4 : 2));
+            painter.drawRoundedRect(r, 7, 7);
+            painter.save();
+            painter.setClipRect(r.adjusted(5, 5, -5, -5));
+            painter.setPen(QPen(QColor(255, 235, 205, 55), 1));
+            for (double stripe = r.top()+8; stripe < r.bottom(); stripe += 13)
+                painter.drawLine(QPointF(r.left()+4, stripe), QPointF(r.right()-4, stripe));
+            painter.restore();
+            painter.setPen(Qt::white);
+            painter.drawText(r, Qt::AlignCenter, QString::number(static_cast<qulonglong>(i+1)));
+        }
+        if (has_selection()) {
+            const bool valid = placement_valid(selected_x_, selected_y_);
+            QRectF r(area.left()+selected_x_*scale, area.top()+selected_y_*scale,
+                     bed_length_*scale, bed_width_*scale);
+            QLinearGradient preview_gradient(r.topLeft(), r.bottomRight());
+            preview_gradient.setColorAt(0.0, valid ? QColor(76, 175, 112, 165) : QColor(220, 90, 85, 165));
+            preview_gradient.setColorAt(1.0, valid ? QColor(34, 125, 75, 165) : QColor(165, 45, 45, 165));
+            painter.setBrush(preview_gradient);
+            painter.setPen(QPen(valid ? QColor("#176b35") : QColor("#a52222"), 2, Qt::DashLine));
+            painter.drawRoundedRect(r, 6, 6);
+            painter.setPen(valid ? QColor("#104d28") : QColor("#8b1d1d"));
+            painter.drawText(r, Qt::AlignCenter, QString("%1 × %2")
+                .arg(bed_length_,0,'f',1).arg(bed_width_,0,'f',1));
+        }
+        painter.setPen(QColor("#35483a"));
+        if (!interactive_) {
+            painter.drawText(QRectF(area.left(), area.bottom()+5, area.width(), 18), Qt::AlignCenter,
+                             QString("%1 × %2 м").arg(greenhouse_.get_length()).arg(greenhouse_.get_width()));
+        }
+    }
+    void mousePressEvent(QMouseEvent* event) override {
+        if (event->button() != Qt::LeftButton) return;
+        const QRectF area = map_area();
+        if (!interactive_) {
+            if (!area.contains(event->pos())) return;
+            const double scale = scale_factor();
+            for (std::size_t i = 0; i < greenhouse_.get_bed_count(); ++i) {
+                const Bed* bed = greenhouse_.get_bed(i);
+                const QRectF bed_rect(area.left()+bed->get_position_x()*scale, area.top()+bed->get_position_y()*scale,
+                    bed->get_length()*scale, bed->get_width()*scale);
+                if (bed_rect.contains(event->pos())) {
+                    highlighted_bed_ = static_cast<int>(i);
+                    update();
+                    if (bed_selection_callback_) bed_selection_callback_(highlighted_bed_);
+                    event->accept();
+                    return;
+                }
+            }
+            return;
+        }
+        if (!area.contains(event->pos())) return;
+        dragging_ = true;
+        const double scale = scale_factor();
+        anchor_x_ = std::round(((event->pos().x()-area.left())/scale)*2.0)/2.0;
+        anchor_y_ = std::round(((event->pos().y()-area.top())/scale)*2.0)/2.0;
+        update_drag_selection(event->pos());
+        grabMouse();
+        event->accept();
+    }
+    void mouseMoveEvent(QMouseEvent* event) override {
+        if (interactive_ && dragging_) update_drag_selection(event->pos());
+    }
+    void mouseReleaseEvent(QMouseEvent* event) override {
+        if (!interactive_ || !dragging_ || event->button() != Qt::LeftButton) return;
+        update_drag_selection(event->pos());
+        dragging_ = false;
+        releaseMouse();
+        event->accept();
+    }
+private:
+    void update_drag_selection(const QPoint& point) {
+        const QRectF area = map_area();
+        const double scale = scale_factor();
+        const double px = std::clamp((point.x()-area.left())/scale, 0.0, greenhouse_.get_length());
+        const double py = std::clamp((point.y()-area.top())/scale, 0.0, greenhouse_.get_width());
+        const double end_x = std::round(px*2.0)/2.0;
+        const double end_y = std::round(py*2.0)/2.0;
+        selected_x_ = std::min(anchor_x_, end_x);
+        selected_y_ = std::min(anchor_y_, end_y);
+        bed_length_ = std::clamp(std::abs(end_x-anchor_x_), 0.5, 8.0);
+        bed_width_ = std::clamp(std::abs(end_y-anchor_y_), 0.5, 8.0);
+        // Размеры и координаты привязаны к сетке 0,5 м.
+        if (selected_x_ + bed_length_ > greenhouse_.get_length())
+            selected_x_ = std::max(0.0, greenhouse_.get_length()-bed_length_);
+        if (selected_y_ + bed_width_ > greenhouse_.get_width())
+            selected_y_ = std::max(0.0, greenhouse_.get_width()-bed_width_);
+        update();
+        if (selected_callback_) selected_callback_(selected_x_, selected_y_, bed_length_, bed_width_);
+    }
+    QRectF map_area() const {
+        const double margin = 28.0;
+        const double available_w = std::max(100.0, width()-2*margin);
+        const double available_h = std::max(100.0, height()-70.0);
+        const double scale = std::min(available_w/greenhouse_.get_length(), available_h/greenhouse_.get_width());
+        const double w = greenhouse_.get_length()*scale, h = greenhouse_.get_width()*scale;
+        return QRectF((width()-w)/2.0, 30.0+(available_h-h)/2.0, w, h);
+    }
+    double scale_factor() const {
+        const QRectF area = map_area();
+        return area.width()/greenhouse_.get_length();
+    }
+    bool placement_valid(double x, double y) const {
+        if (bed_length_ > 8.0 || bed_width_ > 8.0 || bed_length_ * bed_width_ > 64.0 || x < 0 || y < 0 || x+bed_length_ > greenhouse_.get_length()+1e-9 ||
+            y+bed_width_ > greenhouse_.get_width()+1e-9) return false;
+        for (std::size_t i=0; i<greenhouse_.get_bed_count(); ++i) {
+            const Bed* bed = greenhouse_.get_bed(i);
+            const bool separated = x+bed_length_ <= bed->get_position_x()+1e-9 ||
+                bed->get_position_x()+bed->get_length() <= x+1e-9 ||
+                y+bed_width_ <= bed->get_position_y()+1e-9 ||
+                bed->get_position_y()+bed->get_width() <= y+1e-9;
+            if (!separated) return false;
+        }
+        return true;
+    }
+    const Greenhouse& greenhouse_;
+    double bed_length_ = 2.0, bed_width_ = 1.0;
+    double selected_x_ = -1.0, selected_y_ = -1.0;
+    std::function<void(double,double,double,double)> selected_callback_;
+    std::function<void(int)> bed_selection_callback_;
+    int highlighted_bed_ = -1;
+    double anchor_x_ = 0.0, anchor_y_ = 0.0;
+    bool dragging_ = false;
+    bool interactive_ = true;
+};
+}
+
+
+void MainWindow::on_tree_item_clicked(QTreeWidgetItem* item, int column) {
+    if (item && item->data(0, Qt::UserRole + 10).toString() == "greenhouse" && state_.model.greenhouse_) {
+        if (state_.widgets.tab_widget_) state_.widgets.tab_widget_->setCurrentIndex(0);
+        return;
+    }
+
+    handle_tree_item_clicked(item, column);
+}
 
 void MainWindow::on_add_bed_clicked() {
-    bool ok = false;
-    const double length = QInputDialog::getDouble(this, "Новая грядка", "Длина грядки (м):",
-        5.0, 0.1, state_.model.greenhouse_->get_length(), 2, &ok);
-    if (!ok) return;
-    const double width = QInputDialog::getDouble(this, "Новая грядка", "Ширина грядки (м):",
-        2.0, 0.1, state_.model.greenhouse_->get_width(), 2, &ok);
-    if (!ok) return;
+    if (!state_.model.greenhouse_) return;
+    const Greenhouse& greenhouse = *state_.model.greenhouse_;
+    QDialog dialog(this);
+    dialog.setWindowTitle("Нарисуйте новую грядку на плане теплицы");
+    dialog.setMinimumSize(760, 600);
+    auto* layout = make_parent_owned<QVBoxLayout>(&dialog);
+    auto* map = make_parent_owned<GreenhousePlacementMap>(greenhouse, &dialog);
+    layout->addWidget(map, 1);
+    auto* position_label = make_parent_owned<QLabel>("— × —", &dialog);
+    position_label->setAlignment(Qt::AlignCenter);
+    position_label->setStyleSheet("font-size: 16pt; font-weight: 700; color: #24543a; padding: 3px;");
+    layout->addWidget(position_label);
+    map->set_position_callback([position_label](double, double, double length, double width) {
+        position_label->setText(QString("%1 × %2")
+            .arg(length,0,'f',1).arg(width,0,'f',1));
+    });
+    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Ok)->setText("Создать грядку");
+    buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, map]() {
+        if (!map->has_selection()) {
+            QMessageBox::warning(&dialog, "Грядка не нарисована", "Нарисуйте грядку мышью на плане теплицы.");
+            return;
+        }
+        if (!map->selection_valid()) {
+            QMessageBox::warning(&dialog, "Недопустимый размер или положение",
+                "Размер грядки не может превышать 8 × 8 м (64 м²). Также проверьте пересечения и границы теплицы.");
+            return;
+        }
+        dialog.accept();
+    });
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted || !map->selection_valid()) return;
     QString agronomist_name;
     if (!assign_agronomist_dialog(&agronomist_name)) return;
     try {
         Bed_management_service bed_service;
-        bed_service.create_bed(*state_.model.greenhouse_, length, width, agronomist_name.toUtf8().toStdString());
-        log(QString("Добавлена грядка размером %1×%2 м.").arg(length).arg(width));
-        log_business_action(QString("Добавлена грядка %1×%2 м; агроном: %3").arg(length).arg(width).arg(agronomist_name));
-        if (state_.model.act_log_) state_.model.act_log_->log_action("Оператор", state_.model.current_operator_name_.toUtf8().toStdString(), "Добавил грядку с проверкой геометрии");
+        bed_service.create_bed(*state_.model.greenhouse_, map->selected_bed_length(), map->selected_bed_width(),
+            agronomist_name.toUtf8().toStdString(), map->selected_x(), map->selected_y());
+        log(QString("Добавлена грядка %1 × %2 м в точке (%3; %4).")
+            .arg(map->selected_bed_length()).arg(map->selected_bed_width())
+            .arg(map->selected_x()).arg(map->selected_y()));
+        log_business_action(QString("Добавлена нарисованная грядка %1×%2 м; координаты (%3; %4); агроном: %5")
+            .arg(map->selected_bed_length()).arg(map->selected_bed_width())
+            .arg(map->selected_x()).arg(map->selected_y()).arg(agronomist_name));
+        if (state_.model.act_log_) state_.model.act_log_->log_action("Оператор", state_.model.current_operator_name_.toUtf8().toStdString(), "Нарисовал грядку на интерактивном плане теплицы");
         refresh_all_views();
+        save_current_data(false);
     } catch (const Greenhouse_full_exception& e) {
         handle_exception(e, "Добавление грядки (недостаточно площади)");
     } catch (const Greenhouse_exception& e) {
-        handle_exception(e, "Добавление грядки (проверьте границы и пересечения)");
+        handle_exception(e, "Добавление грядки (место занято или выход за границы)");
     }
 }
 
@@ -189,6 +413,7 @@ void MainWindow::on_plant_clicked(int slot_index) {
             slot_index < 0 ? 0u : static_cast<std::size_t>(slot_index));
         log(QString("Посажено %1 растений культуры «%2». Агроном: %3.").arg(count).arg(crop_box->currentText()).arg(agronomist_box->currentText()));
         log_business_action(QString("Посадка: %1 растений культуры «%2», агроном: %3").arg(count).arg(crop_box->currentText()).arg(agronomist_box->currentText()), "Агроном");
+        register_agronomist_action(agronomist_box->currentText().toUtf8().toStdString());
         refresh_all_views();
         save_current_data(false);
     } catch (const Greenhouse_exception& e) { handle_exception(e, "Посадка растений"); }
@@ -204,7 +429,7 @@ void MainWindow::on_change_bed_agronomist_clicked() {
     }
     names.removeDuplicates();
     if (names.isEmpty()) {
-        QMessageBox::warning(this, "Нет доступных агрономов", "Наймите агронома или дождитесь завершения ремонта оборудования.");
+        QMessageBox::warning(this, "Нет доступных агрономов", "Наймите агронома или дождитесь, пока текущие сотрудники завершат задачу либо отдых.");
         return;
     }
     bool ok = false;
@@ -225,7 +450,7 @@ void MainWindow::on_water_clicked() {
         QMessageBox::information(this, "Полив заблокирован", "Эта функция заблокирована, т.к. несет вред растениям.");
         return;
     }
-    if (is_agronomist_repairing(state_.model.current_selected_bed_->get_agronomist_name())) { QMessageBox::warning(this, "Агроном занят", "Ответственный агроном ремонтирует оборудование и временно не может выполнять полив."); return; }
+    if (!ensure_bed_agronomist_available(state_.model.current_selected_bed_)) return;
     if (state_.model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
     Single_use_equipment* selected_equipment = nullptr;
     QStringList equipment_names;
@@ -248,13 +473,24 @@ void MainWindow::on_water_clicked() {
         if (index >= 0) selected_equipment = watering_devices[static_cast<std::size_t>(index)];
     } else if (!watering_devices.empty()) selected_equipment = watering_devices.front();
     try {
-        if (selected_equipment && selected_equipment->get_resource_left() < selected_equipment->get_resource_consumption())
-            throw Invalid_argument_exception("watering_resource", "В выбранной системе недостаточно воды");
+        if (selected_equipment && (selected_equipment->get_is_broken() || selected_equipment->get_repair_in_progress()))
+            throw Invalid_argument_exception("watering_equipment", "Выбранная система полива неисправна или находится на ремонте.");
+        if (selected_equipment && selected_equipment->get_resource_left() + 1e-9 < selected_equipment->get_resource_consumption()) {
+            const double refill = selected_equipment->get_resource_consumption() - selected_equipment->get_resource_left();
+            if (state_.model.storage_.get_amount("Вода") + 1e-9 < refill)
+                throw Invalid_argument_exception("watering_resource", "В системе полива мало воды. Закажите воду и пополните склад.");
+            selected_equipment->add_resource(refill);
+            state_.model.storage_.remove("Вода", refill);
+        }
         if (selected_equipment) selected_equipment->turn_on();
         Bed_care_service{}.water_bed(*state_.model.current_selected_bed_, 15.0);
-        if (selected_equipment) selected_equipment->use(selected_equipment->get_resource_consumption());
+        if (selected_equipment) {
+            selected_equipment->use(selected_equipment->get_resource_consumption());
+            selected_equipment->apply_wear(static_cast<double>(std::max<std::size_t>(1, state_.model.current_selected_bed_->get_plant_count())) - 1.0);
+        }
         log("Грядка полита.");
         log_business_action("Полив грядки; агроном: " + QString::fromStdString(state_.model.current_selected_bed_->get_agronomist_name()), "Агроном");
+        register_agronomist_action(state_.model.current_selected_bed_->get_agronomist_name());
         refresh_all_views();
     } catch (const Greenhouse_exception& e) {
         if (selected_equipment) selected_equipment->turn_off();
@@ -264,7 +500,7 @@ void MainWindow::on_water_clicked() {
 
 void MainWindow::on_fertilize_clicked() {
     if (!state_.model.current_selected_bed_) return;
-    if (is_agronomist_repairing(state_.model.current_selected_bed_->get_agronomist_name())) { QMessageBox::warning(this, "Агроном занят", "Ответственный агроном ремонтирует оборудование и временно не может удобрять грядку."); return; }
+    if (!ensure_bed_agronomist_available(state_.model.current_selected_bed_)) return;
     if (state_.model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
     Single_use_equipment* selected_equipment = nullptr;
     QStringList equipment_names;
@@ -286,14 +522,44 @@ void MainWindow::on_fertilize_clicked() {
         const int index = equipment_names.indexOf(name);
         if (index >= 0) selected_equipment = fertilizer_devices[static_cast<std::size_t>(index)];
     } else if (!fertilizer_devices.empty()) selected_equipment = fertilizer_devices.front();
+    constexpr double fertilizer_per_plant_kg = 0.10;
+    std::size_t fertilizable_plants = 0;
+    for (std::size_t i = 0; i < state_.model.current_selected_bed_->get_plant_count(); ++i) {
+        const Plant* plant = state_.model.current_selected_bed_->get_plant(i);
+        if (plant && !plant->get_is_dead() && !plant->get_is_mature()) ++fertilizable_plants;
+    }
+    if (fertilizable_plants == 0) {
+        QMessageBox::information(this, "Удобрение не требуется", "На грядке нет живых растений, которым нужна подкормка.");
+        return;
+    }
+    const double warehouse_fertilizer_required = fertilizer_per_plant_kg * static_cast<double>(fertilizable_plants);
     try {
-        if (selected_equipment && selected_equipment->get_resource_left() < selected_equipment->get_resource_consumption())
-            throw Invalid_argument_exception("fertilizer_resource", "В выбранном дозаторе недостаточно удобрения");
+        if (state_.model.storage_.get_amount("Удобрение") + 1e-9 < warehouse_fertilizer_required) {
+            throw Invalid_argument_exception("fertilizer_stock",
+                QString("На складе недостаточно удобрения. Нужно %1 кг, в наличии %2 кг.")
+                    .arg(warehouse_fertilizer_required,0,'f',2)
+                    .arg(state_.model.storage_.get_amount("Удобрение"),0,'f',2).toStdString());
+        }
+        if (selected_equipment && (selected_equipment->get_is_broken() || selected_equipment->get_repair_in_progress()))
+            throw Invalid_argument_exception("fertilizer_equipment", "Выбранный дозатор неисправен или находится на ремонте.");
+        if (selected_equipment && selected_equipment->get_resource_left() + 1e-9 < selected_equipment->get_resource_consumption()) {
+            const double refill = selected_equipment->get_resource_consumption() - selected_equipment->get_resource_left();
+            if (state_.model.storage_.get_amount("Концентрат для дозатора") + 1e-9 < refill)
+                throw Invalid_argument_exception("fertilizer_resource", "В дозаторе мало концентрата. Закажите концентрат и пополните склад.");
+            selected_equipment->add_resource(refill);
+            state_.model.storage_.remove("Концентрат для дозатора", refill);
+        }
         if (selected_equipment) selected_equipment->turn_on();
         Bed_care_service{}.fertilize_bed(*state_.model.current_selected_bed_, 0.5);
-        if (selected_equipment) selected_equipment->use(selected_equipment->get_resource_consumption());
-        log("Грядка удобрена.");
-        log_business_action("Удобрение грядки; агроном: " + QString::fromStdString(state_.model.current_selected_bed_->get_agronomist_name()), "Агроном");
+        state_.model.storage_.remove("Удобрение", warehouse_fertilizer_required);
+        if (selected_equipment) {
+            selected_equipment->use(selected_equipment->get_resource_consumption());
+            selected_equipment->apply_wear(static_cast<double>(std::max<std::size_t>(1, state_.model.current_selected_bed_->get_plant_count())) - 1.0);
+        }
+        log(QString("Грядка удобрена: %1 растений, по %2 кг. Со склада списано %3 кг.")
+            .arg(fertilizable_plants).arg(fertilizer_per_plant_kg,0,'f',2).arg(warehouse_fertilizer_required,0,'f',2));
+        log_business_action(QString("Удобрение грядки; растений: %1; расход со склада: %2 кг; агроном: ").arg(fertilizable_plants).arg(warehouse_fertilizer_required) + QString::fromStdString(state_.model.current_selected_bed_->get_agronomist_name()), "Агроном");
+        register_agronomist_action(state_.model.current_selected_bed_->get_agronomist_name());
         refresh_all_views();
     } catch (const Greenhouse_exception& e) {
         if (selected_equipment) selected_equipment->turn_off();
@@ -320,7 +586,7 @@ void MainWindow::on_toggle_bed_light_clicked() {
 
 void MainWindow::on_collect_to_storage_clicked() {
     if (!state_.model.current_selected_bed_) return;
-    if (is_agronomist_repairing(state_.model.current_selected_bed_->get_agronomist_name())) { QMessageBox::warning(this, "Агроном занят", "Ответственный агроном ремонтирует оборудование и временно не может собирать урожай."); return; }
+    if (!ensure_bed_agronomist_available(state_.model.current_selected_bed_)) return;
     if (state_.model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
 
     try {
@@ -332,6 +598,7 @@ void MainWindow::on_collect_to_storage_clicked() {
         }
         log(QString("Собрано растений: %1.").arg(harvested));
         log_business_action(QString("Сбор урожая: %1 растений со грядки").arg(harvested), "Агроном");
+        register_agronomist_action(state_.model.current_selected_bed_->get_agronomist_name());
         refresh_all_views();
     } catch (const Storage_overflow_exception& e) {
         handle_exception(e, "Сбор урожая (склад переполнен)");
@@ -340,6 +607,7 @@ void MainWindow::on_collect_to_storage_clicked() {
 
 void MainWindow::on_remove_dead_clicked() {
     if (!state_.model.current_selected_bed_) return;
+    if (!ensure_bed_agronomist_available(state_.model.current_selected_bed_)) return;
     try {
         const auto removed = static_cast<int>(Bed_care_service{}.remove_dead(*state_.model.current_selected_bed_,
             [this](Plant*) {
@@ -357,6 +625,7 @@ void MainWindow::on_remove_dead_clicked() {
         if (removed > 0) {
             log(QString("Собрано погибших растений: %1. Получено удобрения: %2 ед.").arg(removed).arg(removed * 0.25, 0, 'f', 2));
             log_business_action(QString("Удаление погибших растений: %1; получено удобрения: %2 ед.").arg(removed).arg(removed * 0.25, 0, 'f', 2), "Агроном");
+            register_agronomist_action(state_.model.current_selected_bed_->get_agronomist_name());
             refresh_all_views();
         }
     } catch (const Greenhouse_exception& e) {

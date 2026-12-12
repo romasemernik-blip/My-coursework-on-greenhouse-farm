@@ -94,22 +94,30 @@ void MainWindow::on_load_all_clicked() {
 void MainWindow::on_create_greenhouse_clicked() {
     QDialog details(this);
     details.setWindowTitle("Параметры новой теплицы");
-    details.setMinimumWidth(420);
+    details.setMinimumWidth(500);
+    details.setStyleSheet("QDialog { background: #f5f9f5; } QLabel { color: #304b37; } QDoubleSpinBox, QLineEdit { min-height: 34px; padding: 5px 9px; border: 1px solid #cbd9ce; border-radius: 7px; background: white; } QDialogButtonBox QPushButton { min-width: 100px; min-height: 36px; border-radius: 8px; background: #e7f0e8; font-weight: 600; }");
     auto* form = make_parent_owned<QFormLayout>(&details);
+    form->setContentsMargins(22, 22, 22, 18);
+    form->setHorizontalSpacing(18);
+    form->setVerticalSpacing(12);
+    auto* intro = make_parent_owned<QLabel>("Настройте размеры и энергетические ограничения нового объекта. Значения можно будет использовать при планировании размещения грядок и оборудования.", &details);
+    intro->setWordWrap(true);
+    intro->setStyleSheet("font-size: 11pt; color: #5b7060; padding: 4px 0 10px;");
+    form->addRow(intro);
     auto* name_edit = make_parent_owned<QLineEdit>("Новая теплица", &details);
-    auto make_dimension = [&details](double value, double maximum) {
+    auto make_dimension = [&details](double value, double minimum, double maximum) {
         auto* spin = make_parent_owned<QDoubleSpinBox>(&details);
-        spin->setRange(1.0, maximum);
+        spin->setRange(minimum, maximum);
         spin->setDecimals(1);
         spin->setValue(value);
         spin->setSuffix(" м");
         return spin;
     };
-    auto* length_spin = make_dimension(20.0, 10000.0);
-    auto* width_spin = make_dimension(10.0, 10000.0);
-    auto* height_spin = make_dimension(4.0, 1000.0);
+    auto* length_spin = make_dimension(20.0, 5.0, 50.0);
+    auto* width_spin = make_dimension(10.0, 5.0, 30.0);
+    auto* height_spin = make_dimension(4.0, 2.0, 8.0);
     auto* energy_spin = make_parent_owned<QDoubleSpinBox>(&details);
-    energy_spin->setRange(1.0, 100000000.0);
+    energy_spin->setRange(100.0, 1000000.0);
     energy_spin->setDecimals(1);
     energy_spin->setValue(10000.0);
     energy_spin->setSuffix(" ед.");
@@ -117,7 +125,11 @@ void MainWindow::on_create_greenhouse_clicked() {
     form->addRow("Длина:", length_spin);
     form->addRow("Ширина:", width_spin);
     form->addRow("Высота:", height_spin);
-    form->addRow("Энергетический лимит:", energy_spin);
+    form->addRow("Энергетический лимит (100–1 000 000 ед.):", energy_spin);
+    auto* limits_hint = make_parent_owned<QLabel>("Ограничения: длина 5–50 м, ширина 5–30 м, высота 2–8 м; максимум 40 грядок и 30 единиц оборудования.", &details);
+    limits_hint->setWordWrap(true);
+    limits_hint->setStyleSheet("background: #eaf3ea; border: 1px solid #d5e4d6; border-radius: 8px; padding: 10px; color: #385b40;");
+    form->addRow(limits_hint);
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &details);
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &details, &QDialog::accept);
@@ -148,9 +160,9 @@ void MainWindow::on_create_greenhouse_clicked() {
         return;
     }
     QTextStream greenhouse_out(&greenhouse_config);
-    greenhouse_out << "name=" << name << "\\nlength=" << length_spin->value()
-                   << "\\nwidth=" << width_spin->value() << "\\nheight=" << height_spin->value()
-                   << "\\nmax_energy=" << energy_spin->value() << "\\n";
+    greenhouse_out << "name=" << name << "\nlength=" << length_spin->value()
+                   << "\nwidth=" << width_spin->value() << "\nheight=" << height_spin->value()
+                   << "\nmax_energy=" << energy_spin->value() << "\n";
     greenhouse_config.close();
     // Кадровые данные и учётные записи хранятся отдельно от каталогов теплиц.
     if (!state_.model.greenhouse_manager_.add_greenhouse(name.toUtf8().toStdString(), dir.toUtf8().toStdString())) {
@@ -251,6 +263,9 @@ void MainWindow::on_switch_greenhouse_clicked() {
         const auto& entries_now = state_.model.greenhouse_manager_.all();
         for (std::size_t i = 0; i < entries_now.size(); ++i) {
             QString label = QString::fromStdString(entries_now[i].name + " — " + entries_now[i].data_directory);
+            if (!entries_now[i].owner_operator.empty())
+                label += "\nЗакреплена за: " + QString::fromStdString(entries_now[i].owner_operator);
+            else label += "\nВладелец ещё не назначен";
             if (i == state_.model.greenhouse_manager_.active_index()) label += " (текущая)";
             auto* item = make_parent_owned<QListWidgetItem>(label, list);
             item->setData(Qt::UserRole, static_cast<qulonglong>(i));

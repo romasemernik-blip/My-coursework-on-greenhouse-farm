@@ -38,20 +38,20 @@ void apply_plant_state_style(PlantSlotButton& label, const Plant& plant,
     if (plant.get_is_dead()) {
         label.setText("УБРАТЬ");
         label.setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-        label.setStyleSheet("QToolButton { background-color: #5b6470; color: white; border: 2px solid #991b1b; border-radius: 10px; font-weight: bold; }");
+        label.setStyleSheet("QToolButton { background-color: #64748b; color: #ffffff; border: 2px solid #9f3540; border-radius: 13px; font-weight: 700; padding: 8px; } QToolButton:hover { background-color: #526174; }");
         tooltip += "\nРАСТЕНИЕ МЕРТВО\nЛКМ: убрать погибшее растение";
         return;
     }
     if (plant.get_is_mature()) {
         label.setText("ВЗРОСЛОЕ РАСТЕНИЕ");
         label.setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-        label.setStyleSheet("QToolButton { background-color: #fff3bf; color: #713f12; border: 3px solid #d97706; border-radius: 10px; font-weight: bold; } QToolButton:hover { background-color: #fde68a; }");
+        label.setStyleSheet("QToolButton { background-color: #fff2c7; color: #754514; border: 2px solid #e3a43a; border-radius: 13px; font-weight: 700; padding: 8px; } QToolButton:hover { background-color: #ffe6a1; }");
         tooltip += "\nВЗРОСЛОЕ РАСТЕНИЕ\nЛКМ: собрать урожай";
         return;
     }
     label.setStyleSheet(is_light_on
-        ? "QToolButton { background-color: #e8f5e9; color: #14532d; border: 2px solid #65a30d; border-radius: 10px; }"
-        : "QToolButton { background-color: #f0fdf4; color: #166534; border: 2px solid #16a34a; border-radius: 10px; }");
+        ? "QToolButton { background-color: #e0f2e5; color: #14532d; border: 2px solid #4d9b68; border-radius: 13px; padding: 8px; } QToolButton:hover { background-color: #ccebd5; }"
+        : "QToolButton { background-color: #edf7ee; color: #166534; border: 2px solid #78b88a; border-radius: 13px; padding: 8px; } QToolButton:hover { background-color: #dcefe0; }");
     double hours_left = plant.get_hours_until_mature();
     if (is_light_on) hours_left /= 1.5;
     const auto days = static_cast<int>(hours_left / 24);
@@ -71,15 +71,16 @@ BedsWidget::BedsWidget(QWidget *parent) : QWidget(parent) {
     auto* main_layout = make_parent_owned<QVBoxLayout>(this);
 
     info_label_ = make_parent_owned<QLabel>("Выберите грядку", this);
-    info_label_->setStyleSheet("font-weight: bold; font-size: 14px; margin-bottom: 5px;");
+    info_label_->setStyleSheet("font-weight: 700; font-size: 15px; color: #24543a; padding: 8px 10px; background: #edf5ee; border: 1px solid #d4e5d6; border-radius: 10px; margin-bottom: 5px;");
     main_layout->addWidget(info_label_);
 
     grid_widget_ = make_parent_owned<QWidget>(this);
     grid_layout_ = make_parent_owned<QGridLayout>(grid_widget_);
-    grid_widget_->setStyleSheet("background-color: #f0f0f0; border: 1px solid #ccc;");
+    grid_widget_->setStyleSheet("background-color: #f5f8f3; border: 1px solid #d7e2d5; border-radius: 14px; padding: 10px;");
     auto* grid_scroll = make_parent_owned<QScrollArea>(this);
     grid_scroll->setWidgetResizable(true);
-    grid_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    grid_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    grid_scroll->setFrameShape(QFrame::NoFrame);
     grid_scroll->setWidget(grid_widget_);
     grid_scroll->setMinimumHeight(300);
     main_layout->addWidget(grid_scroll);
@@ -102,7 +103,7 @@ BedsWidget::BedsWidget(QWidget *parent) : QWidget(parent) {
 
     auto* bed_menu_button = make_menu_button("Грядка ▾");
     auto* plant_menu_button = make_menu_button("Растения ▾");
-    auto* care_menu_button = make_menu_button("Уход ▾");
+    auto* care_menu_button = make_menu_button("Уход за грядкой ▾");
 
     auto* bed_menu = make_parent_owned<QMenu>(bed_menu_button);
     const QAction* remove_bed_action = bed_menu->addAction("Удалить выбранную грядку");
@@ -121,18 +122,23 @@ BedsWidget::BedsWidget(QWidget *parent) : QWidget(parent) {
     connect(remove_dead_action, &QAction::triggered, this, &BedsWidget::remove_dead_clicked);
 
     auto* care_menu = make_parent_owned<QMenu>(care_menu_button);
-    const QAction* water_action = care_menu->addAction("Полить грядку");
-    const QAction* fertilize_action = care_menu->addAction("Внести удобрение");
-    const QAction* light_action = care_menu->addAction("Переключить освещение");
+    const QAction* water_action = care_menu->addAction("Полить грядку · система полива");
+    const QAction* fertilize_action = care_menu->addAction("Подкормить · дозатор удобрений");
+    care_menu->addSeparator();
+    const QAction* conditioner_action = care_menu->addAction("Регулятор кислотности всей теплицы · ВКЛ/ВЫКЛ");
+    const QAction* light_action = care_menu->addAction("Освещение выбранной грядки · ВКЛ/ВЫКЛ");
     care_menu_button->setMenu(care_menu);
     connect(water_action, &QAction::triggered, this, &BedsWidget::water_clicked);
     connect(fertilize_action, &QAction::triggered, this, &BedsWidget::fertilize_clicked);
+
+    connect(conditioner_action, &QAction::triggered, this, &BedsWidget::toggle_greenhouse_conditioner_clicked);
     connect(light_action, &QAction::triggered, this, &BedsWidget::toggle_light_clicked);
 
     for (auto* button : {bed_menu_button, plant_menu_button, care_menu_button}) button->setEnabled(false);
     bed_action_button_ = bed_menu_button;
     plant_action_button_ = plant_menu_button;
     care_action_button_ = care_menu_button;
+    equipment_action_button_ = nullptr;
     main_layout->addLayout(action_layout);
 }
 
@@ -178,18 +184,22 @@ void BedsWidget::clear() {
 }
 
 void BedsWidget::set_action_controls_enabled(bool enabled) {
-    for (auto* button : {bed_action_button_, plant_action_button_, care_action_button_}) {
+    for (auto* button : {bed_action_button_, plant_action_button_, care_action_button_, equipment_action_button_}) {
         if (button != nullptr) button->setEnabled(enabled);
     }
 }
 
 void BedsWidget::update_bed_summary(const Bed& bed, int capacity) {
-    info_label_->setText(QString("Грядка | Размер: %1×%2 м | Посадочные места: %3 / %4 | Занято: %5 / %6 м² | Влажность: %7% | pH: %8 | Свет: %9% | Агроном: %10")
+    Q_UNUSED(capacity)
+    info_label_->setTextFormat(Qt::RichText);
+    info_label_->setText(QString(
+        "<span style='font-size:11px;color:#6b806f;font-weight:700;letter-spacing:1px'>ВЫБРАННАЯ ГРЯДКА</span>"
+        "<span style='padding:0 12px;color:#a8b8aa'>│</span>"
+        "<span style='color:#536b58'>Размер</span> <b style='font-size:16px;color:#244b31'>%1 × %2 м</b>"
+        "<span style='padding:0 12px;color:#a8b8aa'>│</span>"
+        "<span style='color:#536b58'>Растения</span> <b style='font-size:16px;color:#244b31'>%3 / %4</b>")
         .arg(bed.get_length()).arg(bed.get_width())
-        .arg(bed.get_plant_count()).arg(capacity)
-        .arg(bed.get_occupied_plant_area(), 0, 'f', 2).arg(bed.get_area(), 0, 'f', 2)
-        .arg(bed.get_moisture()).arg(bed.get_soil_ph())
-        .arg(bed.get_light_intensity()).arg(QString::fromStdString(bed.get_agronomist_name())));
+        .arg(bed.get_plant_count()).arg(capacity));
 
     if (const QMenu* care_menu = care_action_button_ ? care_action_button_->menu() : nullptr) {
         const auto actions = care_menu->actions();
@@ -203,7 +213,7 @@ void BedsWidget::add_empty_slot(int slot, int row, int column) {
     empty_slot->setFixedSize(154, 190);
     empty_slot->setText("＋");
     empty_slot->setToolTip(QString("Свободное место №%1. Нажмите, чтобы посадить культуру.").arg(slot + 1));
-    empty_slot->setStyleSheet("QToolButton { background: #e8f5e9; color: #388e3c; border: 1px dashed #81c784; font-size: 22px; } QToolButton:hover { background: #c8e6c9; }");
+    empty_slot->setStyleSheet("QToolButton { background: #f0f7ef; color: #47865a; border: 1px dashed #8dbb91; border-radius: 13px; font-size: 22px; } QToolButton:hover { background: #dcefe0; border: 1px solid #63a775; }");
     connect(empty_slot, &QToolButton::clicked, this, [this, slot]() { emit plant_clicked(slot); });
     grid_layout_->addWidget(empty_slot, row, column);
 }
@@ -298,10 +308,10 @@ void BedsWidget::populate_bed_slots(const Bed& bed, int capacity, bool is_light_
         }
     }
     for (int slot = 0; slot < capacity; ++slot) {
-        const auto row = slot / 4;
-        const auto row_start = row * 4;
-        const auto row_count = std::min(4, capacity - row_start);
-        const auto column = slot % 4 + (4 - row_count) / 2;
+        const auto row = slot / 5;
+        const auto row_start = row * 5;
+        const auto row_count = std::min(5, capacity - row_start);
+        const auto column = slot % 5 + (5 - row_count) / 2;
         const Plant* plant = slot_plants[static_cast<std::size_t>(slot)];
         if (plant == nullptr) add_empty_slot(slot, row, column);
         else add_plant_slot(*plant, slot_plant_indices[static_cast<std::size_t>(slot)], row, column, is_light_on);

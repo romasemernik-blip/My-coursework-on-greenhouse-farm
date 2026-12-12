@@ -61,6 +61,8 @@ void apply_bed_field(Bed& bed, std::string_view key, std::string_view value) {
     else if (key == "crop_row") bed.set_numb_crop_row(std::stoi(std::string(value)));
     else if (key == "length") bed.set_length(std::stod(std::string(value)));
     else if (key == "width") bed.set_width(std::stod(std::string(value)));
+    else if (key == "pos_x") bed.set_position(std::stod(std::string(value)), bed.has_position() ? bed.get_position_y() : 0.0);
+    else if (key == "pos_y") bed.set_position(bed.has_position() ? bed.get_position_x() : 0.0, std::stod(std::string(value)));
     else if (key == "light_intensity") bed.set_light_intensity(std::stod(std::string(value)));
     else if (key == "lighting_on") bed.set_lighting_on(std::stoi(std::string(value)) != 0);
     else if (key == "agronomist") bed.set_agronomist_name(value);
@@ -145,6 +147,8 @@ void Bed_loader::save(const std::string& path, const Collection<std::unique_ptr<
         file << "crop_row=" << b->get_numb_crop_row() << "\n";
         file << "length=" << b->get_length() << "\n";
         file << "width=" << b->get_width() << "\n";
+        file << "pos_x=" << b->get_position_x() << "\n";
+        file << "pos_y=" << b->get_position_y() << "\n";
         file << "light_intensity=" << b->get_light_intensity() << "\n";
         file << "lighting_on=" << (b->get_lighting_on() ? 1 : 0) << "\n";
         file << "agronomist=" << b->get_agronomist_name() << "\n";

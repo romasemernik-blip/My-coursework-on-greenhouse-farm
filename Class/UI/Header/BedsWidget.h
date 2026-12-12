@@ -34,6 +34,7 @@ signals:
     void toggle_light_clicked();
     void remove_dead_clicked();
     void change_agronomist_clicked();
+    void toggle_greenhouse_conditioner_clicked();
     void plant_context_action(int plant_index, const QString& action);
 
 private:
@@ -54,5 +55,6 @@ private:
     QToolButton* bed_action_button_ = nullptr;
     QToolButton* plant_action_button_ = nullptr;
     QToolButton* care_action_button_ = nullptr;
+    QToolButton* equipment_action_button_ = nullptr;
     bool greenhouse_available_ = false;
 };

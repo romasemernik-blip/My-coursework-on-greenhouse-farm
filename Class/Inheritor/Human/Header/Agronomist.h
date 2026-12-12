@@ -28,6 +28,9 @@ public:
 
     void set_start_year(int value);
     void set_experience_years(int value);
+    void set_employment_data(int start_year, int experience_years);
+    void set_agronomist_data(std::size_t birth_year, int start_year, int experience_years);
+    void set_birth_date(std::size_t value) override;
 
     void add_bed(std::unique_ptr<Bed> bed);
     void clear_beds();

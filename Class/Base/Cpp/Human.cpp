@@ -27,7 +27,7 @@ Human::Human(std::string_view first_name, std::string_view last_name, std::strin
     if (first_name.empty()) throw Invalid_argument_exception("first_name", "must not be empty");
     if (last_name.empty()) throw Invalid_argument_exception("last_name", "must not be empty");
     if (const std::size_t current_year = current_local_year();
-        birth_date < 1900 || birth_date > current_year) {
+        birth_date < 1950 || birth_date > current_year - 18) {
         throw Invalid_birth_year_exception(birth_date);
     }
 }
@@ -57,7 +57,7 @@ void Human::set_last_name(std::string_view value) {
 void Human::set_middle_name(std::string_view value) { middle_name_ = value; }
 void Human::set_birth_date(std::size_t value) {
     if (const std::size_t current_year = current_local_year();
-        value < 1900 || value > current_year) {
+        value < 1950 || value > current_year - 18) {
         throw Invalid_birth_year_exception(value);
     }
     birth_date_ = value;

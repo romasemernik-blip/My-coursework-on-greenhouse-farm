@@ -1,19 +1,29 @@
 #include "Class/Manager/Equipment_service/Header/Equipment_repair_service.h"
 #include "Class/Exception/Header/All_exception.h"
+#include <algorithm>
 
 bool Equipment_repair_service::is_agronomist_busy(const std::string& name,
         const std::vector<Equipment*>& equipment) const noexcept {
-    (void)name; (void)equipment;
-    // Один агроном может параллельно обслуживать несколько единиц оборудования.
+    if (name.empty()) return false;
+    for (const Equipment* item : equipment) {
+        if (!item || !item->get_repair_in_progress()) continue;
+        const auto& assigned = item->get_repair_agronomists();
+        if (std::find(assigned.begin(), assigned.end(), name) != assigned.end()) return true;
+    }
     return false;
 }
 
 void Equipment_repair_service::start_repair(Equipment& equipment, const std::string& name,
         const std::vector<Equipment*>& all_equipment, double duration_hours) const {
-    (void)all_equipment;
     if (equipment.get_repair_in_progress()) {
+        const auto& assigned = equipment.get_repair_agronomists();
+        if (std::find(assigned.begin(), assigned.end(), name) != assigned.end()) return;
+        if (is_agronomist_busy(name, all_equipment))
+            throw Invalid_argument_exception("agronomist", "Агроном уже выполняет другую задачу и не может быть назначен на ещё один ремонт.");
         equipment.add_repair_agronomist(name);
         return;
     }
+    if (is_agronomist_busy(name, all_equipment))
+        throw Invalid_argument_exception("agronomist", "Агроном уже выполняет другую задачу и не может начать новый ремонт.");
     equipment.start_repair(name, duration_hours);
 }

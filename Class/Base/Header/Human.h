@@ -32,6 +32,6 @@ public:
     void set_first_name(std::string_view value);
     void set_last_name(std::string_view value);
     void set_middle_name(std::string_view value);
-    void set_birth_date(std::size_t value);
+    virtual void set_birth_date(std::size_t value);
     void set_gender(std::string_view value);
 };

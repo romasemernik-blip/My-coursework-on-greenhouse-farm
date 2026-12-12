@@ -9,12 +9,55 @@
 #include <cstring>
 #include <QRandomGenerator>
 #include <QCryptographicHash>
+#include <QMessageAuthenticationCode>
 #include <QByteArray>
 #include <string>
 #include <vector>
 #include <fstream>
-#include <filesystem>
 #include <iterator>
+#include <ios>
+
+namespace {
+// Совместимая с Qt 5.12+ реализация PBKDF2-HMAC-SHA-256.
+// Использует только QCryptographicHash, без QPasswordDigestor.
+QByteArray hmacSha256(const QByteArray& key, const QByteArray& message) {
+    // Используем штатную реализацию HMAC из Qt, чтобы не зависеть от
+    // особенностей заполнения QByteArray при ручном дополнении ключа.
+    return QMessageAuthenticationCode::hash(
+        message, key, QCryptographicHash::Sha256);
+}
+
+QByteArray pbkdf2Sha256(const QByteArray& password, const QByteArray& salt,
+                        int iterations, int outputSize) {
+    if (iterations <= 0 || outputSize <= 0)
+        return {};
+    QByteArray output;
+    output.reserve(outputSize);
+    quint32 blockIndex = 1;
+    while (output.size() < outputSize) {
+        QByteArray first = salt;
+        first.append(static_cast<char>((blockIndex >> 24) & 0xff));
+        first.append(static_cast<char>((blockIndex >> 16) & 0xff));
+        first.append(static_cast<char>((blockIndex >> 8) & 0xff));
+        first.append(static_cast<char>(blockIndex & 0xff));
+        QByteArray u = hmacSha256(password, first);
+        QByteArray accumulated = u;
+        for (int i = 1; i < iterations; ++i) {
+            u = hmacSha256(password, u);
+            for (int j = 0; j < accumulated.size(); ++j) {
+                accumulated[j] = static_cast<char>(
+                    static_cast<unsigned char>(accumulated.at(j)) ^
+                    static_cast<unsigned char>(u.at(j)));
+            }
+        }
+        const int remaining = outputSize - static_cast<int>(output.size());
+        const int bytesToAppend = std::min(remaining, static_cast<int>(accumulated.size()));
+        output.append(accumulated.constData(), bytesToAppend);
+        ++blockIndex;
+    }
+    return output;
+}
+} // namespace
 
 namespace custom_aes {
 constexpr std::size_t block_size = 16;
@@ -117,6 +160,8 @@ void inv_mix_columns(block& state) {
 }
 block encrypt(const block& plain,const key_words& rk,const sbox_type& sbox){block s=plain;add_round_key(s,&rk[0]);for(int r=1;r<=13;++r){sub_bytes(s,sbox);shift_rows(s);mix_columns(s);add_round_key(s,&rk[r*4]);}sub_bytes(s,sbox);shift_rows(s);add_round_key(s,&rk[56]);return s;}
 block decrypt(const block& cipher,const key_words& rk,const sbox_type& inv){block s=cipher;add_round_key(s,&rk[56]);inv_shift_rows(s);inv_sub_bytes(s,inv);for(int r=13;r>=1;--r){add_round_key(s,&rk[r*4]);inv_mix_columns(s);inv_shift_rows(s);inv_sub_bytes(s,inv);}add_round_key(s,&rk[0]);return s;}
+// PBKDF2-HMAC-SHA-256 реализация на QCryptographicHash (совместима с Qt 5.12+ и Qt 6).
+
 std::array<std::uint8_t, key_size> password_key(std::string_view password) {
     std::array<std::uint8_t, key_size> key{};
     std::memcpy(key.data(), password.data(), std::min(password.size(), key.size()));
@@ -161,68 +206,6 @@ bool from_hex(const std::string& source, std::vector<std::uint8_t>& output) {
 }
 }
 
-namespace {
-QByteArray hmac_sha256(const QByteArray& key, const QByteArray& message) {
-    constexpr int block_size = 64;
-    QByteArray normalized_key = key;
-    if (normalized_key.size() > block_size) {
-        normalized_key = QCryptographicHash::hash(normalized_key, QCryptographicHash::Sha256);
-    }
-    normalized_key.resize(block_size);
-
-    QByteArray inner_pad(block_size, '\0');
-    QByteArray outer_pad(block_size, '\0');
-    for (int i = 0; i < block_size; ++i) {
-        const auto key_byte = static_cast<std::byte>(
-            static_cast<unsigned char>(normalized_key.at(i)));
-        inner_pad[i] = static_cast<char>(std::to_integer<unsigned int>(key_byte ^ std::byte{0x36}));
-        outer_pad[i] = static_cast<char>(std::to_integer<unsigned int>(key_byte ^ std::byte{0x5c}));
-    }
-
-    inner_pad.append(message);
-    const QByteArray inner_hash = QCryptographicHash::hash(
-        inner_pad, QCryptographicHash::Sha256);
-    outer_pad.append(inner_hash);
-    return QCryptographicHash::hash(outer_pad, QCryptographicHash::Sha256);
-}
-
-QByteArray pbkdf2_hmac_sha256(const QByteArray& password,
-                              const QByteArray& salt,
-                              int iterations,
-                              int derived_key_size) {
-    if (iterations <= 0 || derived_key_size <= 0) {
-        return {};
-    }
-
-    constexpr int hash_size = 32;
-    const int block_count = (derived_key_size + hash_size - 1) / hash_size;
-    QByteArray derived_key;
-    derived_key.reserve(block_count * hash_size);
-
-    for (int block_index = 1; block_index <= block_count; ++block_index) {
-        QByteArray salt_block = salt;
-        salt_block.append(static_cast<char>((block_index >> 24) & 0xff));
-        salt_block.append(static_cast<char>((block_index >> 16) & 0xff));
-        salt_block.append(static_cast<char>((block_index >> 8) & 0xff));
-        salt_block.append(static_cast<char>(block_index & 0xff));
-
-        QByteArray u = hmac_sha256(password, salt_block);
-        QByteArray accumulator = u;
-        for (int iteration = 1; iteration < iterations; ++iteration) {
-            u = hmac_sha256(password, u);
-            for (int i = 0; i < hash_size; ++i) {
-                accumulator[i] = static_cast<char>(
-                    static_cast<unsigned char>(accumulator.at(i)) ^
-                    static_cast<unsigned char>(u.at(i)));
-            }
-        }
-        derived_key.append(accumulator);
-    }
-
-    derived_key.resize(derived_key_size);
-    return derived_key;
-}
-}
 
 std::string Custom_aes_password_hasher::hash_password(const std::string& password,
                                                         const std::string& salt) const {
@@ -230,14 +213,13 @@ std::string Custom_aes_password_hasher::hash_password(const std::string& passwor
         return {};
     }
 
+    // Вычисляем PBKDF2-HMAC-SHA-256 общей реализацией, используемой также при проверке.
     constexpr int iterations = 600000;
     constexpr int derived_key_size = 32;
     const QByteArray password_bytes(password.data(), static_cast<int>(password.size()));
-    const QByteArray salt_bytes = QByteArray::fromStdString(salt);
-    const QByteArray derived = pbkdf2_hmac_sha256(
-        password_bytes, salt_bytes, iterations, derived_key_size);
-
-    return derived.toHex().toStdString();
+    const QByteArray salt_bytes(salt.data(), static_cast<int>(salt.size()));
+    const QByteArray derived = pbkdf2Sha256(password_bytes, salt_bytes, iterations, derived_key_size);
+    return derived.size() == derived_key_size ? derived.toHex().toStdString() : std::string{};
 }
 
 bool Custom_aes_password_hasher::verify_password(const std::string& password,
@@ -252,21 +234,23 @@ bool Custom_aes_password_hasher::verify_password(const std::string& password,
         constexpr int iterations = 600000;
         constexpr int derived_key_size = 32;
         const QByteArray password_bytes(password.data(), static_cast<int>(password.size()));
-        const QByteArray salt_bytes = QByteArray::fromStdString(salt);
-        const QByteArray expected = QByteArray::fromHex(QByteArray::fromStdString(encoded_hash));
-        const QByteArray actual = pbkdf2_hmac_sha256(
-            password_bytes, salt_bytes, iterations, derived_key_size);
+        const QByteArray salt_bytes(salt.data(), static_cast<int>(salt.size()));
+        const QByteArray encoded_bytes = QByteArray::fromStdString(encoded_hash);
+        const QByteArray expected = QByteArray::fromHex(encoded_bytes);
+        if (expected.size() != derived_key_size || expected.toHex() != encoded_bytes.toLower()) {
+            return false;
+        }
+        const QByteArray actual = pbkdf2Sha256(password_bytes, salt_bytes, iterations, derived_key_size);
         if (expected.size() != actual.size()) {
             return false;
         }
 
-        std::byte difference{};
+        unsigned char difference = 0;
         for (int index = 0; index < expected.size(); ++index) {
-            const auto expected_byte = static_cast<std::byte>(static_cast<unsigned char>(expected.at(index)));
-            const auto actual_byte = static_cast<std::byte>(static_cast<unsigned char>(actual.at(index)));
-            difference |= expected_byte ^ actual_byte;
+            difference |= static_cast<unsigned char>(expected.at(index)) ^
+                          static_cast<unsigned char>(actual.at(index));
         }
-        return difference == std::byte{0};
+        return difference == 0;
     }
 
     // Совместимость с ранее созданными учётными записями. После смены пароля

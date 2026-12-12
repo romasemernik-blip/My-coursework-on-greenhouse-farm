@@ -100,7 +100,7 @@ void Plant::update(double dt, double bed_moisture, double bed_ph, double light_i
 
     const bool potato = get_visual_id() == "potato";
     // Картофель менее чувствителен к колебаниям влажности, света и pH.
-    const double moisture_tolerance = potato ? 0.90 : 0.75;
+    const double moisture_tolerance = potato ? 1.25 : 1.10;
     const double moisture_deviation = std::abs(bed_moisture - optimal_humidity_);
     const double moisture_factor = std::clamp(1.0 - moisture_deviation / std::max(20.0, optimal_humidity_ * moisture_tolerance), 0.0, 1.0);
     const double ph_deviation = std::abs(bed_ph - optimal_ph_);
@@ -108,19 +108,19 @@ void Plant::update(double dt, double bed_moisture, double bed_ph, double light_i
     const double light_ratio = light_intensity / std::max(1.0, get_optimal_light_intensity());
     const double light_factor = std::clamp(light_ratio, 0.0, 1.0);
     const double co2_factor = std::clamp(bed_co2 / std::max(1.0, optimal_co2_), 0.25, 1.0);
-    const bool waterlogging = bed_moisture > std::min(99.0, optimal_humidity_ * (potato ? 1.85 : 1.65));
-    const bool severe_drought = bed_moisture < std::max(2.0, optimal_humidity_ * (potato ? 0.12 : 0.20));
-    const bool toxic_ph = ph_deviation > (potato ? 4.0 : 3.2);
-    const bool light_starvation = light_ratio < (potato ? 0.06 : 0.10);
+    const bool waterlogging = bed_moisture > std::min(99.0, optimal_humidity_ * (potato ? 2.20 : 2.00));
+    const bool severe_drought = bed_moisture < std::max(2.0, optimal_humidity_ * (potato ? 0.06 : 0.10));
+    const bool toxic_ph = ph_deviation > (potato ? 5.0 : 4.5);
+    const bool light_starvation = light_ratio < (potato ? 0.025 : 0.04);
     const int severe_stressors = static_cast<int>(waterlogging) + static_cast<int>(severe_drought) +
                                  static_cast<int>(toxic_ph) + static_cast<int>(light_starvation);
     const double condition = moisture_factor * ph_factor * light_factor * co2_factor;
     if (severe_stressors > 0) {
-        damage(((potato ? 0.45 : 0.75) + 0.65 * severe_stressors + (waterlogging ? 0.35 : 0.0)) * dt);
+        damage(((potato ? 0.12 : 0.16) + 0.16 * severe_stressors + (waterlogging ? 0.08 : 0.0)) * dt);
     } else if (condition < 0.32) {
-        damage((0.20 + (0.32 - condition) * 2.0) * dt);
+        damage((0.035 + (0.32 - condition) * 0.35) * dt);
     } else {
-        heal(0.12 * dt);
+        heal(0.20 * dt);
     }
     if (get_is_dead() || get_is_mature()) return;
     const double growth_speed = std::clamp(condition * std::clamp(weather_factor, 0.35, 1.10) * culture_growth_speed_ * (potato ? 1.35 : 1.0), 0.08, potato ? 1.75 : 1.45);

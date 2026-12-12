@@ -18,6 +18,8 @@ private:
     double weather_growth_factor_ = 1.0;
     double length_ = 0.0;
     double width_ = 0.0;
+    double position_x_ = -1.0;
+    double position_y_ = -1.0;
     double light_intensity_ = 60.0;
     bool lighting_on_ = false;
     std::string agronomist_name_;
@@ -54,6 +56,10 @@ public:
     double             get_co2_level()       const noexcept;
     double             get_length()          const noexcept;
     double             get_width()           const noexcept;
+    double get_position_x() const noexcept;
+    double get_position_y() const noexcept;
+    bool has_position() const noexcept;
+    void set_position(double x, double y);
 
     void set_numb_row(int value);
     void set_numb_crop_row(int value);

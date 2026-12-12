@@ -14,6 +14,7 @@ private:
     std::string repair_agronomist_;
     std::vector<std::string> repair_agronomists_;
     double      repair_hours_left_ = 0.0;
+    double      required_spare_parts_ = 1.0;
 
 public:
     Equipment() = default;
@@ -37,6 +38,7 @@ public:
     bool get_repair_in_progress() const noexcept;
     const std::string& get_repair_agronomist() const noexcept;
     double get_repair_hours_left() const noexcept;
+    double get_required_spare_parts() const noexcept;
 
     const std::string& get_name()               const noexcept;
     bool               get_is_broken()          const noexcept;
@@ -49,4 +51,5 @@ public:
     void set_is_on(bool value);
     void set_energy_requirement(double value);
     void set_wear_level(double value);
+    void set_required_spare_parts(double value);
 };

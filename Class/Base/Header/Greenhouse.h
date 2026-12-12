@@ -44,5 +44,5 @@ public:
 
     const Collection<std::unique_ptr<Bed>>& get_beds() const noexcept;
     const Collection<std::unique_ptr<Equipment>>& get_equipment_collection() const noexcept;
-    void update(double dt, bool global_light_on) const;
+    void update(double dt, bool global_light_on);
 };

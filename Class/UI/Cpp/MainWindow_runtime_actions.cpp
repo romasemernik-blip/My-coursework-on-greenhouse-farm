@@ -205,6 +205,18 @@ void refresh_selected_bed_widgets(MainWindowState& state) {
 
 void MainWindow::on_game_tick() {
     try {
+        bool rest_state_changed = false;
+        const qint64 now_ms = QDateTime::currentMSecsSinceEpoch();
+        for (auto it = state_.runtime.agronomist_rest_until_.begin();
+             it != state_.runtime.agronomist_rest_until_.end();) {
+            if (it->second <= now_ms) {
+                it = state_.runtime.agronomist_rest_until_.erase(it);
+                rest_state_changed = true;
+            } else {
+                ++it;
+            }
+        }
+        if (rest_state_changed) refresh_humans_view();
         const double previous_game_time = state_.model.time_manager_.get_total_hours();
         state_.model.time_manager_.tick(1.0);
         if (const double simulated_hours = state_.model.time_manager_.get_total_hours() - previous_game_time;
@@ -213,6 +225,45 @@ void MainWindow::on_game_tick() {
                 [this](const QString& message) { log(message); },
                 [this]() { refresh_weather_visual(); });
             apply_weather_to_beds(state_, simulated_hours);
+
+            bool procurement_changed = false;
+            for (auto it = state_.runtime.procurement_orders_.begin(); it != state_.runtime.procurement_orders_.end();) {
+                if (it->remaining_hours > 0.0) it->remaining_hours = std::max(0.0, it->remaining_hours - simulated_hours);
+                if (it->remaining_hours <= 0.0) {
+                    Storage* destination_storage = &state_.model.storage_;
+                    if (it->destination_warehouse != "Основной склад") {
+                        destination_storage = nullptr;
+                        for (auto& warehouse : state_.model.additional_warehouses_)
+                            if (warehouse.name.toUtf8().toStdString() == it->destination_warehouse) { destination_storage = &warehouse.storage; break; }
+                        if (!destination_storage) destination_storage = &state_.model.storage_;
+                    }
+                    if (destination_storage->get_free_space() + 1e-9 >= it->amount) {
+                        destination_storage->add(it->resource, it->amount);
+                        log(QString("Заказ доставлен: %1 кг ресурса «%2» на склад «%3». Агроном %4 вернулся.")
+                            .arg(it->amount,0,'f',2).arg(QString::fromStdString(it->resource))
+                            .arg(QString::fromStdString(it->destination_warehouse))
+                            .arg(QString::fromStdString(it->agronomist)));
+                        log_business_action(QString("Принята поставка «%1», %2 кг; агроном: %3")
+                            .arg(QString::fromStdString(it->resource)).arg(it->amount,0,'f',2)
+                            .arg(QString::fromStdString(it->agronomist)), "Агроном");
+                        it = state_.runtime.procurement_orders_.erase(it);
+                        procurement_changed = true;
+                        continue;
+                    }
+                    it->waiting_for_space = true;
+                    it->remaining_hours = 0.0;
+                    if (!it->wait_message_logged) {
+                        log("Поставка ожидает свободного места на складе. Агроном остаётся занятым приёмкой.");
+                        it->wait_message_logged = true;
+                    }
+                }
+                ++it;
+            }
+            if (procurement_changed) {
+                refresh_storage_view();
+                refresh_humans_view();
+                save_current_data(false);
+            }
 
             std::size_t plant_count_before = 0;
             const Plant_state_snapshot previous_states = capture_plant_states(
@@ -228,6 +279,7 @@ void MainWindow::on_game_tick() {
                 refresh_plant_card_remaining_time(state_);
             }
             if (tick_result.sensor_updated || tick_result.repair_state_changed) refresh_equipment_view();
+            if (tick_result.repair_state_changed) refresh_humans_view();
             for (const auto& equipment_name : tick_result.completed_repairs) {
                 const QString name = QString::fromStdString(equipment_name);
                 log("Ремонт оборудования «" + name + "» завершён.");
@@ -242,6 +294,8 @@ void MainWindow::on_game_tick() {
             "Погода: " + QString::fromStdString(state_.model.current_weather_->get_name()));
         refresh_weather_visual();
         refresh_selected_bed_widgets(state_);
+        if (!state_.runtime.agronomist_rest_until_.empty() || !state_.runtime.procurement_orders_.empty()) refresh_humans_view();
+        if (!state_.runtime.procurement_orders_.empty()) refresh_storage_view();
         if (state_.widgets.tab_widget_->currentIndex() == 5) refresh_schedule_view();
         schedule_auto_save();
     } catch (const Greenhouse_exception& error) {
@@ -298,16 +352,19 @@ bool MainWindow::select_operator_dialog(bool is_startup) {
     }
     const bool bootstrap = !admin_account_exists && bootstrap_admin != nullptr;
 
-    for (int attempt = 0; attempt < 4; ++attempt) {
+    for (int attempt = 0; ; ++attempt) {
     QDialog dialog(this);
-    dialog.setWindowTitle(attempt == 0 ? title : title + QString(" — попытка %1 из 4").arg(attempt + 1));
+    dialog.setWindowTitle((attempt % 4) == 0 ? title : title + QString(" — попытка %1 из 4").arg((attempt % 4) + 1));
     dialog.setModal(true);
     dialog.setMinimumWidth(390);
     auto* form = make_parent_owned<QFormLayout>(&dialog);
     auto* login_edit = make_parent_owned<QLineEdit>(&dialog);
     auto* password_edit = make_parent_owned<QLineEdit>(&dialog);
     password_edit->setEchoMode(QLineEdit::Password);
-    login_edit->setPlaceholderText("Логин");
+    password_edit->setMaxLength(50);
+    login_edit->setMaxLength(20);
+    login_edit->setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), login_edit));
+    login_edit->setPlaceholderText("Логин (до 20 символов)");
     password_edit->setPlaceholderText("Пароль");
     form->addRow("Логин:", login_edit);
     form->addRow("Пароль:", password_edit);
@@ -315,6 +372,7 @@ bool MainWindow::select_operator_dialog(bool is_startup) {
     if (bootstrap) {
         confirm_edit = make_parent_owned<QLineEdit>(&dialog);
         confirm_edit->setEchoMode(QLineEdit::Password);
+        confirm_edit->setMaxLength(50);
         confirm_edit->setPlaceholderText("Повторите пароль");
         form->addRow("Подтверждение:", confirm_edit);
         auto* hint = make_parent_owned<QLabel>("Первый вход: создайте учётную запись администратора.", &dialog);
@@ -332,17 +390,17 @@ bool MainWindow::select_operator_dialog(bool is_startup) {
 
     const QString login = login_edit->text().trimmed();
     const QString password = password_edit->text();
-    if (!QRegularExpression("^[A-Za-z0-9_.-]{3,32}$").match(login).hasMatch()) {
-        QMessageBox::warning(this, "Ошибка входа", "Логин должен содержать 3–32 латинских символа, цифры или . _ -. Осталось попыток: " + QString::number(3 - attempt) + ".");
+    if (!QRegularExpression("^[A-Za-z0-9_.-]{3,20}$").match(login).hasMatch()) {
+        QMessageBox::warning(this, "Ошибка входа", "Логин должен содержать 3–20 латинских символов, цифры или . _ -. Осталось попыток: " + QString::number(3 - (attempt % 4)) + ".");
         continue;
     }
 
     std::string operator_name;
     bool authenticated = false;
     if (bootstrap) {
-        if (password.size() < 8 || !confirm_edit || confirm_edit->text() != password) {
+        if (password.size() < 8 || password.size() > 50 || !confirm_edit || confirm_edit->text() != password) {
             QMessageBox::warning(this, "Ошибка создания учётной записи",
-                "Пароль должен содержать не менее 8 символов, а оба поля пароля должны совпадать.");
+                "Пароль должен содержать от 8 до 50 символов, а оба поля пароля должны совпадать.");
             continue;
         }
         if (std::string error; !authorization.create_account(bootstrap_admin->get_full_name(),
@@ -350,14 +408,19 @@ bool MainWindow::select_operator_dialog(bool is_startup) {
             QMessageBox::warning(this, "Не удалось создать учётную запись", QString::fromStdString(error));
             continue;
         }
-        operator_name = bootstrap_admin->get_full_name();
+        if (!authorization.authenticate_by_login(login.toUtf8().toStdString(),
+                password.toUtf8().toStdString(), &operator_name)) {
+            QMessageBox::critical(this, "Ошибка проверки учётной записи",
+                "Учётная запись была сохранена, но контрольный вход не прошёл. Повторите создание учётной записи.");
+            continue;
+        }
         authenticated = true;
     } else {
         authenticated = authorization.authenticate_by_login(login.toUtf8().toStdString(),
                                                                password.toUtf8().toStdString(), &operator_name);
     }
     if (!authenticated) {
-        QMessageBox::warning(this, "Ошибка авторизации", "Неверный логин или пароль. Осталось попыток: " + QString::number(3 - attempt) + ".");
+        QMessageBox::warning(this, "Ошибка авторизации", "Неверный логин или пароль. Осталось попыток: " + QString::number(3 - (attempt % 4)) + ".");
         continue;
     }
 
@@ -370,8 +433,25 @@ bool MainWindow::select_operator_dialog(bool is_startup) {
     }
     if (!selected_person) {
         QMessageBox::warning(this, "Ошибка авторизации",
-            "Учётная запись не связана с действующим оператором. Осталось попыток: " + QString::number(3 - attempt) + ".");
+            "Учётная запись не связана с действующим оператором. Осталось попыток: " + QString::number(3 - (attempt % 4)) + ".");
         continue;
+    }
+    const std::size_t active_greenhouse = state_.model.greenhouse_manager_.active_index();
+    if (active_greenhouse < state_.model.greenhouse_manager_.all().size()) {
+        const std::string& owner = state_.model.greenhouse_manager_.owner_at(active_greenhouse);
+        if (!owner.empty() && owner != operator_name) {
+            QMessageBox::warning(this, "Доступ к теплице запрещён",
+                "Эта теплица закреплена за оператором «" + QString::fromStdString(owner) +
+                "». Войти в неё под другим оператором нельзя.");
+            continue;
+        }
+        if (owner.empty()) {
+            state_.model.greenhouse_manager_.assign_owner(active_greenhouse, operator_name);
+            state_.model.greenhouse_manager_.save_manifest(
+                state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+            if (state_.model.sys_log_) state_.model.sys_log_->log(
+                "Теплица закреплена за оператором: " + operator_name);
+        }
     }
     state_.model.current_operator_name_ = QString::fromStdString(operator_name);
     const bool current_is_admin = is_admin(selected_person);
@@ -382,9 +462,6 @@ bool MainWindow::select_operator_dialog(bool is_startup) {
         state_.model.sys_log_->log("Успешная авторизация оператора: " + operator_name);
     return true;
     }
-    QMessageBox::critical(this, "Доступ заблокирован", "Исчерпаны 4 попытки входа. Программа будет закрыта.");
-    QCoreApplication::quit();
-    return false;
 }
 
 void MainWindow::on_switch_operator_clicked() {
@@ -396,11 +473,67 @@ void MainWindow::on_switch_operator_clicked() {
     }
 }
 
+int MainWindowCore::agronomist_rest_seconds(const std::string& full_name) const {
+    const auto found = state_.runtime.agronomist_rest_until_.find(full_name);
+    if (found == state_.runtime.agronomist_rest_until_.end()) return 0;
+    const qint64 remaining_ms = found->second - QDateTime::currentMSecsSinceEpoch();
+    return remaining_ms > 0 ? static_cast<int>((remaining_ms + 999) / 1000) : 0;
+}
+
+void MainWindowCore::register_agronomist_action(const std::string& full_name) {
+    if (full_name.empty()) return;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    auto& actions = state_.runtime.agronomist_action_times_[full_name];
+    actions.erase(std::remove_if(actions.begin(), actions.end(), [now](qint64 time) {
+        return now - time > 60000;
+    }), actions.end());
+    actions.push_back(now);
+    constexpr std::size_t maximum_actions_in_window = 8;
+    if (actions.size() >= maximum_actions_in_window) {
+        state_.runtime.agronomist_rest_until_[full_name] = now + 180000;
+        actions.clear();
+        log("Агроном " + QString::fromStdString(full_name) + " выполнил слишком много действий подряд. Назначен отдых на 3 минуты.");
+    }
+    refresh_humans_view();
+}
+
 bool MainWindowCore::is_agronomist_repairing(const std::string& full_name) const {
+    if (agronomist_rest_seconds(full_name) > 0) return true;
     std::vector<Equipment*> equipment_items;
     for (std::size_t i = 0; state_.model.greenhouse_ && i < state_.model.greenhouse_->get_equipment_count(); ++i)
         equipment_items.push_back(state_.model.greenhouse_->get_equipment(i));
+    for (const auto& order : state_.runtime.procurement_orders_)
+        if (order.agronomist == full_name) return true;
     return Equipment_repair_service{}.is_agronomist_busy(full_name, equipment_items);
+}
+
+bool MainWindowCore::ensure_bed_agronomist_available(Bed* bed) {
+    if (bed == nullptr) return false;
+    const std::string assigned = bed->get_agronomist_name();
+    if (!assigned.empty() && !is_agronomist_repairing(assigned)) return true;
+    QStringList available;
+    for (const auto& person : state_.model.humans_) {
+        if (person && person->get_role() == "Agronomist" &&
+            !is_agronomist_repairing(person->get_full_name())) {
+            available << QString::fromStdString(person->get_full_name());
+        }
+    }
+    if (available.isEmpty()) {
+        QMessageBox::warning(this, "Нет свободных агрономов",
+            "Все агрономы заняты ремонтом или отдыхают. Повторите операцию позже.");
+        return false;
+    }
+    bool ok = false;
+    const QString selected = QInputDialog::getItem(this, "Выбор свободного агронома",
+        assigned.empty() ? "Выберите агронома для этой грядки:" :
+            "Ответственный агроном занят. Выберите доступного агронома:",
+        available, 0, false, &ok);
+    if (!ok || selected.isEmpty()) return false;
+    bed->set_agronomist_name(selected.toUtf8().toStdString());
+    if (state_.model.act_log_) state_.model.act_log_->log_action("Агроном", selected.toUtf8().toStdString(),
+        "Назначен вместо занятого агронома для грядки");
+    log("Для грядки назначен свободный агроном: " + selected);
+    return true;
 }
 
 bool MainWindow::assign_agronomist_dialog(QString* selected_name) {

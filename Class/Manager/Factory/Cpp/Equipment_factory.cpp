@@ -3,17 +3,25 @@
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Solar_panel.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Soil_conditioner_equipment.h"
 #include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h"
 #include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h"
 #include "Class/Exception/Header/All_exception.h"
 
 std::unique_ptr<Equipment> Equipment_factory::create(std::string_view type, std::string_view name,
         double energy, double brightness, double spectrum, double resource, double consumption) const {
-    if (type == "Lighting") return std::make_unique<Lighting>(name, energy, brightness, spectrum);
-    if (type == "Ventilation_equipment") return std::make_unique<Ventilation_equipment>(name, energy);
-    if (type == "Light_sensor") return std::make_unique<Light_sensor>(name, energy);
-    if (type == "CO2_sensor") return std::make_unique<CO2_sensor>(name, energy);
-    if (type == "Watering_equipment") return std::make_unique<Watering_equipment>(name, energy, resource, consumption);
-    if (type == "Fertilizer_equipment") return std::make_unique<Fertilizer_equipment>(name, energy, resource, consumption);
-    throw Invalid_argument_exception("equipment_type", "Выбранный тип оборудования не поддерживается");
+    std::unique_ptr<Equipment> result;
+    double spare_parts = 1.0;
+    if (type == "Lighting") { result = std::make_unique<Lighting>(name, energy, brightness, spectrum); spare_parts = 2.0; }
+    else if (type == "Ventilation_equipment") { result = std::make_unique<Ventilation_equipment>(name, energy); spare_parts = 1.5; }
+    else if (type == "Light_sensor") { result = std::make_unique<Light_sensor>(name, energy); spare_parts = 0.5; }
+    else if (type == "CO2_sensor") { result = std::make_unique<CO2_sensor>(name, energy); spare_parts = 0.5; }
+    else if (type == "Solar_panel") { result = std::make_unique<Solar_panel>(name, consumption); spare_parts = 3.0; }
+    else if (type == "Soil_conditioner_equipment") { result = std::make_unique<Soil_conditioner_equipment>(name, energy); spare_parts = 2.0; }
+    else if (type == "Watering_equipment") { result = std::make_unique<Watering_equipment>(name, energy, resource, consumption); spare_parts = 1.0; }
+    else if (type == "Fertilizer_equipment") { result = std::make_unique<Fertilizer_equipment>(name, energy, resource, consumption); spare_parts = 1.5; }
+    else throw Invalid_argument_exception("equipment_type", "Выбранный тип оборудования не поддерживается");
+    result->set_required_spare_parts(spare_parts);
+    return result;
 }

@@ -13,11 +13,11 @@ Bed::Bed(int numb_row, int numb_crop_row, double length, double width)
     if (numb_crop_row < 0) {
         throw Invalid_argument_exception("numb_crop_row", "must be non-negative");
     }
-    if (length < 0.0) {
-        throw Invalid_argument_exception("length", "must be non-negative");
+    if (length < 0.5) {
+        throw Invalid_argument_exception("length", "Длина грядки должна быть не менее 0.5 м.");
     }
-    if (width < 0.0) {
-        throw Invalid_argument_exception("width", "must be non-negative");
+    if (width < 0.5) {
+        throw Invalid_argument_exception("width", "Ширина грядки должна быть не менее 0.5 м.");
     }
 }
 
@@ -41,6 +41,15 @@ double Bed::get_readiness() const noexcept { return readiness_; }
 double Bed::get_co2_level() const noexcept { return co2_level_; }
 double Bed::get_length() const noexcept { return length_; }
 double Bed::get_width() const noexcept { return width_; }
+double Bed::get_position_x() const noexcept { return position_x_; }
+double Bed::get_position_y() const noexcept { return position_y_; }
+bool Bed::has_position() const noexcept { return position_x_ >= 0.0 && position_y_ >= 0.0; }
+void Bed::set_position(double x, double y) {
+    if (!std::isfinite(x) || !std::isfinite(y) || x < 0.0 || y < 0.0)
+        throw Invalid_argument_exception("bed_position", "Координаты грядки должны быть неотрицательными числами.");
+    position_x_ = x;
+    position_y_ = y;
+}
 
 void Bed::set_numb_row(int value) {
     if (value < 0) {
@@ -77,12 +86,12 @@ void Bed::set_co2_level(double value) {
 }
 
 void Bed::set_length(double value) {
-    if (!std::isfinite(value) || value < 0.0) throw Invalid_argument_exception("length", "must be finite and non-negative");
+    if (!std::isfinite(value) || value < 0.5) throw Invalid_argument_exception("length", "Длина грядки должна быть не менее 0.5 м.");
     length_ = value;
 }
 
 void Bed::set_width(double value) {
-    if (!std::isfinite(value) || value < 0.0) throw Invalid_argument_exception("width", "must be finite and non-negative");
+    if (!std::isfinite(value) || value < 0.5) throw Invalid_argument_exception("width", "Ширина грядки должна быть не менее 0.5 м.");
     width_ = value;
 }
 

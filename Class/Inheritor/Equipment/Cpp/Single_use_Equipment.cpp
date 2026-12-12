@@ -23,6 +23,7 @@ void Single_use_equipment::use(double amount) {
     if (amount < 0.0) throw Invalid_argument_exception("amount", "must be non-negative");
     if (amount > resource_left_) throw Invalid_argument_exception("amount", "not enough resource");
     resource_left_ -= amount;
+    apply_wear(1.0);
     set_is_on(false);
 }
 

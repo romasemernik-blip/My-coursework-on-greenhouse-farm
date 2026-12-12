@@ -1,12 +1,20 @@
 #include "Class/Base/Header/Greenhouse.h"
 #include "Class/Exception/Header/All_exception.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Solar_panel.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Soil_conditioner_equipment.h"
+#include "Class/Inheritor/Equipment/Header/Permanent_Equipment.h"
+#include <cmath>
 
 Greenhouse::Greenhouse(std::string_view name, double length, double width, double height, double max_energy)
     {
     name_ = name; length_ = length; width_ = width; height_ = height; max_energy_ = max_energy; current_energy_ = max_energy;
     if (name.empty()) throw Invalid_argument_exception("name", "must not be empty");
-    if (length <= 0.0 || width <= 0.0 || height <= 0.0) throw Invalid_argument_exception("dimensions", "must be positive");
-    if (max_energy < 0.0) throw Invalid_argument_exception("max_energy", "must be non-negative");
+    if (!std::isfinite(length) || length < 5.0 || length > 50.0 ||
+        !std::isfinite(width) || width < 5.0 || width > 30.0 ||
+        !std::isfinite(height) || height < 2.0 || height > 8.0)
+        throw Invalid_argument_exception("dimensions", "Ограничения теплицы: длина 5–50 м, ширина 5–30 м, высота 2–8 м.");
+    if (!std::isfinite(max_energy) || max_energy < 100.0 || max_energy > 1000000.0)
+        throw Invalid_argument_exception("max_energy", "Энергетический лимит должен быть от 100 до 1 000 000 ед.");
 }
 
 double Greenhouse::get_total_area() const noexcept { return length_ * width_; }
@@ -25,18 +33,48 @@ double Greenhouse::get_free_area() const noexcept {
 }
 
 void Greenhouse::add_bed(std::unique_ptr<Bed> bed) {
+    constexpr std::size_t maximum_beds = 40;
+    if (beds_.size() >= maximum_beds)
+        throw Invalid_argument_exception("bed_limit", "В одной теплице можно разместить не более 40 грядок.");
     if (!bed) throw Invalid_argument_exception("bed", "must not be null");
     if (bed->get_length() <= 0.0 || bed->get_width() <= 0.0 ||
         bed->get_length() > length_ || bed->get_width() > width_) {
-        throw Invalid_argument_exception("bed_dimensions", "bed dimensions must be positive and fit inside greenhouse");
+        throw Invalid_argument_exception("bed_dimensions", "Размеры грядки должны помещаться в теплицу.");
     }
-    if (bed->get_area() > get_free_area() + 1e-9)
-        throw Greenhouse_full_exception(static_cast<std::size_t>(bed->get_area()), static_cast<std::size_t>(get_free_area()));
-
+    if (!bed->has_position()) {
+        bool placed = false;
+        for (double y = 0.0; y + bed->get_width() <= width_ + 1e-9 && !placed; y += 0.5) {
+            for (double x = 0.0; x + bed->get_length() <= length_ + 1e-9; x += 0.5) {
+                bool overlap = false;
+                for (const auto& existing : beds_) {
+                    const bool separated = x + bed->get_length() <= existing->get_position_x() + 1e-9 ||
+                        existing->get_position_x() + existing->get_length() <= x + 1e-9 ||
+                        y + bed->get_width() <= existing->get_position_y() + 1e-9 ||
+                        existing->get_position_y() + existing->get_width() <= y + 1e-9;
+                    if (!separated) { overlap = true; break; }
+                }
+                if (!overlap) { bed->set_position(x, y); placed = true; break; }
+            }
+        }
+        if (!placed) throw Greenhouse_full_exception(static_cast<std::size_t>(bed->get_area()), static_cast<std::size_t>(get_free_area()));
+    }
+    const double x = bed->get_position_x(), y = bed->get_position_y();
+    if (x + bed->get_length() > length_ + 1e-9 || y + bed->get_width() > width_ + 1e-9)
+        throw Invalid_argument_exception("bed_position", "Грядка выходит за границы теплицы.");
+    for (const auto& existing : beds_) {
+        const bool separated = x + bed->get_length() <= existing->get_position_x() + 1e-9 ||
+            existing->get_position_x() + existing->get_length() <= x + 1e-9 ||
+            y + bed->get_width() <= existing->get_position_y() + 1e-9 ||
+            existing->get_position_y() + existing->get_width() <= y + 1e-9;
+        if (!separated) throw Invalid_argument_exception("bed_position", "Выбранное место занято другой грядкой.");
+    }
     beds_.push_back(std::move(bed));
 }
 
 void Greenhouse::add_equipment(std::unique_ptr<Equipment> equipment) {
+    constexpr std::size_t maximum_equipment = 30;
+    if (equipment_.size() >= maximum_equipment)
+        throw Invalid_argument_exception("equipment_limit", "В одной теплице можно установить не более 30 единиц оборудования.");
     if (!equipment) throw Invalid_argument_exception("equipment", "must not be null");
     equipment_.push_back(std::move(equipment));
 }
@@ -107,9 +145,31 @@ const Collection<std::unique_ptr<Equipment>>& Greenhouse::get_equipment_collecti
 
 
 
-void Greenhouse::update(double dt, bool global_light_on) const {
+void Greenhouse::update(double dt, bool global_light_on) {
     (void)global_light_on;
-    for (const auto& bed : beds_) {
-        bed->update(dt);
+    if (dt > 0.0) {
+        for (const auto& equipment : equipment_) {
+            if (!equipment || equipment->get_is_broken() || equipment->get_repair_in_progress()) continue;
+            const auto* permanent = dynamic_cast<const Permanent_equipment*>(equipment.get());
+            if (permanent && !permanent->get_is_on()) {
+                // Пассивное старение: около 1% износа за 200 игровых часов.
+                equipment->apply_wear(dt * 0.005);
+            }
+            const auto* panel = dynamic_cast<const Solar_panel*>(equipment.get());
+            if (panel && panel->get_is_on() && !panel->get_is_broken() &&
+                !panel->get_repair_in_progress()) {
+                restore_energy(panel->get_generation_rate() * dt);
+                equipment->apply_wear(dt * 0.002);
+            }
+        }
     }
+    for (const auto& equipment : equipment_) {
+        auto* conditioner = dynamic_cast<Soil_conditioner_equipment*>(equipment.get());
+        if (conditioner && conditioner->get_is_on() && !conditioner->get_is_broken() &&
+            !conditioner->get_repair_in_progress()) {
+            for (const auto& bed : beds_) conditioner->apply_to_bed(*bed, dt);
+            conditioner->apply_wear(dt * 0.001);
+        }
+    }
+    for (const auto& bed : beds_) bed->update(dt);
 }

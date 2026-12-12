@@ -1,11 +1,13 @@
 #pragma once
 #include <QMainWindow>
+#include <QtGlobal>
 #include <QTreeWidget>
 #include <QTabWidget>
 #include <QListWidget>
 #include <QTableWidget>
 #include <QLabel>
 #include <memory>
+#include <map>
 #include <vector>
 #include <functional>
 #include <exception>
@@ -27,6 +29,7 @@
 #include "Class/Manager/Persistence/Header/Auto_save_manager.h"
 
 class QPushButton;
+class QLineEdit;
 class QDialog;
 class QTimer;
 class QCloseEvent;
@@ -36,8 +39,16 @@ struct MainWindowPathState {
     QString greenhouse_registry_path_;
     QString farm_data_directory_;
     QString farm_humans_path_;
+    QString farm_plants_path_;
     QString farm_state_path_;
     QString current_save_folder_;
+};
+
+struct MainWindowWarehouse {
+    QString name;
+    Storage storage;
+    QListWidget* list = nullptr;
+    QLabel* capacity_label = nullptr;
 };
 
 struct MainWindowModelState {
@@ -45,6 +56,7 @@ struct MainWindowModelState {
     Greenhouse_manager greenhouse_manager_;
     Greenhouse* greenhouse_ = nullptr;
     Storage storage_;
+    std::vector<MainWindowWarehouse> additional_warehouses_;
     Time_manager time_manager_;
     Schedule schedule_;
     Bed* current_selected_bed_ = nullptr;
@@ -56,8 +68,21 @@ struct MainWindowModelState {
     std::unique_ptr<Action_logger> act_log_;
 };
 
+struct MainWindowProcurementOrder {
+    std::string resource;
+    double amount = 0.0;
+    std::string agronomist;
+    std::string destination_warehouse = "Основной склад";
+    double remaining_hours = 0.0;
+    bool waiting_for_space = false;
+    bool wait_message_logged = false;
+};
+
 struct MainWindowRuntimeState {
     double weather_timer_ = 0.0;
+    std::map<std::string, std::vector<qint64>> agronomist_action_times_;
+    std::map<std::string, qint64> agronomist_rest_until_;
+    std::vector<MainWindowProcurementOrder> procurement_orders_;
     QTimer* game_timer_ = nullptr;
     Auto_save_manager auto_save_manager_;
 };
@@ -65,15 +90,26 @@ struct MainWindowRuntimeState {
 struct MainWindowWidgetState {
     QTreeWidget* tree_widget_ = nullptr;
     QTabWidget* tab_widget_ = nullptr;
+    QTabWidget* warehouses_tabs_ = nullptr;
     BedsWidget* beds_widget_ = nullptr;
     BottomPanelWidget* bottom_panel_ = nullptr;
     EnvironmentIndicatorsWidget* environment_indicators_ = nullptr;
     QLabel* operator_label_ = nullptr;
     QLabel* weather_visual_label_ = nullptr;
+    QLabel* greenhouse_summary_label_ = nullptr;
     QLabel* storage_capacity_label_ = nullptr;
     QListWidget* storage_list_widget_ = nullptr;
+    QLineEdit* storage_filter_ = nullptr;
+    QLineEdit* orders_filter_ = nullptr;
+    QLineEdit* equipment_filter_ = nullptr;
+    QLineEdit* plant_filter_ = nullptr;
+    QLineEdit* operators_filter_ = nullptr;
+    QLineEdit* agronomists_filter_ = nullptr;
+    QLineEdit* schedule_filter_ = nullptr;
     QListWidget* equipment_list_widget_ = nullptr;
-    QListWidget* humans_list_widget_ = nullptr;
+    QTableWidget* operators_table_widget_ = nullptr;
+    QTableWidget* agronomists_table_widget_ = nullptr;
+    QListWidget* procurement_list_widget_ = nullptr;
     QTableWidget* schedule_table_widget_ = nullptr;
     QListWidget* plant_catalog_widget_ = nullptr;
     QLabel* plant_details_label_ = nullptr;
@@ -111,6 +147,7 @@ public:
     ~MainWindowCore() override;
 
 protected:
+    std::function<bool()> recovery_callback_;
     void setup_ui();
     void refresh_all_views();
     void refresh_plant_catalog_view();
@@ -124,6 +161,7 @@ protected:
     void collect_selected_plant();
     void remove_selected_plant();
     void create_warehouse();
+    void create_resource_order();
     template <typename RefreshList>
     void delete_greenhouse_from_catalog(const QListWidget* list, RefreshList&& refresh_list);
     template <typename LoadFolder, typename SelectOperator>
@@ -137,9 +175,13 @@ protected:
     void handle_plant_lifecycle_action(int plant_index, Plant& plant, const QString& action);
     void handle_plant_care_action(Plant& plant, const QString& action);
     void handle_exception(const std::exception& e, const QString& action_name);
+    virtual bool restore_checkpoint_after_error();
     void log(const QString& message);
     void log_business_action(const QString& action, const QString& role = QString());
     bool is_agronomist_repairing(const std::string& full_name) const;
+    bool ensure_bed_agronomist_available(Bed* bed);
+    void register_agronomist_action(const std::string& full_name);
+    int agronomist_rest_seconds(const std::string& full_name) const;
     void save_schedule_data() const;
     void load_schedule_data();
     void restore_schedule_operation(const MainWindowScheduleRecord& record);
@@ -166,6 +208,7 @@ public:
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override = default;
     bool initialize_startup();
+    void recover_after_unhandled_error(const QString& message);
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -191,12 +234,15 @@ private slots:
     void on_plant_context_action(int plant_index, const QString& action);
     void on_toggle_light_clicked();
     void on_repair_equipment_clicked();
+    void on_toggle_selected_equipment_clicked();
     void on_add_equipment_clicked();
     void on_add_human_clicked();
     void on_edit_human_clicked(int human_index);
+    void on_remove_human_clicked(int human_index);
     void on_add_schedule_operation_clicked();
 
 private:
+    bool recovery_in_progress_ = false;
     void connect_ui_signals();
     bool assign_agronomist_dialog(QString* selected_name = nullptr);
     bool select_operator_dialog(bool is_startup);

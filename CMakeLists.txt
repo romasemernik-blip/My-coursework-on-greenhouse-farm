@@ -75,6 +75,8 @@ set(SOURCES
     
     # Inheritor / Inheritor2 / Equipment
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Solar_panel.cpp
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Soil_conditioner_equipment.cpp
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp
@@ -143,7 +145,7 @@ target_include_directories(GreenhouseSimulator PRIVATE ${CMAKE_CURRENT_SOURCE_DI
 
 target_link_libraries(GreenhouseSimulator PRIVATE ${QT_LIBRARIES})
 
-# Общие ресурсы проекта (справочник культур и изображения) не принадлежат отдельной теплице.
+# Шаблон теплицы, отдельный каталог растений и служебные данные поставляются рядом с приложением.
 add_custom_command(TARGET GreenhouseSimulator POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/project_data"
@@ -151,7 +153,4 @@ add_custom_command(TARGET GreenhouseSimulator POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/visuals"
         "$<TARGET_FILE_DIR:GreenhouseSimulator>/visuals"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_CURRENT_SOURCE_DIR}/sample_greenhouses"
-        "$<TARGET_FILE_DIR:GreenhouseSimulator>/sample_greenhouses"
 )

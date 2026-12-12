@@ -8,6 +8,7 @@
 struct Greenhouse_entry {
     std::string name;
     std::string data_directory;
+    std::string owner_operator;
 };
 
 // Реестр теплиц. Модель активной теплицы остаётся в MainWindow,
@@ -23,6 +24,8 @@ public:
     bool save_manifest(const std::string& file_path) const;
     bool load_manifest(const std::string& file_path);
     bool contains_directory(const std::string& data_directory) const;
+    const std::string& owner_at(std::size_t index) const;
+    bool assign_owner(std::size_t index, const std::string& operator_name);
     Greenhouse& active_model();
     Greenhouse* model_at(std::size_t index) noexcept;
     const Greenhouse* model_at(std::size_t index) const noexcept;

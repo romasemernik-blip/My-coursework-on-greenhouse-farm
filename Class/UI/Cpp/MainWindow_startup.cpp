@@ -82,7 +82,7 @@ bool validate_source_folder(QWidget* parent, const QString& directory) {
     if (missing.isEmpty()) return true;
     QMessageBox::warning(parent, "Неполный набор исходных данных",
         "В выбранной папке отсутствуют или недоступны файлы:\n- " + missing.join("\n- ") +
-        "\n\nНужны beds.txt, equipment.txt и progress.txt. Файл humans.txt нужен только при первом запуске хозяйства.");
+        "\n\nНужны beds.txt, equipment.txt и progress.txt. Отдельный обязательный файл people/humans.txt должен быть доступен при каждом запуске.");
     return false;
 }
 
@@ -92,8 +92,8 @@ bool ensure_shared_human_file(QWidget* parent, const MainWindowState& state,
     if (const QString source = QFileDialog::getOpenFileName(parent,
             "Выберите файл общего персонала", QDir(directory).absolutePath(), "Файлы сотрудников (*.txt)");
         !source.isEmpty() && QFile::copy(source, state.paths.farm_humans_path_)) return true;
-    QMessageBox::warning(parent, "Нет общего файла персонала",
-        "Для первого запуска нужен humans.txt в папке первой теплицы. После переноса персонал будет общим для хозяйства.");
+    QMessageBox::warning(parent, "Нет обязательного файла персонала",
+        "Для запуска обязательно нужен отдельный файл humans.txt. Выберите актуальный файл сотрудников из папки people.");
     return false;
 }
 
@@ -204,17 +204,27 @@ MainWindowCore::MainWindowCore(QWidget *parent) : QMainWindow(parent) {
     resize(1440, 920);
     setMinimumSize(1120, 720);
     setStyleSheet(R"(
-        QMainWindow, QWidget { background: #f4f7fb; color: #243247; font-family: "Segoe UI"; font-size: 10pt; }
-        QTabWidget::pane { border: 1px solid #d7e0ea; border-radius: 10px; background: #ffffff; top: -1px; }
-        QTabBar::tab { background: #e8eef5; color: #40536b; padding: 10px 16px; margin-right: 3px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
-        QTabBar::tab:selected { background: #ffffff; color: #166534; font-weight: 700; border-bottom: 3px solid #16a34a; }
-        QPushButton { background: #e7f3eb; color: #14532d; border: 1px solid #b7d9c0; border-radius: 8px; padding: 8px 12px; font-weight: 600; }
-        QPushButton:hover { background: #d3ead9; border-color: #65a30d; }
-        QPushButton:pressed { background: #b8ddc2; }
-        QPushButton:disabled { background: #edf0f3; color: #9aa4b2; border-color: #d9dfe6; }
-        QListWidget, QTreeWidget, QTableWidget, QTextEdit { background: #ffffff; border: 1px solid #d7e0ea; border-radius: 8px; padding: 5px; selection-background-color: #d9f3df; selection-color: #14532d; }
-        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px; }
-        QHeaderView::section { background: #edf3f8; color: #40536b; border: none; padding: 7px; font-weight: 700; }
+        QMainWindow, QWidget { background: #f3f6f2; color: #24372d; font-family: "Segoe UI"; font-size: 10pt; }
+        QMainWindow { background: #edf2ed; }
+        QTabWidget::pane { border: 1px solid #d6e2d7; border-radius: 13px; background: #ffffff; top: -1px; }
+        QTabBar::tab { background: #e5ece5; color: #52665a; padding: 11px 18px; margin-right: 4px; border-top-left-radius: 9px; border-top-right-radius: 9px; }
+        QTabBar::tab:selected { background: #ffffff; color: #17613a; font-weight: 700; border-bottom: 3px solid #36a269; }
+        QPushButton { background: #e4f2e8; color: #185b37; border: 1px solid #b9d8c2; border-radius: 9px; padding: 9px 14px; font-weight: 600; }
+        QPushButton:hover { background: #d3ead9; border-color: #72b889; }
+        QPushButton:pressed { background: #bfdfca; padding-top: 10px; padding-bottom: 8px; }
+        QPushButton:disabled { background: #edf0ed; color: #9aa79d; border-color: #dce4dd; }
+        QToolButton { background: #edf5ef; color: #285a3d; border: 1px solid #d1e2d4; border-radius: 8px; padding: 7px 10px; }
+        QToolButton:hover { background: #dcefe1; }
+        QListWidget, QTreeWidget, QTableWidget, QTextEdit, QPlainTextEdit { background: #ffffff; border: 1px solid #d6e2d7; border-radius: 10px; padding: 7px; selection-background-color: #d8efdf; selection-color: #174f32; alternate-background-color: #f7faf7; }
+        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit, QDateTimeEdit { background: #ffffff; border: 1px solid #cbd9ce; border-radius: 8px; padding: 7px 9px; selection-background-color: #cce8d3; }
+        QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QDateEdit:focus { border: 2px solid #69ad80; }
+        QHeaderView::section { background: #eaf2eb; color: #365b43; border: none; border-bottom: 1px solid #d5e2d6; padding: 9px; font-weight: 700; }
+        QGroupBox { background: #ffffff; border: 1px solid #d9e5da; border-radius: 11px; margin-top: 12px; padding: 12px 9px 9px 9px; font-weight: 700; color: #315a40; }
+        QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 5px; }
+        QMenu { background: #ffffff; border: 1px solid #d5e2d7; border-radius: 9px; padding: 5px; }
+        QMenu::item { padding: 8px 24px; border-radius: 5px; }
+        QMenu::item:selected { background: #e0f0e4; color: #185b37; }
+        QToolTip { background: #263d30; color: #ffffff; border: 1px solid #496b55; padding: 6px 8px; border-radius: 6px; }
         QScrollArea { border: none; background: transparent; }
     )");
 
@@ -235,8 +245,16 @@ MainWindowCore::MainWindowCore(QWidget *parent) : QMainWindow(parent) {
     state_.paths.greenhouse_registry_path_ = QDir(app_data_dir).filePath("greenhouses_registry.txt");
     state_.paths.farm_data_directory_ = QDir(app_data_dir).filePath("farm_data");
     QDir().mkpath(state_.paths.farm_data_directory_);
-    state_.paths.farm_humans_path_ = QDir(state_.paths.farm_data_directory_).filePath("employees/humans.txt");
-    QDir().mkpath(QFileInfo(state_.paths.farm_humans_path_).absolutePath());
+    const QString people_directory = QDir(app_data_dir).filePath("people");
+    const QString plants_directory = QDir(app_data_dir).filePath("plants");
+    QDir().mkpath(people_directory);
+    QDir().mkpath(plants_directory);
+    state_.paths.farm_humans_path_ = QDir(people_directory).filePath("humans.txt");
+    state_.paths.farm_plants_path_ = QDir(plants_directory).filePath("plant_types.txt");
+    const QString shipped_plants = QDir(QCoreApplication::applicationDirPath()).filePath("project_data/plants/plant_types.txt");
+    if (!QFileInfo::exists(state_.paths.farm_plants_path_) && QFileInfo::exists(shipped_plants)) {
+        QFile::copy(shipped_plants, state_.paths.farm_plants_path_);
+    }
     state_.paths.farm_state_path_ = QDir(state_.paths.farm_data_directory_).filePath("farm_state.txt");
     state_.model.greenhouse_manager_.load_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
 
@@ -248,6 +266,13 @@ MainWindowCore::MainWindowCore(QWidget *parent) : QMainWindow(parent) {
 }
 
 MainWindow::MainWindow(QWidget* parent) : MainWindowCore(parent) {
+    recovery_callback_ = [this]() {
+        if (recovery_in_progress_ || state_.paths.current_save_folder_.isEmpty()) return false;
+        recovery_in_progress_ = true;
+        const bool restored = load_source_folder(state_.paths.current_save_folder_);
+        recovery_in_progress_ = false;
+        return restored;
+    };
     // Connect derived-window slots only after MainWindowCore has built the widgets.
     connect_ui_signals();
 }
@@ -348,15 +373,22 @@ bool MainWindow::create_initial_farm_without_files() {
     QLineEdit password_confirm;
     QDoubleSpinBox greenhouse_length;
     QDoubleSpinBox greenhouse_width;
-    greenhouse_length.setRange(1.0, 10000.0); greenhouse_length.setDecimals(1); greenhouse_length.setValue(30.0); greenhouse_length.setSuffix(" м");
-    greenhouse_width.setRange(1.0, 10000.0); greenhouse_width.setDecimals(1); greenhouse_width.setValue(12.0); greenhouse_width.setSuffix(" м");
+    greenhouse_length.setRange(5.0, 50.0); greenhouse_length.setDecimals(1); greenhouse_length.setValue(30.0); greenhouse_length.setSuffix(" м");
+    greenhouse_width.setRange(5.0, 30.0); greenhouse_width.setDecimals(1); greenhouse_width.setValue(12.0); greenhouse_width.setSuffix(" м");
     const QRegularExpressionValidator cyrillic_validator(QRegularExpression("^[А-Яа-яЁё\\s-]+$"), &dialog);
     first.setValidator(&cyrillic_validator); last.setValidator(&cyrillic_validator); middle.setValidator(&cyrillic_validator); greenhouse_name.setValidator(&cyrillic_validator);
-    login.setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{0,32}$"), &login));
+    login.setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), &login));
+    login.setMaxLength(20);
+    const QRegularExpression password_pattern("^[A-Za-z0-9!@#$%^&*()_+=.,:;?-]{8,50}$");
+    password.setValidator(make_parent_owned<QRegularExpressionValidator>(password_pattern, &password));
     password.setEchoMode(QLineEdit::Password);
+    password.setMaxLength(50);
+    password.setPlaceholderText("8–50 символов: латиница, цифры, !@#$%^&*()_+=.,:;?-");
+    password_confirm.setValidator(make_parent_owned<QRegularExpressionValidator>(password_pattern, &password_confirm));
     password_confirm.setEchoMode(QLineEdit::Password);
+    password_confirm.setMaxLength(50);
     QSpinBox birth;
-    birth.setRange(1900, QDate::currentDate().year());
+    birth.setRange(1950, QDate::currentDate().year() - 18);
     birth.setValue(1985);
     QDoubleSpinBox capacity;
     capacity.setRange(1.0, 100000000.0); capacity.setDecimals(1); capacity.setValue(1000.0); capacity.setSuffix(" кг");
@@ -372,27 +404,47 @@ bool MainWindow::create_initial_farm_without_files() {
     form.addRow("Длина первой теплицы:", &greenhouse_length);
     form.addRow("Ширина первой теплицы:", &greenhouse_width);
     form.addRow("Начальная вместимость склада:", &capacity);
+    QLabel greenhouse_limits("Ограничения теплицы: 5–50 м в длину, 5–30 м в ширину, высота 2–8 м; максимум 40 грядок и 30 единиц оборудования.");
+    greenhouse_limits.setWordWrap(true);
+    form.addRow(&greenhouse_limits);
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     form.addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     while (dialog.exec() == QDialog::Accepted) {
     if (first.text().trimmed().isEmpty() || last.text().trimmed().isEmpty() || login.text().trimmed().isEmpty() ||
-        password.text().size() < 8 || password.text() != password_confirm.text() || greenhouse_name.text().trimmed().isEmpty()) {
-        QMessageBox::warning(this, "Недопустимый тип аргумента", "Проверьте русские поля, английский логин, название теплицы и пароль. Исправьте данные в этой же форме.");
+        !password_pattern.match(password.text()).hasMatch() || password.text() != password_confirm.text() || greenhouse_name.text().trimmed().isEmpty()) {
+        QMessageBox::warning(this, "Недопустимый тип аргумента", "Пароль должен содержать 8–50 символов: латинские буквы, цифры или !@#$%^&*()_+=.,:;?-. Пробелы и другие символы не допускаются. Проверьте остальные поля.");
         continue;
     }
 
     const QString farm_root = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/greenhouses";
     const QString dir = QDir(farm_root).filePath("greenhouse_1");
     if (!QDir().mkpath(dir)) { QMessageBox::critical(this, "Ошибка", "Не удалось создать каталог теплицы."); return false; }
-    const QStringList files = {"beds.txt", "equipment.txt", "progress.txt", "schedule.txt"};
+    const QString template_directory = QDir(QCoreApplication::applicationDirPath()).filePath("project_data/greenhouse_template");
+    const QStringList files = {"beds.txt", "equipment.txt", "progress.txt", "schedule.txt", "greenhouse.txt"};
     for (const QString& name : files) {
-        QFile target(QDir(dir).filePath(name));
-        if (!target.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate)) {
-            QMessageBox::critical(this, "Ошибка", "Не удалось подготовить пустой файл: " + name); return false;
+        const QString source = QDir(template_directory).filePath(name);
+        const QString destination = QDir(dir).filePath(name);
+        const QFileInfo existing_destination(destination);
+        const bool needs_template = !existing_destination.exists() || existing_destination.size() == 0;
+        if (!QFileInfo::exists(source)) {
+            QMessageBox::critical(this, "Ошибка начальных данных",
+                "В комплекте приложения отсутствует шаблонный файл: " + source);
+            return false;
         }
-        target.close();
+        if (needs_template) {
+            if (existing_destination.exists() && !QFile::remove(destination)) {
+                QMessageBox::critical(this, "Ошибка начальных данных",
+                    "Не удалось заменить пустой файл: " + destination);
+                return false;
+            }
+            if (!QFile::copy(source, destination)) {
+                QMessageBox::critical(this, "Ошибка начальных данных",
+                    "Не удалось скопировать начальный файл: " + name);
+                return false;
+            }
+        }
     }
 
     Human_factory factory;
@@ -400,15 +452,23 @@ bool MainWindow::create_initial_farm_without_files() {
     initial_people.push_back(factory.create_operator(first.text().trimmed().toUtf8().toStdString(),
         last.text().trimmed().toUtf8().toStdString(), middle.text().trimmed().toUtf8().toStdString(),
         static_cast<std::size_t>(birth.value()), "M", "Day", 5));
+    initial_people.push_back(factory.create_agronomist("Ирина", "Садова", "Петровна", 1988, "F", 2015, 11));
+    initial_people.push_back(factory.create_agronomist("Алексей", "Миронов", "Сергеевич", 1990, "M", 2016, 10));
     try {
         Human_loader::save(state_.paths.farm_humans_path_.toUtf8().toStdString(), initial_people);
         QDir().mkpath(state_.paths.farm_data_directory_);
         Authorization_manager auth(QDir(state_.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
         const std::string full_name = initial_people.front()->get_full_name();
+        const std::string login_value = login.text().trimmed().toUtf8().toStdString();
+        const std::string password_value = password.text().toUtf8().toStdString();
         if (std::string auth_error; !auth.create_account(
-                full_name, login.text().trimmed().toUtf8().toStdString(),
-                password.text().toUtf8().toStdString(), &auth_error)) {
+                full_name, login_value, password_value, &auth_error)) {
             throw Invalid_argument_exception("account", auth_error);
+        }
+        std::string verified_operator;
+        if (!auth.authenticate_by_login(login_value, password_value, &verified_operator) ||
+            verified_operator != full_name) {
+            throw Invalid_argument_exception("account", "Контрольная проверка созданной учётной записи не пройдена.");
         }
         if (!load_source_folder(dir)) { QMessageBox::warning(this, "Ошибка загрузки", "Проверьте файлы и повторите настройку."); continue; }
         state_.model.greenhouse_->set_name(greenhouse_name.text().trimmed().toUtf8().toStdString());
@@ -418,8 +478,35 @@ bool MainWindow::create_initial_farm_without_files() {
         save_current_data(false);
         save_farm_shared_state();
         state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
-        if (!select_operator_dialog(true)) { QMessageBox::warning(this, "Вход не выполнен", "Вернитесь к входу и повторите попытку."); continue; }
-        QMessageBox::information(this, "Хозяйство создано", "Создана первая теплица и учётная запись администратора. Вместимость общего склада сохранена.");
+        // Учётная запись уже проверена выше. Повторный показ окна входа здесь
+        // приводил к лишнему шагу авторизации сразу после успешной регистрации
+        // и создавал впечатление, что вход не работает.
+        state_.model.current_operator_name_ = QString::fromStdString(verified_operator);
+        const std::size_t active_greenhouse = state_.model.greenhouse_manager_.active_index();
+        if (active_greenhouse < state_.model.greenhouse_manager_.all().size()) {
+            state_.model.greenhouse_manager_.assign_owner(active_greenhouse, verified_operator);
+            state_.model.greenhouse_manager_.save_manifest(
+                state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+        }
+        bool administrator = false;
+        for (const auto& person : state_.model.humans_) {
+            if (person && person->get_full_name() == verified_operator) {
+                const auto* op = dynamic_cast<const Operator*>(person.get());
+                administrator = op && op->get_access_level() >= 5;
+                break;
+            }
+        }
+        if (state_.widgets.operator_label_) {
+            state_.widgets.operator_label_->setText("Текущий оператор: " + state_.model.current_operator_name_ +
+                (administrator ? " (Администратор)" : ""));
+        }
+        if (state_.widgets.bottom_panel_) {
+            state_.widgets.bottom_panel_->set_speed_control_enabled(administrator);
+        }
+        if (state_.model.sys_log_) {
+            state_.model.sys_log_->log("Первичный вход выполнен автоматически после проверки новой учётной записи: " + verified_operator);
+        }
+        QMessageBox::information(this, "Хозяйство создано", "Первая теплица создана. Учётная запись администратора проверена, вход выполнен. Вместимость общего склада сохранена.");
         return true;
     } catch (const Greenhouse_exception& error) {
         QMessageBox::warning(this, "Ошибка исходных данных",
@@ -444,16 +531,13 @@ bool MainWindow::load_source_folder(const QString& dir) {
         }
         activate_greenhouse_directory(state_, dir);
 
-        const QString project_data_root = QCoreApplication::applicationDirPath() + "/project_data";
-        const QString shared_plant_catalogue = QDir(project_data_root).filePath("cultures/plant_types.txt");
-        if (!QFileInfo::exists(shared_plant_catalogue)) {
-            throw File_open_exception(shared_plant_catalogue.toUtf8().toStdString(), "reading");
+        if (!QFileInfo::exists(state_.paths.farm_plants_path_)) {
+            throw File_open_exception(state_.paths.farm_plants_path_.toUtf8().toStdString(), "reading");
         }
-        state_.model.file_manager_.load_plant_types(shared_plant_catalogue.toUtf8().toStdString());
+        state_.model.file_manager_.load_plant_types(state_.paths.farm_plants_path_.toUtf8().toStdString());
         load_greenhouse_configuration(*state_.model.greenhouse_, dir);
         state_.model.file_manager_.load_all(dir.toUtf8().toStdString(), *state_.model.greenhouse_,
             state_.model.storage_, state_.model.time_manager_);
-        load_farm_shared_state();
         state_.paths.current_save_folder_ = dir;
         restore_legacy_plant_visuals(state_);
         load_schedule_data();
@@ -463,6 +547,12 @@ bool MainWindow::load_source_folder(const QString& dir) {
         for (auto& human : loaded_humans) {
             if (human != nullptr) state_.model.humans_.push_back(std::move(human));
         }
+        if (state_.model.humans_.empty()) {
+            QMessageBox::warning(this, "Пустой файл персонала",
+                "Файл people/humans.txt обязателен и должен содержать сотрудников. Запуск остановлен.");
+            return false;
+        }
+        load_farm_shared_state();
         const auto [operator_count, agronomist_count] = count_staff(state_.model.humans_);
         if (operator_count == 0) {
             QMessageBox::warning(this, "Нет операторов",
@@ -490,6 +580,31 @@ bool MainWindow::load_source_folder(const QString& dir) {
         handle_exception(error, "Загрузка исходных данных из " + dir);
         return false;
     }
+}
+
+
+void MainWindow::recover_after_unhandled_error(const QString& message) {
+    if (state_.model.sys_log_) {
+        state_.model.sys_log_->log("Перехвачена ошибка интерфейса: " + message.toUtf8().toStdString());
+    }
+    const QString checkpoint = state_.paths.current_save_folder_;
+    if (checkpoint.isEmpty()) {
+        QMessageBox::warning(this, "Ошибка обработана",
+            "Программа продолжит работу. Сохранённая контрольная точка ещё не создана, поэтому автоматический откат данных невозможен.\n\n" + message);
+        return;
+    }
+    recovery_in_progress_ = true;
+    const bool restored = load_source_folder(checkpoint);
+    recovery_in_progress_ = false;
+    if (restored) {
+        refresh_all_views();
+        QMessageBox::warning(this, "Операция отменена",
+            "Произошла ошибка. Данные восстановлены из последней сохранённой контрольной точки.\n\n" + message);
+        if (state_.model.sys_log_) state_.model.sys_log_->log("Состояние восстановлено из последней контрольной точки.");
+        return;
+    }
+    QMessageBox::critical(this, "Ошибка обработана",
+        "Программа не завершена, но восстановить последнюю контрольную точку не удалось. Не выполняйте новые изменения до проверки файлов данных.\n\n" + message);
 }
 
 void MainWindow::start_simulation_timer() {
@@ -525,6 +640,7 @@ void MainWindow::connect_ui_signals() {
     connect_button("btn_switch_greenhouse", &MainWindow::on_switch_greenhouse_clicked);
     connect_button("btn_switch_operator", &MainWindow::on_switch_operator_clicked);
     connect_button("btn_export_storage", &MainWindow::on_export_storage_clicked);
+    connect_button("btn_export_crops", &MainWindow::on_export_storage_clicked);
     connect_button("btn_add_equipment", &MainWindow::on_add_equipment_clicked);
     connect_button("btn_repair_equipment", &MainWindow::on_repair_equipment_clicked);
     connect_button("btn_add_human", &MainWindow::on_add_human_clicked);
@@ -541,6 +657,18 @@ void MainWindow::connect_ui_signals() {
         connect(state_.widgets.beds_widget_, &BedsWidget::toggle_light_clicked, this, &MainWindow::on_toggle_bed_light_clicked);
         connect(state_.widgets.beds_widget_, &BedsWidget::remove_dead_clicked, this, &MainWindow::on_remove_dead_clicked);
         connect(state_.widgets.beds_widget_, &BedsWidget::change_agronomist_clicked, this, &MainWindow::on_change_bed_agronomist_clicked);
+        connect(state_.widgets.beds_widget_, &BedsWidget::toggle_greenhouse_conditioner_clicked, this, [this]() {
+            if (!state_.model.greenhouse_ || !state_.widgets.equipment_list_widget_) return;
+            for (std::size_t i = 0; i < state_.model.greenhouse_->get_equipment_count(); ++i) {
+                const Equipment* equipment = state_.model.greenhouse_->get_equipment(i);
+                if (equipment && equipment->get_type() == "Soil_conditioner_equipment") {
+                    state_.widgets.equipment_list_widget_->setCurrentRow(static_cast<int>(i));
+                    on_toggle_selected_equipment_clicked();
+                    return;
+                }
+            }
+            QMessageBox::information(this, "Оборудование не установлено", "В теплице нет регулятора кислотности. Добавьте его на вкладке «Оборудование».");
+        });
         connect(state_.widgets.beds_widget_, &BedsWidget::plant_context_action, this, &MainWindow::on_plant_context_action);
     }
     if (state_.widgets.bottom_panel_) connect(state_.widgets.bottom_panel_, &BottomPanelWidget::speed_changed, this, &MainWindow::on_speed_changed);

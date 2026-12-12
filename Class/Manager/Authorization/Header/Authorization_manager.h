@@ -15,6 +15,7 @@ public:
                         std::string* error = nullptr) const;
     bool update_account(std::string_view operator_name, std::string_view login,
                         std::string_view password, std::string* error = nullptr) const;
+    bool remove_account(std::string_view operator_name, std::string* error = nullptr) const;
     bool authenticate(std::string_view operator_name,
                       std::string_view login,
                       std::string_view password) const;

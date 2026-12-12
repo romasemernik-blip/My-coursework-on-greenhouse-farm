@@ -187,13 +187,25 @@ void MainWindowCore::refresh_weather_visual() {
     }
 }
 
+bool MainWindowCore::restore_checkpoint_after_error() {
+    return recovery_callback_ ? recovery_callback_() : false;
+}
+
 void MainWindowCore::handle_exception(const std::exception& e, const QString& action_name) {
-    const bool invalid_argument = dynamic_cast<const std::invalid_argument*>(&e) != nullptr;
-    QMessageBox::warning(this, invalid_argument ? "Недопустимый тип аргумента" : "Ошибка операции",
-        QString("Действие: %1\nПричина: %2\n\nТекущие данные не сброшены. Вы можете исправить ввод и повторить действие.")
-        .arg(action_name).arg(QString::fromUtf8(e.what())));
-    log(QString("ОШИБКА: %1").arg(e.what()));
-    if (state_.model.sys_log_) state_.model.sys_log_->log("ИСКЛЮЧЕНИЕ: " + std::string(e.what()) + " (при " + action_name.toUtf8().toStdString() + ")");
+    const QString reason = QString::fromUtf8(e.what());
+    if (state_.model.sys_log_) {
+        state_.model.sys_log_->log("ИСКЛЮЧЕНИЕ: " + std::string(e.what()) + " (при " + action_name.toUtf8().toStdString() + ")");
+    }
+    const bool restored = restore_checkpoint_after_error();
+    if (state_.widgets.bottom_panel_) {
+        state_.widgets.bottom_panel_->log_message(QString("Ошибка: %1. %2")
+            .arg(action_name, restored ? "Восстановлена последняя контрольная точка." : "Программа продолжает работу."));
+    }
+    QMessageBox::warning(this, "Ошибка операции",
+        QString("Действие: %1\nПричина: %2\n\n%3")
+            .arg(action_name, reason, restored
+                ? "Операция отменена. Состояние восстановлено из последней сохранённой контрольной точки."
+                : "Операция не выполнена. Программа продолжит работу; сохранённая контрольная точка недоступна."));
     refresh_all_views();
 }
 
