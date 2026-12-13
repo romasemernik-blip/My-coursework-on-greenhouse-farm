@@ -122,7 +122,6 @@ void MainWindow::on_add_human_clicked() {
     auto* experience = make_parent_owned<QSpinBox>(&dialog);
     experience->setRange(0, 100);
     experience->setValue(0);
-    update_agronomist_ranges();
     auto* login_edit = make_parent_owned<QLineEdit>(&dialog);
     login_edit->setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), login_edit));
     login_edit->setPlaceholderText("Только латинские буквы и цифры");

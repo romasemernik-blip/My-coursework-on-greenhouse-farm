@@ -191,6 +191,8 @@ void add_equipment_control_row(MainWindowCore* window, QListWidget* list,
     auto* state_label = make_parent_owned<QLabel>(state_text, row);
     const int wear_percent = item->data(Qt::UserRole + 2).toInt();
     const int remaining_durability = std::clamp(100 - wear_percent, 0, 100);
+    const bool broken = item->text().contains("неисправно", Qt::CaseInsensitive) ||
+                        item->text().contains("сломано", Qt::CaseInsensitive);
     const QString state_color = repairing ? "#49658f" :
         ((broken || remaining_durability < 30) ? "#b33a32" :
          (remaining_durability < 55 ? "#a45c1b" :
@@ -207,7 +209,7 @@ void add_equipment_control_row(MainWindowCore* window, QListWidget* list,
 
     auto* edit_button = make_parent_owned<QPushButton>("Изменить", row);
     edit_button->setStyleSheet("QPushButton{background:#e8effb;color:#2e568d;border:1px solid #c2d2ec;} QPushButton:hover{background:#dce7f8;}");
-    QObject::connect(edit_button, &QPushButton::clicked, window, [window, list, equipment_index]() {
+    QObject::connect(edit_button, &QPushButton::clicked, window, [window, list, equipment_index, edit_handler]() {
         list->setCurrentRow(static_cast<int>(equipment_index));
         if (edit_handler) edit_handler(equipment_index);
     });
