@@ -5,6 +5,7 @@
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Humidity_sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Solar_panel.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Soil_conditioner_equipment.h"
 #include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h"
@@ -122,10 +123,15 @@ std::unique_ptr<Equipment> create_equipment(const Equipment_record& record) {
         sensor->set_environment_value(record.sensor_value);
         sensor->read();
         equipment = std::move(sensor);
+    } else if (record.type == "Humidity_sensor") {
+        auto sensor = std::make_unique<Humidity_sensor>(record.name, record.energy);
+        sensor->set_environment_value(record.sensor_value);
+        sensor->read();
+        equipment = std::move(sensor);
     } else if (record.type == "Solar_panel") {
         equipment = std::make_unique<Solar_panel>(record.name, record.generation_rate);
     } else if (record.type == "Soil_conditioner_equipment") {
-        equipment = std::make_unique<Soil_conditioner_equipment>(record.name, record.energy);
+        equipment = std::make_unique<Soil_conditioner_equipment>(record.name, record.energy, record.resource, record.consumption);
     } else if (record.type == "Watering_equipment") {
         equipment = std::make_unique<Watering_equipment>(record.name, record.energy,
                                                          record.resource, record.consumption);
@@ -137,7 +143,7 @@ std::unique_ptr<Equipment> create_equipment(const Equipment_record& record) {
         double default_parts = 1.0;
         if (record.type == "Lighting" || record.type == "Soil_conditioner_equipment") default_parts = 2.0;
         else if (record.type == "Ventilation_equipment") default_parts = 1.5;
-        else if (record.type == "Light_sensor" || record.type == "CO2_sensor") default_parts = 0.5;
+        else if (record.type == "Light_sensor" || record.type == "CO2_sensor" || record.type == "Humidity_sensor") default_parts = 0.5;
         else if (record.type == "Solar_panel") default_parts = 3.0;
         else if (record.type == "Fertilizer_equipment") default_parts = 1.5;
         equipment->set_required_spare_parts(record.required_spare_parts >= 0.0 ? record.required_spare_parts : default_parts);
@@ -225,8 +231,12 @@ void Equipment_loader::save(const std::string& path, const Collection<std::uniqu
         } else if (eq->get_type() == "CO2_sensor") {
             const auto* sensor = dynamic_cast<const CO2_sensor*>(eq);
             if (sensor) file << "sensor_value=" << sensor->get_last_value() << "\n";
+        } else if (eq->get_type() == "Humidity_sensor") {
+            const auto* sensor = dynamic_cast<const Humidity_sensor*>(eq);
+            if (sensor) file << "sensor_value=" << sensor->get_last_value() << "\n";
         } else if (eq->get_type() == "Watering_equipment" ||
-                   eq->get_type() == "Fertilizer_equipment") {
+                   eq->get_type() == "Fertilizer_equipment" ||
+                   eq->get_type() == "Soil_conditioner_equipment") {
             const auto* single = dynamic_cast<const Single_use_equipment*>(eq);
             if (single) {
                 file << "resource=" << single->get_resource_left() << "\n";

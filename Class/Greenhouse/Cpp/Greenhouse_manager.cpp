@@ -91,6 +91,12 @@ bool Greenhouse_manager::assign_owner(std::size_t index, const std::string& oper
     owner = operator_name;
     return true;
 }
+void Greenhouse_manager::rename_owner(const std::string& old_operator_name, const std::string& new_operator_name) {
+    if (old_operator_name.empty() || new_operator_name.empty()) return;
+    for (auto& entry : greenhouses_)
+        if (entry.owner_operator == old_operator_name) entry.owner_operator = new_operator_name;
+}
+
 bool Greenhouse_manager::save_manifest(const std::string& path) const {
     std::ofstream out(path, std::ios::trunc);
     if (!out) return false;

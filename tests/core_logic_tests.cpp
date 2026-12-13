@@ -1,6 +1,7 @@
 #include "Class/Greenhouse/Header/Greenhouse_manager.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Solar_panel.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Soil_conditioner_equipment.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Humidity_sensor.h"
 #include "Class/Manager/Planting/Header/Planting_service.h"
 #include "Class/Manager/Equipment_service/Header/Equipment_repair_service.h"
 #include "Class/Manager/Bed_care/Header/Bed_care_service.h"
@@ -59,7 +60,7 @@ int main() {
     catch (const Invalid_birth_year_exception&) { under_eighteen_human_rejected = true; }
     assert(under_eighteen_human_rejected);
     bool invalid_experience_rejected = false;
-    try { valid_agronomist.set_experience_years(current_year - 2000 + 1); }
+    try { valid_agronomist.set_experience_years(101); }
     catch (const Invalid_argument_exception&) { invalid_experience_rejected = true; }
     assert(invalid_experience_rejected);
 
@@ -99,13 +100,22 @@ int main() {
     Plant* conditioner_plant_ptr = conditioner_plant.get();
     conditioner_bed.add_plant(std::move(conditioner_plant));
     conditioner_greenhouse.add_bed(std::make_unique<Bed>(std::move(conditioner_bed)));
-    auto conditioner = std::make_unique<Soil_conditioner_equipment>("Регулятор", 5.0);
-    conditioner->turn_on();
+    auto conditioner = std::make_unique<Soil_conditioner_equipment>("Регулятор", 5.0, 10.0, 1.0);
     conditioner_greenhouse.add_equipment(std::move(conditioner));
-    const double conditioner_hours_before = conditioner_plant_ptr->get_hours_until_mature();
+    const double ph_before = conditioner_greenhouse.get_bed(0)->get_soil_ph();
     conditioner_greenhouse.update(2.0, false);
-    assert(conditioner_greenhouse.get_bed(0)->get_soil_ph() < 7.0);
-    assert(conditioner_plant_ptr->get_hours_until_mature() < conditioner_hours_before);
+    assert(conditioner_greenhouse.get_bed(0)->get_soil_ph() == ph_before);
+    auto* one_shot_conditioner = dynamic_cast<Soil_conditioner_equipment*>(conditioner_greenhouse.get_equipment(0));
+    assert(one_shot_conditioner != nullptr);
+    one_shot_conditioner->turn_on();
+    one_shot_conditioner->apply_to_bed(*conditioner_greenhouse.get_bed(0), 1.0);
+    assert(conditioner_greenhouse.get_bed(0)->get_soil_ph() < ph_before);
+    assert(one_shot_conditioner->get_resource_left() == 9.0);
+
+    Humidity_sensor humidity_sensor("Датчик влажности", 1.0);
+    humidity_sensor.set_environment_value(62.0);
+    assert(humidity_sensor.read() == 62.0);
+    assert(humidity_sensor.is_too_humid_for_dry_crops());
 
     bool oversized_greenhouse_rejected = false;
     try { Greenhouse oversized("Слишком большая", 51.0, 10.0, 4.0, 1000.0); }

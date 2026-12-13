@@ -26,6 +26,7 @@ public:
     bool contains_directory(const std::string& data_directory) const;
     const std::string& owner_at(std::size_t index) const;
     bool assign_owner(std::size_t index, const std::string& operator_name);
+    void rename_owner(const std::string& old_operator_name, const std::string& new_operator_name);
     Greenhouse& active_model();
     Greenhouse* model_at(std::size_t index) noexcept;
     const Greenhouse* model_at(std::size_t index) const noexcept;

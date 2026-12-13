@@ -14,6 +14,7 @@
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
 #include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h"
 #include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Soil_conditioner_equipment.h"
 #include "Class/Inheritor/Operation/Header/Auto_Operation.h"
 #include "Class/Inheritor/Human/Header/Agronomist.h"
 #include "Class/Inheritor/Human/Header/Operator.h"
@@ -319,18 +320,67 @@ void MainWindow::on_add_bed_clicked() {
 }
 
 void MainWindow::on_remove_bed_clicked() {
-    if (!state_.model.current_selected_bed_) {
-        QMessageBox::warning(this, "Внимание", "Выберите грядку для удаления!");
+    if (!state_.model.greenhouse_ || state_.model.greenhouse_->get_bed_count() == 0) {
+        QMessageBox::information(this, "Удаление грядки", "В теплице пока нет грядок.");
         return;
     }
+    QDialog selection_dialog(this);
+    selection_dialog.setWindowTitle("Выберите грядку на плане для удаления");
+    selection_dialog.setMinimumSize(760, 560);
+    auto* selection_layout = make_parent_owned<QVBoxLayout>(&selection_dialog);
+    auto* map = make_parent_owned<GreenhousePlacementMap>(*state_.model.greenhouse_, &selection_dialog, false);
+    auto* selected_label = make_parent_owned<QLabel>("Щёлкните по грядке на плане теплицы", &selection_dialog);
+    selected_label->setAlignment(Qt::AlignCenter);
+    selected_label->setStyleSheet("font-size:12pt;font-weight:700;color:#345a3d;padding:6px;");
+    int selected_bed_index = -1;
+    selection_layout->addWidget(map, 1);
+    selection_layout->addWidget(selected_label);
+    auto* buttons = make_parent_owned<QDialogButtonBox>(&selection_dialog);
+    auto* delete_button = buttons->addButton("Удалить выбранную", QDialogButtonBox::AcceptRole);
+    delete_button->setEnabled(false);
+    auto* cancel_button = buttons->addButton(QDialogButtonBox::Cancel);
+    selection_layout->addWidget(buttons);
+    map->set_bed_selection_callback([&selected_bed_index, selected_label, map, delete_button](int index) {
+        selected_bed_index = index;
+        map->set_highlighted_bed(index);
+        selected_label->setText(QString("Выбрана грядка №%1").arg(index + 1));
+        delete_button->setEnabled(true);
+    });
+    connect(delete_button, &QPushButton::clicked, &selection_dialog, [&selection_dialog, &selected_bed_index]() {
+        if (selected_bed_index >= 0) selection_dialog.accept();
+    });
+    connect(cancel_button, &QPushButton::clicked, &selection_dialog, &QDialog::reject);
+    if (selection_dialog.exec() != QDialog::Accepted || selected_bed_index < 0) return;
     try {
         Bed_management_service bed_service;
-        const std::size_t index_to_remove = bed_service.index_of(*state_.model.greenhouse_, state_.model.current_selected_bed_);
-        bed_service.remove_bed(*state_.model.greenhouse_, index_to_remove);
+        const std::size_t index_to_remove = static_cast<std::size_t>(selected_bed_index);
+        Bed* bed_to_remove = state_.model.greenhouse_->get_bed(index_to_remove);
+        if (!bed_to_remove) return;
+
+        // Растительная масса перерабатывается в компост: 0,10 кг на каждое растение.
+        // Сначала проверяем вместимость и добавляем ресурс, и только затем удаляем грядку,
+        // чтобы при переполненном складе растения не потерялись.
+        constexpr double compost_per_plant_kg = 0.10;
+        const std::size_t plant_count = bed_to_remove->get_plant_count();
+        const double compost_amount = static_cast<double>(plant_count) * compost_per_plant_kg;
+        if (compost_amount > state_.model.storage_.get_free_space() + 1e-9) {
+            QMessageBox::warning(this, "Недостаточно места на складе",
+                QString("Для переработки %1 растений потребуется %2 кг места.\nСвободно на основном складе: %3 кг.\n\nОсвободите склад и повторите удаление грядки.")
+                    .arg(plant_count).arg(compost_amount, 0, 'f', 2)
+                    .arg(state_.model.storage_.get_free_space(), 0, 'f', 2));
+            return;
+        }
+        if (compost_amount > 0.0)
+            state_.model.storage_.add("Органическое удобрение (компост)", compost_amount);
+
+        auto removed_bed = bed_service.remove_bed(*state_.model.greenhouse_, index_to_remove);
         state_.model.current_selected_bed_ = nullptr;
-        log("Грядка удалена.");
-        log_business_action("Удалена грядка");
+        log(QString("Грядка удалена. %1 растений переработано в %2 кг органического удобрения.")
+            .arg(plant_count).arg(compost_amount, 0, 'f', 2));
+        log_business_action(QString("Удалена грядка; %1 растений переработано в %2 кг компоста")
+            .arg(plant_count).arg(compost_amount, 0, 'f', 2));
         refresh_all_views();
+        save_current_data(false);
     } catch (const Greenhouse_exception& e) {
         handle_exception(e, "Удаление грядки");
     }
@@ -633,3 +683,59 @@ void MainWindow::on_remove_dead_clicked() {
     }
 }
 
+
+
+void MainWindow::on_apply_soil_conditioner_clicked() {
+    Bed* bed = state_.model.current_selected_bed_;
+    if (!bed) return;
+    if (!ensure_bed_agronomist_available(bed)) return;
+    if (bed->get_agronomist_name().empty()) {
+        QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке.");
+        return;
+    }
+    std::vector<Soil_conditioner_equipment*> devices;
+    QStringList names;
+    for (std::size_t i = 0; state_.model.greenhouse_ && i < state_.model.greenhouse_->get_equipment_count(); ++i) {
+        Equipment* equipment = state_.model.greenhouse_->get_equipment(i);
+        if (auto* device = dynamic_cast<Soil_conditioner_equipment*>(equipment)) {
+            devices.push_back(device);
+            names << QString::fromStdString(device->get_name());
+        }
+    }
+    if (devices.empty()) {
+        QMessageBox::information(this, "Дозатор не установлен", "Добавьте одноразовый регулятор кислотности на вкладке «Оборудование».");
+        return;
+    }
+    std::size_t chosen_index = 0;
+    if (devices.size() > 1) {
+        bool accepted = false;
+        const QString chosen = QInputDialog::getItem(this, "Выбор дозатора раствора pH",
+            "Какой дозатор использовать?", names, 0, false, &accepted);
+        if (!accepted) return;
+        const int index = names.indexOf(chosen);
+        if (index < 0) return;
+        chosen_index = static_cast<std::size_t>(index);
+    }
+    auto* device = devices[chosen_index];
+    const double dose = device->get_resource_consumption();
+    try {
+        if (device->get_resource_left() + 1e-9 < dose) {
+            const double refill = dose - device->get_resource_left();
+            if (state_.model.storage_.get_amount("Раствор pH") + 1e-9 < refill)
+                throw Invalid_argument_exception("soil_solution", "Недостаточно раствора pH в дозаторе и на складе. Закажите раствор.");
+            device->add_resource(refill);
+            state_.model.storage_.remove("Раствор pH", refill);
+        }
+        device->turn_on();
+        device->apply_to_bed(*bed, dose);
+        log(QString("Кислотность грядки обработана разовой дозой %1 кг. Новый pH: %2.")
+            .arg(dose, 0, 'f', 2).arg(bed->get_soil_ph(), 0, 'f', 2));
+        log_business_action("Разовая обработка кислотности грядки; агроном: " + QString::fromStdString(bed->get_agronomist_name()), "Агроном");
+        register_agronomist_action(bed->get_agronomist_name());
+        refresh_all_views();
+        save_current_data(false);
+    } catch (const Greenhouse_exception& error) {
+        device->turn_off();
+        handle_exception(error, "Разовая обработка кислотности");
+    }
+}

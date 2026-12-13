@@ -80,6 +80,7 @@ set(SOURCES
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Light_sensor.cpp
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_sensor.cpp
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Humidity_sensor.cpp
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp
     Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Fertilizer_Equipment.cpp
     Class/Inheritor/Inheritor2/Single_use_Equipment/Cpp/Watering_Equipment.cpp

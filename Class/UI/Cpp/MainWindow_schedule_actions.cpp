@@ -44,6 +44,7 @@
 #include <QRegularExpressionValidator>
 #include <QSpinBox>
 #include <QDoubleSpinBox>
+#include <QAbstractSpinBox>
 #include <QDate>
 #include <QFileInfo>
 #include <QFile>
@@ -103,7 +104,6 @@ void populate_equipment_options(const Greenhouse& greenhouse, QComboBox* equipme
     if (QWidget* label = form->labelForField(effect_spin)) label->setVisible(uses_effect);
 
     equipment_box->clear();
-    equipment_box->addItem("Без привязки к устройству", -1);
     for (std::size_t index = 0; index < greenhouse.get_equipment_count(); ++index) {
         const Equipment* equipment = greenhouse.get_equipment(index);
         if (equipment == nullptr || QString::fromStdString(equipment->get_type()) != required_type) continue;
@@ -185,14 +185,14 @@ void MainWindow::on_add_schedule_operation_clicked() {
 
     auto* equipment_box = make_parent_owned<QComboBox>(&dialog);
     auto* first_run_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
-    first_run_spin->setRange(0.0, 1000000.0);
+    first_run_spin->setRange(0.0, 720.0);
     first_run_spin->setDecimals(2);
     first_run_spin->setValue(0.0);
     first_run_spin->setSuffix(" ч после запуска");
     first_run_spin->setToolTip("Через сколько игровых часов выполнить операцию первый раз.");
 
     auto* interval_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
-    interval_spin->setRange(0.1, 1000000.0);
+    interval_spin->setRange(1.0, 720.0);
     interval_spin->setDecimals(2);
     interval_spin->setValue(24.0);
     interval_spin->setSuffix(" ч");
@@ -205,8 +205,10 @@ void MainWindow::on_add_schedule_operation_clicked() {
     auto* energy_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
     energy_spin->setRange(0.0, 1000000.0);
     energy_spin->setDecimals(2);
-    energy_spin->setValue(5.0);
-    energy_spin->setSuffix(" ед.");
+    energy_spin->setReadOnly(true);
+    energy_spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
+    energy_spin->setSuffix(" ед. за запуск");
+    energy_spin->setToolTip("Рассчитывается автоматически по мощности выбранного оборудования и числу растений на грядке.");
 
     auto* effect_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
     effect_spin->setRange(0.1, 100.0);
@@ -221,15 +223,27 @@ void MainWindow::on_add_schedule_operation_clicked() {
     form->addRow("Первый запуск:", first_run_spin);
     form->addRow("Частота повторения:", interval_spin);
     form->addRow("Приоритет (0–100):", priority_spin);
-    form->addRow("Затраты энергии:", energy_spin);
+    form->addRow("Расчётные затраты:", energy_spin);
     form->addRow("Эффект операции:", effect_spin);
 
-    const auto update_equipment_options = [this, type_box, equipment_box, effect_spin, form]() {
+    const auto update_energy_estimate = [this, equipment_box, bed_box, energy_spin]() {
+        const int equipment_index = equipment_box->currentData().toInt();
+        const int bed_index = bed_box->currentData().toInt();
+        const Equipment* equipment = equipment_index >= 0 ? state_.model.greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index)) : nullptr;
+        const Bed* bed = bed_index >= 0 ? state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index)) : nullptr;
+        const double plants = bed ? static_cast<double>(bed->get_plant_count()) : 0.0;
+        const double load_factor = 1.0 + plants * 0.01;
+        energy_spin->setValue(equipment ? equipment->get_energy_requirement() * load_factor : 0.0);
+    };
+    const auto update_equipment_options = [this, type_box, equipment_box, effect_spin, form, update_energy_estimate]() {
         populate_equipment_options(*state_.model.greenhouse_, equipment_box, type_box, effect_spin, form);
+        update_energy_estimate();
     };
     connect(type_box, QOverload<int>::of(&QComboBox::currentIndexChanged),
             &dialog, [update_equipment_options](int) { update_equipment_options(); });
     update_equipment_options();
+    connect(bed_box, QOverload<int>::of(&QComboBox::currentIndexChanged), &dialog, [update_energy_estimate](int) { update_energy_estimate(); });
+    connect(equipment_box, QOverload<int>::of(&QComboBox::currentIndexChanged), &dialog, [update_energy_estimate](int) { update_energy_estimate(); });
 
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     buttons->button(QDialogButtonBox::Ok)->setText("Создать операцию");
@@ -237,14 +251,14 @@ void MainWindow::on_add_schedule_operation_clicked() {
     form->addRow(buttons);
 
     connect(buttons, &QDialogButtonBox::accepted, &dialog,
-            [&dialog, name_edit, interval_spin]() {
+            [&dialog, name_edit, interval_spin, first_run_spin]() {
         if (name_edit->text().trimmed().isEmpty()) {
             QMessageBox::warning(&dialog, "Не указано название", "Введите название операции.");
             name_edit->setFocus();
             return;
         }
-        if (interval_spin->value() <= 0.0) {
-            QMessageBox::warning(&dialog, "Неверная частота", "Интервал повторения должен быть больше нуля.");
+        if (first_run_spin->value() > 720.0 || interval_spin->value() < 1.0 || interval_spin->value() > 720.0) {
+            QMessageBox::warning(&dialog, "Неверное расписание", "Первый запуск: от 0 до 720 игровых часов. Повторение: от 1 до 720 игровых часов.");
             return;
         }
         dialog.accept();
@@ -263,6 +277,10 @@ void MainWindow::on_add_schedule_operation_clicked() {
     }
 
     const int equipment_index = equipment_box->currentData().toInt();
+    if (equipment_index < 0 || !state_.model.greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index))) {
+        QMessageBox::warning(this, "Не выбрано оборудование", "Для автооперации необходимо выбрать подходящее оборудование.");
+        return;
+    }
 
     save_schedule_operation(operation_type, name_edit->text().trimmed(), bed_index,
         equipment_index, effect_spin->value(), interval_spin->value(),

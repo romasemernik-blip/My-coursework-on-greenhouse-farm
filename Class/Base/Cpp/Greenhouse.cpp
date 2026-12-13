@@ -1,7 +1,7 @@
 #include "Class/Base/Header/Greenhouse.h"
 #include "Class/Exception/Header/All_exception.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Solar_panel.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Soil_conditioner_equipment.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Humidity_sensor.h"
 #include "Class/Inheritor/Equipment/Header/Permanent_Equipment.h"
 #include <cmath>
 
@@ -33,8 +33,7 @@ double Greenhouse::get_free_area() const noexcept {
 }
 
 void Greenhouse::add_bed(std::unique_ptr<Bed> bed) {
-    constexpr std::size_t maximum_beds = 40;
-    if (beds_.size() >= maximum_beds)
+    if (const std::size_t maximum_beds = 40; beds_.size() >= maximum_beds)
         throw Invalid_argument_exception("bed_limit", "В одной теплице можно разместить не более 40 грядок.");
     if (!bed) throw Invalid_argument_exception("bed", "must not be null");
     if (bed->get_length() <= 0.0 || bed->get_width() <= 0.0 ||
@@ -72,8 +71,7 @@ void Greenhouse::add_bed(std::unique_ptr<Bed> bed) {
 }
 
 void Greenhouse::add_equipment(std::unique_ptr<Equipment> equipment) {
-    constexpr std::size_t maximum_equipment = 30;
-    if (equipment_.size() >= maximum_equipment)
+    if (const std::size_t maximum_equipment = 30; equipment_.size() >= maximum_equipment)
         throw Invalid_argument_exception("equipment_limit", "В одной теплице можно установить не более 30 единиц оборудования.");
     if (!equipment) throw Invalid_argument_exception("equipment", "must not be null");
     equipment_.push_back(std::move(equipment));
@@ -150,8 +148,8 @@ void Greenhouse::update(double dt, bool global_light_on) {
     if (dt > 0.0) {
         for (const auto& equipment : equipment_) {
             if (!equipment || equipment->get_is_broken() || equipment->get_repair_in_progress()) continue;
-            const auto* permanent = dynamic_cast<const Permanent_equipment*>(equipment.get());
-            if (permanent && !permanent->get_is_on()) {
+            if (const auto* permanent = dynamic_cast<const Permanent_equipment*>(equipment.get());
+                permanent && !permanent->get_is_on()) {
                 // Пассивное старение: около 1% износа за 200 игровых часов.
                 equipment->apply_wear(dt * 0.005);
             }
@@ -163,12 +161,16 @@ void Greenhouse::update(double dt, bool global_light_on) {
             }
         }
     }
+    double average_moisture = 0.0;
+    if (!beds_.empty()) {
+        for (const auto& bed : beds_) average_moisture += bed->get_moisture();
+        average_moisture /= static_cast<double>(beds_.size());
+    }
     for (const auto& equipment : equipment_) {
-        auto* conditioner = dynamic_cast<Soil_conditioner_equipment*>(equipment.get());
-        if (conditioner && conditioner->get_is_on() && !conditioner->get_is_broken() &&
-            !conditioner->get_repair_in_progress()) {
-            for (const auto& bed : beds_) conditioner->apply_to_bed(*bed, dt);
-            conditioner->apply_wear(dt * 0.001);
+        if (auto* sensor = dynamic_cast<Humidity_sensor*>(equipment.get())) {
+            // Пассивное измерение: датчик только считывает влажность, не включает полив.
+            sensor->set_environment_value(average_moisture);
+            sensor->read();
         }
     }
     for (const auto& bed : beds_) bed->update(dt);

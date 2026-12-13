@@ -20,6 +20,8 @@ g++ -std=c++17 -I. tests/core_logic_tests.cpp \
   Class/Inheritor/Equipment/Cpp/Permanent_Equipment.cpp \
   Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Solar_panel.cpp \
   Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Soil_conditioner_equipment.cpp \
+  Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Humidity_sensor.cpp \
+  Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Sensor.cpp \
   Class/Base/Cpp/Storage.cpp \
   Class/Manager/File_manager/Cpp/Plant_type_data.cpp \
   Class/Manager/Planting/Cpp/Planting_service.cpp \

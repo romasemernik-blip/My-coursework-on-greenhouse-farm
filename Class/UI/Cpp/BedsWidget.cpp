@@ -125,7 +125,7 @@ BedsWidget::BedsWidget(QWidget *parent) : QWidget(parent) {
     const QAction* water_action = care_menu->addAction("Полить грядку · система полива");
     const QAction* fertilize_action = care_menu->addAction("Подкормить · дозатор удобрений");
     care_menu->addSeparator();
-    const QAction* conditioner_action = care_menu->addAction("Регулятор кислотности всей теплицы · ВКЛ/ВЫКЛ");
+    const QAction* conditioner_action = care_menu->addAction("Обработать кислотность выбранной грядки · разовая операция");
     const QAction* light_action = care_menu->addAction("Освещение выбранной грядки · ВКЛ/ВЫКЛ");
     care_menu_button->setMenu(care_menu);
     connect(water_action, &QAction::triggered, this, &BedsWidget::water_clicked);

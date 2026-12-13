@@ -3,6 +3,7 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QSignalBlocker>
+#include <QScrollBar>
 #include <cmath>
 
 BottomPanelWidget::BottomPanelWidget(QWidget *parent) : QWidget(parent) {
@@ -73,4 +74,11 @@ void BottomPanelWidget::set_speed_multiplier(double multiplier) {
     set_speed_text(QString("Скорость: x%1").arg(speed_combo_->itemData(best_index).toDouble(), 0, 'g', 3));
 }
 void BottomPanelWidget::set_speed_control_enabled(bool enabled) { speed_combo_->setEnabled(enabled); speed_combo_->setToolTip(enabled ? "Скорость симуляции доступна администратору" : "Изменять скорость симуляции может только администратор"); }
-void BottomPanelWidget::log_message(const QString& msg) { log_widget_->append(msg); }
+void BottomPanelWidget::log_message(const QString& msg) {
+    if (!log_widget_) return;
+    auto* bar = log_widget_->verticalScrollBar();
+    const int previous_scroll = bar ? bar->value() : 0;
+    log_widget_->append(msg);
+    // Новые сообщения больше не прокручивают журнал автоматически.
+    if (bar) bar->setValue(previous_scroll);
+}

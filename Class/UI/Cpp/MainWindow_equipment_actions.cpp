@@ -82,18 +82,19 @@ void update_equipment_parameter_fields(const QFormLayout& form, const QComboBox&
         QDoubleSpinBox& resource, QDoubleSpinBox& consumption) {
     const QString type = type_box.currentData().toString();
     const bool is_lighting = type == "Lighting";
-    const bool is_consumable = type == "Watering_equipment" || type == "Fertilizer_equipment";
+    const bool is_consumable = type == "Watering_equipment" || type == "Fertilizer_equipment" || type == "Soil_conditioner_equipment";
     set_equipment_field_visible(form, &brightness, is_lighting);
     set_equipment_field_visible(form, &spectrum, is_lighting);
     set_equipment_field_visible(form, &resource, is_consumable);
     set_equipment_field_visible(form, &consumption, is_consumable);
 
     const bool watering = type == "Watering_equipment";
+    const bool acidifier = type == "Soil_conditioner_equipment";
     if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&resource))) {
-        label->setText(watering ? "Запас воды (л):" : "Запас удобрений (кг):");
+        label->setText(watering ? "Запас воды (л):" : (acidifier ? "Запас раствора pH (кг):" : "Запас удобрений (кг):"));
     }
     if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&consumption))) {
-        label->setText(watering ? "Расход воды (л):" : "Расход удобрений (кг):");
+        label->setText(watering ? "Расход воды за полив (л):" : (acidifier ? "Раствор за обработку (кг):" : "Расход удобрений (кг):"));
     }
 }
 }
@@ -115,6 +116,7 @@ void MainWindow::on_add_equipment_clicked() {
     type_box->addItem("Система полива", "Watering_equipment");
     type_box->addItem("Система внесения удобрений", "Fertilizer_equipment");
     type_box->addItem("Регулятор кислотности", "Soil_conditioner_equipment");
+    type_box->addItem("Пассивный датчик влажности почвы", "Humidity_sensor");
 
     auto* name_edit = make_parent_owned<QLineEdit>(&dialog);
     name_edit->setPlaceholderText("Введите название оборудования");
@@ -307,19 +309,6 @@ void MainWindow::on_repair_equipment_clicked() {
     }
 }
 
-void MainWindow::on_toggle_light_clicked() {
-    for (std::size_t i = 0; i < state_.model.greenhouse_->get_equipment_count(); ++i) {
-        Equipment* eq = state_.model.greenhouse_->get_equipment(i);
-        if (eq->get_type() == "Lighting") {
-            if (eq->get_is_on()) eq->turn_off(); else eq->turn_on();
-            refresh_equipment_view();
-            log("Свет переключен.");
-            log_business_action(QString("Переключено освещение оборудования «%1»: %2").arg(QString::fromStdString(eq->get_name()), eq->get_is_on() ? "ВКЛ" : "ВЫКЛ"));
-            save_current_data(false);
-            return;
-        }
-    }
-}
 
 
 
@@ -329,7 +318,6 @@ void MainWindow::on_toggle_selected_equipment_clicked() {
     Equipment* equipment = state_.model.greenhouse_->get_equipment(static_cast<std::size_t>(row));
     if (!equipment || (equipment->get_type() != "Lighting" &&
                        equipment->get_type() != "Solar_panel" &&
-                       equipment->get_type() != "Soil_conditioner_equipment" &&
                        equipment->get_type() != "Sensor" &&
                        equipment->get_type() != "Light_sensor" &&
                        equipment->get_type() != "CO2_sensor")) return;
@@ -341,21 +329,12 @@ void MainWindow::on_toggle_selected_equipment_clicked() {
                 QMessageBox::warning(this, "Оборудование недоступно", "Сначала завершите ремонт оборудования.");
                 return;
             }
-            if (equipment->get_type() == "Soil_conditioner_equipment") {
-                constexpr double solution_per_activation = 0.5;
-                if (state_.model.storage_.get_amount("Раствор pH") + 1e-9 < solution_per_activation) {
-                    QMessageBox::warning(this, "Недостаточно раствора", "Для включения регулятора требуется 0,5 кг раствора pH. Закажите его на вкладке «Склад».");
-                    return;
-                }
-                state_.model.storage_.remove("Раствор pH", solution_per_activation);
-            }
             equipment->turn_on();
         }
         refresh_equipment_view();
         save_current_data(false);
         const QString label = equipment->get_type() == "Lighting" ? "Освещение" :
-            (equipment->get_type() == "Solar_panel" ? "Солнечная панель" :
-            (equipment->get_type() == "Soil_conditioner_equipment" ? "Регулятор кислотности" : "Датчик"));
+            (equipment->get_type() == "Solar_panel" ? "Солнечная панель" : "Датчик");
         log(QString("%1 «%2»: %3")
             .arg(label, QString::fromStdString(equipment->get_name()), equipment->get_is_on() ? "включён" : "выключен"));
     } catch (const Greenhouse_exception& error) {

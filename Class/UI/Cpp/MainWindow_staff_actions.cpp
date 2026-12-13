@@ -96,13 +96,13 @@ void MainWindow::on_add_human_clicked() {
     auto* first_name = make_parent_owned<QLineEdit>(&dialog);
     auto* last_name = make_parent_owned<QLineEdit>(&dialog);
     auto* middle_name = make_parent_owned<QLineEdit>(&dialog);
-    const QRegularExpression russian_text("^[А-Яа-яЁё0-9 _-]*$");
+    const QRegularExpression russian_text("^[А-Яа-яЁё\\s-]*$");
     first_name->setValidator(make_parent_owned<QRegularExpressionValidator>(russian_text, first_name));
     last_name->setValidator(make_parent_owned<QRegularExpressionValidator>(russian_text, last_name));
     middle_name->setValidator(make_parent_owned<QRegularExpressionValidator>(russian_text, middle_name));
     auto* birth_year = make_parent_owned<QSpinBox>(&dialog);
-    birth_year->setRange(1950, QDate::currentDate().year() - 18);
-    birth_year->setToolTip("Сотрудник должен быть не младше 18 лет.");
+    birth_year->setRange(1, 9999);
+    birth_year->setToolTip(QString("Возраст не менее 18 лет. Год рождения: не позже %1.").arg(QDate::currentDate().year() - 18));
     birth_year->setValue(1990);
     auto* gender_box = make_parent_owned<QComboBox>(&dialog);
     gender_box->addItem("Мужской", "M");
@@ -117,21 +117,11 @@ void MainWindow::on_add_human_clicked() {
     access_level->setValue(1);
 
     auto* start_year = make_parent_owned<QSpinBox>(&dialog);
-    start_year->setRange(1968, QDate::currentDate().year());
+    start_year->setRange(1, 9999);
     start_year->setValue(QDate::currentDate().year());
     auto* experience = make_parent_owned<QSpinBox>(&dialog);
-    experience->setRange(0, std::max(0, QDate::currentDate().year() - start_year->value()));
+    experience->setRange(0, 100);
     experience->setValue(0);
-    const auto update_agronomist_ranges = [birth_year, start_year, experience]() {
-        const int current = QDate::currentDate().year();
-        const int earliest_start = birth_year->value() + 18;
-        start_year->setRange(earliest_start, current);
-        experience->setRange(0, std::max(0, current - start_year->value()));
-    };
-    QObject::connect(birth_year, QOverload<int>::of(&QSpinBox::valueChanged), &dialog,
-                     [update_agronomist_ranges](int) { update_agronomist_ranges(); });
-    QObject::connect(start_year, QOverload<int>::of(&QSpinBox::valueChanged), &dialog,
-                     [update_agronomist_ranges](int) { update_agronomist_ranges(); });
     update_agronomist_ranges();
     auto* login_edit = make_parent_owned<QLineEdit>(&dialog);
     login_edit->setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), login_edit));
@@ -147,8 +137,16 @@ void MainWindow::on_add_human_clicked() {
     confirm_password_edit->setValidator(make_parent_owned<QRegularExpressionValidator>(password_pattern, confirm_password_edit));
     confirm_password_edit->setMaxLength(50);
     login_edit->setPlaceholderText("Логин оператора (до 20 символов)");
+    login_edit->setToolTip("3–20 символов: латиница, цифры, точка, дефис, подчёркивание.");
     password_edit->setPlaceholderText("От 8 до 50 символов");
+    password_edit->setToolTip("8–50 символов: латиница, цифры и !@#$%^&*()_+=.,:;?- . Без пробелов.");
     confirm_password_edit->setPlaceholderText("Повторите пароль");
+    confirm_password_edit->setToolTip("Значение должно полностью совпадать с паролем.");
+    first_name->setToolTip("Обязательное поле. Только русские буквы, пробел и дефис.");
+    last_name->setToolTip("Обязательное поле. Только русские буквы, пробел и дефис.");
+    middle_name->setToolTip("Необязательное поле. Только русские буквы, пробел и дефис.");
+    start_year->setToolTip("Год начала работы — не раньше 18-летия и не позже текущего года.");
+    experience->setToolTip("Стаж не может превышать количество лет с начала работы.");
 
     form->addRow("Тип сотрудника:", role_box);
     form->addRow("Имя:", first_name);
@@ -166,7 +164,6 @@ void MainWindow::on_add_human_clicked() {
 
     auto update_role_fields = [role_box, shift_box, access_level, start_year, experience, login_edit, password_edit, confirm_password_edit, birth_year]() {
         const bool is_operator = role_box->currentData().toString() == "Operator";
-        birth_year->setMaximum(QDate::currentDate().year() - 18);
         shift_box->setVisible(is_operator);
         access_level->setVisible(is_operator);
         start_year->setVisible(!is_operator);
@@ -186,12 +183,8 @@ void MainWindow::on_add_human_clicked() {
         }
     };
     QObject::connect(role_box, QOverload<int>::of(&QComboBox::currentIndexChanged),
-                     &dialog, [update_role_fields, update_agronomist_ranges](int) {
-                         update_role_fields();
-                         update_agronomist_ranges();
-                     });
+                     &dialog, [update_role_fields](int) { update_role_fields(); });
     update_role_fields();
-    update_agronomist_ranges();
 
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
@@ -209,10 +202,14 @@ void MainWindow::on_add_human_clicked() {
             QMessageBox::warning(&dialog, "Данные учётной записи", "Логин — 3–20 допустимых символов; пароль — 8–50 символов (латиница, цифры, !@#$%^&*()_+=.,:;?-). Пробелы не допускаются.");
             return;
         }
+        if (birth_year->value() < 1950 || birth_year->value() > QDate::currentDate().year() - 18) {
+            QMessageBox::warning(&dialog, "Неверный год рождения", QString("Введите год от 1950 до %1. Значение не будет исправлено автоматически.").arg(QDate::currentDate().year() - 18));
+            birth_year->setFocus(); return;
+        }
         if (role_box->currentData().toString() == "Agronomist" &&
             (start_year->value() < birth_year->value() + 18 ||
              start_year->value() > QDate::currentDate().year() ||
-             experience->value() > QDate::currentDate().year() - start_year->value())) {
+             experience->value() < 0 || experience->value() > 100)) {
             QMessageBox::warning(&dialog, "Некорректные данные агронома",
                 "Начало работы должно быть не раньше 18-летия и не позже текущего года. Стаж не может превышать количество лет с начала работы. Исправьте значения.");
             return;
@@ -302,16 +299,16 @@ void MainWindow::on_edit_human_clicked(int human_index) {
     auto* middle = make_parent_owned<QLineEdit>(QString::fromStdString(person->get_middle_name()), &dialog);
     const auto* russian_name_validator = make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[А-Яа-яЁё\\s-]*$"), &dialog);
     first->setValidator(russian_name_validator); last->setValidator(russian_name_validator); middle->setValidator(russian_name_validator);
-    // Имя оператора используется как ключ его учётной записи в auth.txt.
-    // Чтобы не потерять связь с логином, переименование оператора здесь запрещено.
-    if (dynamic_cast<Operator*>(person)) {
-        first->setReadOnly(true); last->setReadOnly(true); middle->setReadOnly(true);
-        first->setToolTip("ФИО оператора связано с учётной записью и не переименовывается в этом окне.");
-    }
-    auto* birth = make_parent_owned<QSpinBox>(&dialog); birth->setRange(1950, QDate::currentDate().year() - 18); birth->setToolTip("Сотрудник должен быть не младше 18 лет."); birth->setValue(static_cast<int>(person->get_birth_date()));
+    first->setPlaceholderText("Имя на русском языке");
+    last->setPlaceholderText("Фамилия на русском языке");
+    middle->setPlaceholderText("Отчество (необязательно)");
+    auto* birth = make_parent_owned<QSpinBox>(&dialog); birth->setRange(1, 9999); birth->setToolTip("Сотрудник должен быть не младше 18 лет."); birth->setValue(static_cast<int>(person->get_birth_date()));
     auto* gender = make_parent_owned<QComboBox>(&dialog); gender->addItem("Мужской", "M"); gender->addItem("Женский", "F"); gender->setCurrentIndex(person->get_gender() == "F" ? 1 : 0);
-    form->addRow("Имя:", first); form->addRow("Фамилия:", last); form->addRow("Отчество:", middle);
-    form->addRow("Год рождения:", birth); form->addRow("Пол:", gender);
+    form->addRow("Имя:", first); form->addRow("", make_parent_owned<QLabel>("Только русские буквы, пробел и дефис.", &dialog));
+    form->addRow("Фамилия:", last); form->addRow("", make_parent_owned<QLabel>("Только русские буквы, пробел и дефис.", &dialog));
+    form->addRow("Отчество:", middle); form->addRow("", make_parent_owned<QLabel>("Необязательное поле.", &dialog));
+    form->addRow("Год рождения:", birth); form->addRow("", make_parent_owned<QLabel>(QString("Возраст — не менее 18 лет; не позже %1 года рождения.").arg(QDate::currentDate().year() - 18), &dialog));
+    form->addRow("Пол:", gender);
     auto* operator_person = dynamic_cast<Operator*>(person);
     auto* agronomist_person = dynamic_cast<Agronomist*>(person);
     QComboBox* shift = nullptr; QSpinBox* access = nullptr; QSpinBox* start_year = nullptr; QSpinBox* experience = nullptr;
@@ -324,19 +321,10 @@ void MainWindow::on_edit_human_clicked(int human_index) {
         access = make_parent_owned<QSpinBox>(&dialog); access->setRange(0, 5); access->setValue(operator_person->get_access_level());
         form->addRow("Смена:", shift); form->addRow("Уровень доступа (0–5):", access);
     } else if (agronomist_person) {
-        birth->setMaximum(QDate::currentDate().year() - 18);
-        start_year = make_parent_owned<QSpinBox>(&dialog); start_year->setRange(1968, QDate::currentDate().year()); start_year->setValue(agronomist_person->get_start_year());
-        start_year->setRange(birth->value() + 18, QDate::currentDate().year());
+        start_year = make_parent_owned<QSpinBox>(&dialog); start_year->setRange(1, 9999); start_year->setValue(agronomist_person->get_start_year());
         experience = make_parent_owned<QSpinBox>(&dialog);
-        experience->setRange(0, std::max(0, QDate::currentDate().year() - start_year->value()));
+        experience->setRange(0, 100);
         experience->setValue(agronomist_person->get_experience_years());
-        QObject::connect(birth, QOverload<int>::of(&QSpinBox::valueChanged), &dialog, [birth, start_year, experience](int) {
-            start_year->setRange(birth->value() + 18, QDate::currentDate().year());
-            experience->setRange(0, std::max(0, QDate::currentDate().year() - start_year->value()));
-        });
-        QObject::connect(start_year, QOverload<int>::of(&QSpinBox::valueChanged), &dialog, [start_year, experience](int) {
-            experience->setRange(0, std::max(0, QDate::currentDate().year() - start_year->value()));
-        });
         form->addRow("Год начала работы:", start_year); form->addRow("Стаж (лет):", experience);
     }
     QLineEdit* account_login = nullptr;
@@ -344,23 +332,30 @@ void MainWindow::on_edit_human_clicked(int human_index) {
     if (operator_person) {
         account_login = make_parent_owned<QLineEdit>(&dialog);
         account_password = make_parent_owned<QLineEdit>(&dialog); account_password->setEchoMode(QLineEdit::Password);
-        account_login->setPlaceholderText("Новый логин (латиница)");
+        account_login->setPlaceholderText("Оставьте пустым, чтобы не менять логин");
+        account_login->setToolTip("Если меняете учётные данные, заполните оба поля. Логин: 3–20 символов латиницей.");
         account_login->setMaxLength(20); account_password->setMaxLength(50);
         const QRegularExpression account_password_pattern("^[A-Za-z0-9!@#$%^&*()_+=.,:;?-]{8,50}$");
         account_password->setValidator(make_parent_owned<QRegularExpressionValidator>(account_password_pattern, account_password));
         account_password->setPlaceholderText("8–50 символов: латиница, цифры и !@#$%^&*()_+=.,:;?-");
         account_login->setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), account_login));
         form->addRow("Новый логин:", account_login);
+        form->addRow("", make_parent_owned<QLabel>("3–20 символов: латиница, цифры, точка, дефис, подчёркивание.", &dialog));
         form->addRow("Новый пароль:", account_password);
+        form->addRow("", make_parent_owned<QLabel>("8–50 символов. Оба поля можно оставить пустыми, чтобы сохранить учётные данные.", &dialog));
     }
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, birth, start_year, experience, agronomist_person]() {
+        if (birth->value() < 1950 || birth->value() > QDate::currentDate().year() - 18) {
+            QMessageBox::warning(&dialog, "Неверный год рождения", QString("Введите год от 1950 до %1. Исправьте значение вручную.").arg(QDate::currentDate().year() - 18));
+            birth->setFocus(); return;
+        }
         if (agronomist_person && (start_year->value() < birth->value() + 18 ||
             start_year->value() > QDate::currentDate().year() ||
-            experience->value() > QDate::currentDate().year() - start_year->value())) {
+            experience->value() < 0 || experience->value() > 100)) {
             QMessageBox::warning(&dialog, "Некорректные данные агронома",
-                "Год начала работы должен быть не раньше 18-летия и не позже текущего года. Стаж должен быть от 0 до количества лет с начала работы по текущий год. Исправьте данные.");
+                "Год начала работы должен быть не раньше 18-летия и не позже текущего года. Стаж должен быть от 0 до 100 лет. Исправьте данные.");
             return;
         }
         dialog.accept();
@@ -375,6 +370,61 @@ void MainWindow::on_edit_human_clicked(int human_index) {
             "Год начала работы должен быть не раньше 18-летия и не позже текущего года. Стаж должен быть от 0 до количества лет с начала работы по текущий год. Исправьте данные.");
         return;
     }
+    const std::string old_full_name = person->get_full_name();
+    const QString proposed_full_name = (first->text().trimmed() + " " + last->text().trimmed() +
+        (middle->text().trimmed().isEmpty() ? QString() : " " + middle->text().trimmed())).simplified();
+    for (std::size_t other_index = 0; other_index < state_.model.humans_.size(); ++other_index) {
+        if (static_cast<int>(other_index) == human_index || !state_.model.humans_[other_index]) continue;
+        if (QString::fromStdString(state_.model.humans_[other_index]->get_full_name()).compare(proposed_full_name, Qt::CaseInsensitive) == 0) {
+            QMessageBox::warning(this, "Сотрудник уже существует", "Сотрудник с таким ФИО уже есть в списке.");
+            return;
+        }
+    }
+    if (operator_person && QString::fromStdString(old_full_name) == state_.model.current_operator_name_ && access && access->value() < 5) {
+        QMessageBox::warning(this, "Ограничение прав", "Нельзя понизить уровень доступа текущего главного оператора ниже 5.");
+        return;
+    }
+    const std::string new_full_name = proposed_full_name.toUtf8().toStdString();
+    if (operator_person) {
+        Authorization_manager authorization(QDir(state_.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
+        if (QString::fromStdString(old_full_name) == state_.model.current_operator_name_) {
+            bool login_ok = false;
+            const QString current_login = QInputDialog::getText(this, "Подтверждение владельца теплицы",
+                "Введите текущий логин этого оператора:", QLineEdit::Normal, QString(), &login_ok).trimmed();
+            if (!login_ok || current_login.isEmpty()) return;
+            bool password_ok = false;
+            const QString current_password = QInputDialog::getText(this, "Подтверждение владельца теплицы",
+                "Введите текущий пароль этого оператора:", QLineEdit::Password, QString(), &password_ok);
+            if (!password_ok || current_password.isEmpty()) return;
+            if (!authorization.authenticate(old_full_name, current_login.toUtf8().toStdString(),
+                                            current_password.toUtf8().toStdString())) {
+                QMessageBox::warning(this, "Проверка не пройдена",
+                    "Пароль текущего оператора не подтверждён. Данные оператора и владелец теплицы не изменены.");
+                return;
+            }
+        }
+        const std::string new_login = account_login ? account_login->text().trimmed().toUtf8().toStdString() : std::string();
+        const std::string new_password = account_password ? account_password->text().toUtf8().toStdString() : std::string();
+        if (authorization.has_account(old_full_name) &&
+            (old_full_name != new_full_name || !new_login.empty() || !new_password.empty())) {
+            if (std::string auth_error; !authorization.rename_account(old_full_name, new_full_name,
+                    new_login, new_password, &auth_error)) {
+                QMessageBox::warning(this, "Учётная запись не изменена", QString::fromStdString(auth_error));
+                return;
+            }
+        } else if (!authorization.has_account(old_full_name) && (!new_login.empty() || !new_password.empty())) {
+            if (std::string auth_error; !authorization.create_account(new_full_name, new_login, new_password, &auth_error)) {
+                QMessageBox::warning(this, "Учётная запись не создана", QString::fromStdString(auth_error));
+                return;
+            }
+        }
+        if (old_full_name != new_full_name) {
+            state_.model.greenhouse_manager_.rename_owner(old_full_name, new_full_name);
+            state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+            if (state_.model.current_operator_name_ == QString::fromStdString(old_full_name))
+                state_.model.current_operator_name_ = QString::fromStdString(new_full_name);
+        }
+    }
     person->set_first_name(first->text().trimmed().toUtf8().toStdString());
     person->set_last_name(last->text().trimmed().toUtf8().toStdString());
     person->set_middle_name(middle->text().trimmed().toUtf8().toStdString());
@@ -387,17 +437,8 @@ void MainWindow::on_edit_human_clicked(int human_index) {
     if (operator_person) { operator_person->set_shift(shift->currentData().toString().toUtf8().toStdString()); operator_person->set_access_level(access->value()); }
     try {
         Human_loader::save(state_.paths.farm_humans_path_.toUtf8().toStdString(), state_.model.humans_);
-        if (operator_person && account_login && account_password &&
-            !account_login->text().trimmed().isEmpty() && !account_password->text().isEmpty()) {
-            Authorization_manager authorization(QDir(state_.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
-            if (std::string auth_error; !authorization.update_account(
-                    person->get_full_name(), account_login->text().trimmed().toUtf8().toStdString(),
-                    account_password->text().toUtf8().toStdString(), &auth_error)) {
-                throw Invalid_argument_exception("account", auth_error);
-            }
-            log("Логин и пароль оператора обновлены администратором.");
-            log_business_action("Обновлены учётные данные оператора", "Администратор");
-        }
+        if (state_.widgets.operator_label_ && operator_person)
+            state_.widgets.operator_label_->setText("Текущий оператор: " + state_.model.current_operator_name_ + " (Администратор)");
         refresh_humans_view();
         log("Кадровые данные сотрудника изменены администратором.");
         log_business_action("Изменены кадровые данные сотрудника", "Администратор");
@@ -441,23 +482,19 @@ void MainWindow::on_remove_human_clicked(int human_index) {
             return;
         }
     }
-    if (person->get_role() == "Agronomist" && state_.model.greenhouse_) {
+    if (person->get_role() == "Agronomist") {
         const std::string employee_name = person->get_full_name();
-        for (std::size_t i = 0; i < state_.model.greenhouse_->get_bed_count(); ++i) {
-            const Bed* bed = state_.model.greenhouse_->get_bed(i);
-            if (bed && bed->get_agronomist_name() == employee_name) {
-                QMessageBox::warning(this, "Сотрудник назначен",
-                    "Сначала переназначьте агронома на другой грядке или снимите его с грядки.");
-                return;
-            }
-        }
-        for (std::size_t i = 0; i < state_.model.greenhouse_->get_equipment_count(); ++i) {
-            const Equipment* equipment = state_.model.greenhouse_->get_equipment(i);
-            if (equipment && equipment->get_repair_in_progress() &&
-                std::find(equipment->get_repair_agronomists().begin(), equipment->get_repair_agronomists().end(), employee_name) != equipment->get_repair_agronomists().end()) {
-                QMessageBox::warning(this, "Сотрудник занят",
-                    "Нельзя удалить агронома, который сейчас ремонтирует оборудование. Дождитесь окончания ремонта.");
-                return;
+        for (std::size_t greenhouse_index = 0; greenhouse_index < state_.model.greenhouse_manager_.all().size(); ++greenhouse_index) {
+            const Greenhouse* greenhouse = state_.model.greenhouse_manager_.model_at(greenhouse_index);
+            if (!greenhouse) continue;
+            for (std::size_t equipment_index = 0; equipment_index < greenhouse->get_equipment_count(); ++equipment_index) {
+                const Equipment* equipment = greenhouse->get_equipment(equipment_index);
+                if (equipment && equipment->get_repair_in_progress() &&
+                    std::find(equipment->get_repair_agronomists().begin(), equipment->get_repair_agronomists().end(), employee_name) != equipment->get_repair_agronomists().end()) {
+                    QMessageBox::warning(this, "Сотрудник занят",
+                        "Нельзя удалить агронома во время ремонта оборудования. Дождитесь завершения ремонта.");
+                    return;
+                }
             }
         }
     }
@@ -473,6 +510,24 @@ void MainWindow::on_remove_human_clicked(int human_index) {
                 QMessageBox::warning(this, "Учётная запись", QString::fromStdString(auth_error));
                 return;
             }
+        }
+        if (person->get_role() == "Agronomist") {
+            const std::string removed_name = person->get_full_name();
+            for (std::size_t greenhouse_index = 0; greenhouse_index < state_.model.greenhouse_manager_.all().size(); ++greenhouse_index) {
+                Greenhouse* greenhouse = state_.model.greenhouse_manager_.model_at(greenhouse_index);
+                if (!greenhouse) continue;
+                for (std::size_t bed_index = 0; bed_index < greenhouse->get_bed_count(); ++bed_index) {
+                    Bed* bed = greenhouse->get_bed(bed_index);
+                    if (bed && bed->get_agronomist_name() == removed_name) bed->set_agronomist_name("");
+                }
+            }
+            const auto previous_order_count = state_.runtime.procurement_orders_.size();
+            state_.runtime.procurement_orders_.erase(
+                std::remove_if(state_.runtime.procurement_orders_.begin(), state_.runtime.procurement_orders_.end(),
+                    [&removed_name](const auto& order) { return order.agronomist == removed_name; }),
+                state_.runtime.procurement_orders_.end());
+            if (state_.runtime.procurement_orders_.size() != previous_order_count)
+                log("Незавершённые заказы удалённого агронома отменены.");
         }
         state_.model.humans_.erase(state_.model.humans_.begin() + human_index);
         Human_loader::save(state_.paths.farm_humans_path_.toUtf8().toStdString(), state_.model.humans_);

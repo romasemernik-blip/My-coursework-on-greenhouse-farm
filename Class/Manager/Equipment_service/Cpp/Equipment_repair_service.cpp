@@ -5,12 +5,11 @@
 bool Equipment_repair_service::is_agronomist_busy(const std::string& name,
         const std::vector<Equipment*>& equipment) const noexcept {
     if (name.empty()) return false;
-    for (const Equipment* item : equipment) {
-        if (!item || !item->get_repair_in_progress()) continue;
+    return std::any_of(equipment.begin(), equipment.end(), [&name](const Equipment* item) {
+        if (!item || !item->get_repair_in_progress()) return false;
         const auto& assigned = item->get_repair_agronomists();
-        if (std::find(assigned.begin(), assigned.end(), name) != assigned.end()) return true;
-    }
-    return false;
+        return std::find(assigned.begin(), assigned.end(), name) != assigned.end();
+    });
 }
 
 void Equipment_repair_service::start_repair(Equipment& equipment, const std::string& name,

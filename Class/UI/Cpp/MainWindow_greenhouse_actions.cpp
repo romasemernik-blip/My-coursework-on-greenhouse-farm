@@ -228,10 +228,16 @@ void MainWindowCore::select_greenhouse_from_catalog(
 
     const QString previous_directory = state_.paths.current_save_folder_;
     const QString previous_operator = state_.model.current_operator_name_;
+    const std::size_t previous_active = state_.model.greenhouse_manager_.active_index();
     if (!load_folder(directory)) return;
+    // Важно: проверка владельца при авторизации должна выполняться для
+    // выбранной целевой теплицы, а не для ранее активной записи каталога.
+    state_.model.greenhouse_manager_.set_active(index);
     if (!select_operator(false)) {
         if (!previous_directory.isEmpty()) {
             load_folder(previous_directory);
+            if (previous_active < state_.model.greenhouse_manager_.all().size())
+                state_.model.greenhouse_manager_.set_active(previous_active);
             state_.model.current_operator_name_ = previous_operator;
             state_.widgets.operator_label_->setText("Текущий оператор: " + previous_operator);
         }

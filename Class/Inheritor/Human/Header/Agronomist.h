@@ -9,6 +9,7 @@ class Agronomist : public Human {
 private:
     int start_year_ = 0;
     int experience_years_ = 0;
+    double worked_hours_ = 0.0;
     Collection<std::unique_ptr<Bed>> assigned_beds_;
 
 public:
@@ -24,6 +25,9 @@ public:
 
     int get_start_year()       const noexcept;
     int get_experience_years() const noexcept;
+    double get_worked_hours() const noexcept;
+    void accrue_work_hours(double hours);
+    void restore_worked_hours(double hours);
     std::size_t get_bed_count() const noexcept;
 
     void set_start_year(int value);

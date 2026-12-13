@@ -221,6 +221,17 @@ void MainWindow::on_game_tick() {
         state_.model.time_manager_.tick(1.0);
         if (const double simulated_hours = state_.model.time_manager_.get_total_hours() - previous_game_time;
             simulated_hours > 0.0) {
+            bool experience_changed = false;
+            for (const auto& person : state_.model.humans_) {
+                if (auto* agronomist = dynamic_cast<Agronomist*>(person.get())) {
+                    const int before = agronomist->get_experience_years();
+                    agronomist->accrue_work_hours(simulated_hours);
+                    experience_changed = experience_changed || before != agronomist->get_experience_years();
+                }
+            }
+            if (experience_changed) refresh_humans_view();
+            // Сохраняем дробную часть накопленного стажа через штатный отложенный механизм.
+            schedule_auto_save();
             update_daily_weather(state_, simulated_hours,
                 [this](const QString& message) { log(message); },
                 [this]() { refresh_weather_visual(); });
@@ -446,6 +457,11 @@ bool MainWindow::select_operator_dialog(bool is_startup) {
             continue;
         }
         if (owner.empty()) {
+            if (!is_admin(selected_person)) {
+                QMessageBox::warning(this, "Доступ к теплице запрещён",
+                    "У этой теплицы ещё не назначен владелец. Закрепить её за собой может только администратор.");
+                continue;
+            }
             state_.model.greenhouse_manager_.assign_owner(active_greenhouse, operator_name);
             state_.model.greenhouse_manager_.save_manifest(
                 state_.paths.greenhouse_registry_path_.toUtf8().toStdString());

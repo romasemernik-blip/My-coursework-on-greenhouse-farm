@@ -657,18 +657,8 @@ void MainWindow::connect_ui_signals() {
         connect(state_.widgets.beds_widget_, &BedsWidget::toggle_light_clicked, this, &MainWindow::on_toggle_bed_light_clicked);
         connect(state_.widgets.beds_widget_, &BedsWidget::remove_dead_clicked, this, &MainWindow::on_remove_dead_clicked);
         connect(state_.widgets.beds_widget_, &BedsWidget::change_agronomist_clicked, this, &MainWindow::on_change_bed_agronomist_clicked);
-        connect(state_.widgets.beds_widget_, &BedsWidget::toggle_greenhouse_conditioner_clicked, this, [this]() {
-            if (!state_.model.greenhouse_ || !state_.widgets.equipment_list_widget_) return;
-            for (std::size_t i = 0; i < state_.model.greenhouse_->get_equipment_count(); ++i) {
-                const Equipment* equipment = state_.model.greenhouse_->get_equipment(i);
-                if (equipment && equipment->get_type() == "Soil_conditioner_equipment") {
-                    state_.widgets.equipment_list_widget_->setCurrentRow(static_cast<int>(i));
-                    on_toggle_selected_equipment_clicked();
-                    return;
-                }
-            }
-            QMessageBox::information(this, "Оборудование не установлено", "В теплице нет регулятора кислотности. Добавьте его на вкладке «Оборудование».");
-        });
+        connect(state_.widgets.beds_widget_, &BedsWidget::toggle_greenhouse_conditioner_clicked,
+                this, &MainWindow::on_apply_soil_conditioner_clicked);
         connect(state_.widgets.beds_widget_, &BedsWidget::plant_context_action, this, &MainWindow::on_plant_context_action);
     }
     if (state_.widgets.bottom_panel_) connect(state_.widgets.bottom_panel_, &BottomPanelWidget::speed_changed, this, &MainWindow::on_speed_changed);

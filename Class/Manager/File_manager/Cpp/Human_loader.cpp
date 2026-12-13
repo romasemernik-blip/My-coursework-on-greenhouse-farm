@@ -19,6 +19,7 @@ struct Human_record {
     std::size_t birth_year = 0;
     int first_value = 0;
     int second_value = 0;
+    double worked_hours = -1.0;
 
     void reset() { *this = Human_record{}; }
 };
@@ -34,14 +35,17 @@ void apply_human_field(Human_record& record,
     else if (key == "gender") record.gender = std::string(value);
     else if (key == "start_year" || key == "access") record.first_value = std::stoi(std::string(value));
     else if (key == "exp") record.second_value = std::stoi(std::string(value));
+    else if (key == "worked_hours") record.worked_hours = std::stod(std::string(value));
     else if (key == "shift") record.shift = std::string(value);
 }
 
 std::unique_ptr<Human> create_human(const Human_record& record) {
     if (record.role == "Agronomist") {
-        return std::make_unique<Agronomist>(record.first_name, record.last_name,
+        auto result = std::make_unique<Agronomist>(record.first_name, record.last_name,
             record.middle_name, record.birth_year, record.gender,
             record.first_value, record.second_value);
+        if (record.worked_hours >= 0.0) result->restore_worked_hours(record.worked_hours);
+        return result;
     }
     if (record.role == "Operator") {
         return std::make_unique<Operator>(record.first_name, record.last_name,
@@ -109,6 +113,7 @@ void Human_loader::save(const std::string& path, const Collection<std::unique_pt
             auto agr = dynamic_cast<const Agronomist*>(h);
             file << "start_year=" << agr->get_start_year() << "\n";
             file << "exp=" << agr->get_experience_years() << "\n";
+            file << "worked_hours=" << agr->get_worked_hours() << "\n";
         } else if (h->get_role() == "Operator") {
             auto op = dynamic_cast<const Operator*>(h);
             file << "shift=" << op->get_shift() << "\n";
@@ -138,6 +143,7 @@ void Human_loader::save(const std::string& path, const std::vector<std::unique_p
             if (agr) {
                 file << "start_year=" << agr->get_start_year() << "\n";
                 file << "exp=" << agr->get_experience_years() << "\n";
+            file << "worked_hours=" << agr->get_worked_hours() << "\n";
             }
         } else if (h->get_role() == "Operator") {
             auto op = dynamic_cast<const Operator*>(h);

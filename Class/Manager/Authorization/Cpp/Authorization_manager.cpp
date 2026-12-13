@@ -221,6 +221,78 @@ bool Authorization_manager::update_account(std::string_view operator_name,
     return true;
 }
 
+bool Authorization_manager::rename_account(std::string_view old_operator_name,
+        std::string_view new_operator_name, std::string_view login,
+        std::string_view password, std::string* error) const {
+    if (error) error->clear();
+    const QString old_name = QString::fromUtf8(old_operator_name.data(), static_cast<int>(old_operator_name.size()));
+    const QString new_name = QString::fromUtf8(new_operator_name.data(), static_cast<int>(new_operator_name.size()));
+    if (old_name.trimmed().isEmpty() || new_name.trimmed().isEmpty()) {
+        assign_error(error, "ФИО оператора не может быть пустым.");
+        return false;
+    }
+    const bool update_credentials = !login.empty() || !password.empty();
+    if (update_credentials && !validate_credentials(login, password, error)) return false;
+    QFile source(QString::fromUtf8(credentials_file_.data(), static_cast<int>(credentials_file_.size())));
+    if (!source.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        assign_error(error, "Не удалось прочитать файл учётных записей.");
+        return false;
+    }
+    QStringList lines;
+    bool found = false;
+    QTextStream input(&source);
+    while (!input.atEnd()) {
+        QString line = input.readLine();
+        const QStringList fields = line.split('|');
+        if (fields.size() != 4) { lines << line; continue; }
+        if (fields[0] == new_name && fields[0] != old_name) {
+            assign_error(error, "Оператор с таким ФИО уже существует в учётных записях.");
+            return false;
+        }
+        if (fields[0] != old_name) {
+            if (update_credentials && fields[1] == QString::fromUtf8(login.data(), static_cast<int>(login.size()))) {
+                assign_error(error, "Этот логин уже занят другим сотрудником.");
+                return false;
+            }
+            lines << line;
+            continue;
+        }
+        QString updated_login = fields[1];
+        QString salt = fields[2];
+        QString hash = fields[3];
+        if (update_credentials) {
+            updated_login = QString::fromUtf8(login.data(), static_cast<int>(login.size()));
+            salt = create_salt();
+            const std::string password_value(password);
+            hash = QString::fromStdString(password_hasher_->hash_password(password_value, salt.toStdString()));
+            if (hash.isEmpty() || !password_hasher_->verify_password(password_value, salt.toStdString(), hash.toStdString())) {
+                assign_error(error, "Не удалось сформировать контрольный хеш нового пароля.");
+                return false;
+            }
+        }
+        lines << (new_name + '|' + updated_login + '|' + salt + '|' + hash);
+        found = true;
+    }
+    source.close();
+    if (!found) {
+        assign_error(error, "Учётная запись оператора не найдена.");
+        return false;
+    }
+    QSaveFile replacement(source.fileName());
+    if (!replacement.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        assign_error(error, "Не удалось безопасно открыть файл учётных записей для записи.");
+        return false;
+    }
+    QTextStream output(&replacement);
+    for (const QString& line : lines) output << line << '\n';
+    output.flush();
+    if (output.status() != QTextStream::Ok || !replacement.commit()) {
+        assign_error(error, "Не удалось сохранить обновлённую учётную запись.");
+        return false;
+    }
+    return true;
+}
+
 bool Authorization_manager::authenticate(std::string_view operator_name,
         std::string_view login, std::string_view password) const {
     QFile file(QString::fromUtf8(credentials_file_.data(), static_cast<int>(credentials_file_.size())));

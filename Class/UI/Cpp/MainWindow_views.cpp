@@ -10,6 +10,7 @@
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Solar_panel.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Soil_conditioner_equipment.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Humidity_sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
@@ -57,8 +58,10 @@
 #include <QBrush>
 #include <QIcon>
 #include <QHeaderView>
+#include <QScrollBar>
 #include <QSizePolicy>
 #include <QProgressBar>
+#include <QFrame>
 #include <QTimer>
 #include <QCloseEvent>
 #include <cmath>
@@ -86,6 +89,7 @@ QString equipment_type_label(const Equipment& equipment) {
     if (type == "Sensor") return "Датчик контроля среды";
     if (type == "Light_sensor") return "Датчик освещённости";
     if (type == "CO2_sensor") return "Датчик CO2";
+    if (type == "Humidity_sensor") return "Пассивный датчик влажности почвы";
     if (type == "Solar_panel") return "Солнечная панель";
     if (type == "Watering_equipment") return "Система полива";
     if (type == "Fertilizer_equipment") return "Система удобрений";
@@ -95,7 +99,7 @@ QString equipment_type_label(const Equipment& equipment) {
 
 QString equipment_category_label(const Equipment& equipment) {
     const std::string type = equipment.get_type();
-    if (type == "Light_sensor" || type == "CO2_sensor" || type == "Sensor") return "ДАТЧИКИ";
+    if (type == "Light_sensor" || type == "CO2_sensor" || type == "Humidity_sensor" || type == "Sensor") return "ДАТЧИКИ";
     if (type == "Lighting" || type == "Solar_panel") return "ОСВЕЩЕНИЕ И ЭНЕРГИЯ";
     if (type == "Ventilation_equipment" || type == "Soil_conditioner_equipment") return "МИКРОКЛИМАТ И ПОЧВА";
     if (type == "Watering_equipment" || type == "Fertilizer_equipment") return "УХОД ЗА ГРЯДКАМИ";
@@ -118,6 +122,9 @@ QString equipment_sensor_text(const Equipment& equipment) {
     if (const auto* sensor = dynamic_cast<const CO2_sensor*>(&equipment)) {
         return QString(" | Измерено: %1 ppm").arg(sensor->get_last_value(), 0, 'f', 0);
     }
+    if (const auto* sensor = dynamic_cast<const Humidity_sensor*>(&equipment)) {
+        return QString(" | Влажность: %1% (пассивно)").arg(sensor->get_last_value(), 0, 'f', 1);
+    }
     return {};
 }
 
@@ -129,80 +136,142 @@ QString equipment_status_text(const Equipment& equipment, bool repairing,
             .arg(equipment.get_repair_hours_left(), 0, 'f', 1);
     }
     if (broken) return "СЛОМАНО — требуется ремонт";
+    if (equipment.get_type() == "Humidity_sensor") return "ПАССИВНОЕ ИЗМЕРЕНИЕ";
+    if (equipment.get_type() == "Soil_conditioner_equipment") return "ОДНОРАЗОВАЯ ОБРАБОТКА";
     return equipment.get_is_on() ? "ВКЛ" : "ВЫКЛ";
 }
 
 void style_equipment_item(QListWidgetItem& item, bool broken, bool repairing) {
-    item.setSizeHint(QSize(760, broken ? 140 : 128));
-    if (broken && !repairing) {
-        item.setBackground(QColor("#ffd6d6"));
-        item.setForeground(QColor("#8b0000"));
-        QFont font = item.font();
-        font.setBold(true);
-        item.setFont(font);
-        item.setToolTip("Оборудование сломано. Выберите его и нажмите «Начать ремонт выбранного».");
-    } else if (repairing) {
-        item.setBackground(QColor("#fff1c2"));
-        item.setForeground(QColor("#684900"));
-        item.setToolTip("Агроном находится рядом с оборудованием и выполняет ремонт.");
-    } else {
-        item.setBackground(QColor("#e8f5e9"));
-    }
+    const int wear = item.data(Qt::UserRole + 2).toInt();
+    const int durability = std::clamp(100 - wear, 0, 100);
+    // Фон строки остаётся нейтральным: состояние обозначается только текстовым
+    // индикатором состояния в карточке, а не цветом кнопок или всей строки.
+    item.setSizeHint(QSize(0, 112));
+    item.setBackground(QBrush(QColor("#ffffff")));
+    item.setForeground(QBrush(QColor("#26382c")));
+    item.setToolTip(QString("Техническое состояние: %1 · Прочность: %2% · Износ: %3%")
+        .arg(repairing ? QString("ремонт") : (broken ? QString("неисправность") : QString("эксплуатация")))
+        .arg(durability).arg(wear));
 }
 
 void add_equipment_control_row(MainWindowCore* window, QListWidget* list,
                                QListWidgetItem* item, const QString& row_text,
                                bool repairable, bool repairing, bool toggleable,
-                               bool is_on, std::size_t equipment_index) {
+                               bool is_on, std::size_t equipment_index,
+                               const std::function<void(std::size_t)>& edit_handler,
+                               const std::function<void(std::size_t)>& delete_handler) {
+    item->setSizeHint(QSize(0, 112));
     auto* row = make_parent_owned<QWidget>(list);
-    row->setMinimumWidth(820);
-    row->setMinimumHeight(116);
-    row->setStyleSheet(repairing ? "background:#fff3cf;border-radius:8px;" :
-        (repairable ? "background:#ffe9e5;border-radius:8px;" : "background:#f1f7f1;border-radius:8px;"));
-    auto* root = make_parent_owned<QVBoxLayout>(row);
-    root->setContentsMargins(10, 7, 10, 7);
-    root->setSpacing(5);
-    auto* label = make_parent_owned<QLabel>(row_text, row);
-    label->setWordWrap(true);
-    label->setMinimumWidth(440);
-    label->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    label->setFont(QFont("Segoe UI", 10, QFont::DemiBold));
-    label->setStyleSheet("color:#314a36;background:transparent;padding:3px;");
-    auto* controls = make_parent_owned<QHBoxLayout>();
-    auto* wear_label = make_parent_owned<QLabel>("Износ", row);
-    auto* wear_bar = make_parent_owned<QProgressBar>(row);
-    wear_bar->setRange(0, 100);
-    wear_bar->setValue(item->data(Qt::UserRole + 2).toInt());
-    wear_bar->setMinimumWidth(280);
-    wear_bar->setMaximumHeight(20);
-    wear_bar->setTextVisible(true);
-    wear_bar->setFormat("%p%");
-    controls->addWidget(wear_label);
-    controls->addWidget(wear_bar, 1);
+    row->setObjectName("equipment_card");
+    row->setMinimumWidth(0);
+    row->setMinimumHeight(100);
+    row->setStyleSheet(
+        "QWidget#equipment_card{background:#ffffff;border:1px solid #d5e0d7;border-radius:10px;}"
+        "QLabel{border:0;background:transparent;color:#26382c;}"
+        "QPushButton{border-radius:7px;padding:6px 12px;font-weight:600;min-height:28px;}"
+        "QPushButton:disabled{background:#e8ece9;color:#89938b;border:1px solid #d5dcd6;}");
+
+    auto* layout = make_parent_owned<QHBoxLayout>(row);
+    layout->setContentsMargins(12, 9, 12, 9);
+    layout->setSpacing(14);
+
+    // Левая колонка — сведения и обслуживание.
+    auto* details_column = make_parent_owned<QVBoxLayout>();
+    details_column->setContentsMargins(0, 0, 0, 0);
+    details_column->setSpacing(5);
+    auto* title = make_parent_owned<QLabel>(row_text, row);
+    title->setWordWrap(true);
+    title->setStyleSheet("font-size:11pt;font-weight:700;color:#203b2a;");
+    title->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    details_column->addWidget(title);
+
+    const QString state_text = repairing ? "● Идёт ремонт" :
+        (item->text().contains("неисправно", Qt::CaseInsensitive) ? "● Неисправно" :
+         (repairable ? "● Доступно плановое обслуживание" : "● Работает в штатном режиме"));
+    auto* state_label = make_parent_owned<QLabel>(state_text, row);
+    const int wear_percent = item->data(Qt::UserRole + 2).toInt();
+    const int remaining_durability = std::clamp(100 - wear_percent, 0, 100);
+    const QString state_color = repairing ? "#49658f" :
+        ((broken || remaining_durability < 30) ? "#b33a32" :
+         (remaining_durability < 55 ? "#a45c1b" :
+          (remaining_durability < 80 ? "#8a711e" : "#55715d")));
+    state_label->setStyleSheet(QString("color:%1;font-size:9pt;font-weight:700;").arg(state_color));
+    details_column->addWidget(state_label);
+
+    auto* info_buttons = make_parent_owned<QHBoxLayout>();
+    info_buttons->setSpacing(7);
+    auto* details_button = make_parent_owned<QPushButton>("Характеристики", row);
+    details_button->setStyleSheet("QPushButton{background:#edf3ef;color:#315b3d;border:1px solid #c8d8cc;} QPushButton:hover{background:#dfece2;}");
+    QObject::connect(details_button, &QPushButton::clicked, window, [list, item]() { list->itemClicked(item); });
+    info_buttons->addWidget(details_button);
+
+    auto* edit_button = make_parent_owned<QPushButton>("Изменить", row);
+    edit_button->setStyleSheet("QPushButton{background:#e8effb;color:#2e568d;border:1px solid #c2d2ec;} QPushButton:hover{background:#dce7f8;}");
+    QObject::connect(edit_button, &QPushButton::clicked, window, [window, list, equipment_index]() {
+        list->setCurrentRow(static_cast<int>(equipment_index));
+        if (edit_handler) edit_handler(equipment_index);
+    });
+    info_buttons->addWidget(edit_button);
+
+    auto* delete_button = make_parent_owned<QPushButton>("Удалить", row);
+    delete_button->setStyleSheet("QPushButton{background:#fde9e8;color:#963b35;border:1px solid #efc1bd;} QPushButton:hover{background:#f9d8d5;}");
+    QObject::connect(delete_button, &QPushButton::clicked, window, [window, equipment_index, delete_handler]() {
+        if (delete_handler) delete_handler(equipment_index);
+    });
+    info_buttons->addWidget(delete_button);
+
     if (repairable) {
-        auto* repair_button = make_parent_owned<QPushButton>(repairing ? "Добавить ремонтника" : "Починить", row);
+        auto* repair_button = make_parent_owned<QPushButton>(repairing ? "Назначить ещё" : "Починить", row);
         repair_button->setObjectName("repair_equipment_row_button");
-        repair_button->setMinimumWidth(repairing ? 160 : 112);
-        repair_button->setMinimumHeight(34);
-        controls->addWidget(repair_button);
+        repair_button->setStyleSheet("QPushButton{background:#fff0df;color:#94521c;border:1px solid #edc99f;} QPushButton:hover{background:#ffe5c9;}");
         QObject::connect(repair_button, &QPushButton::clicked, window, [window, list, equipment_index]() {
             list->setCurrentRow(static_cast<int>(equipment_index));
             QMetaObject::invokeMethod(window, "on_repair_equipment_clicked", Qt::DirectConnection);
         });
+        info_buttons->addWidget(repair_button);
     }
+    info_buttons->addStretch(1);
+    details_column->addLayout(info_buttons);
+    layout->addLayout(details_column, 1);
+
+    // Правая колонка — отдельная панель управления, визуально отделена.
+    auto* separator = make_parent_owned<QFrame>(row);
+    separator->setFrameShape(QFrame::VLine);
+    separator->setStyleSheet("color:#d8e1da;");
+    layout->addWidget(separator);
+
+    auto* control_panel = make_parent_owned<QVBoxLayout>();
+    control_panel->setContentsMargins(4, 0, 0, 0);
+    control_panel->setSpacing(6);
+    auto* control_caption = make_parent_owned<QLabel>("УПРАВЛЕНИЕ", row);
+    control_caption->setAlignment(Qt::AlignCenter);
+    control_caption->setStyleSheet("font-size:8pt;font-weight:800;letter-spacing:1px;color:#66786a;");
+    control_panel->addWidget(control_caption);
     if (toggleable) {
-        auto* toggle = make_parent_owned<QPushButton>(is_on ? "Выключить" : "Включить", row);
-        toggle->setMinimumWidth(112);
-        toggle->setMinimumHeight(34);
-        toggle->setEnabled(!repairing && !item->text().contains("СЛОМАНО"));
-        controls->addWidget(toggle);
+        auto* toggle = make_parent_owned<QPushButton>(is_on ? "⏻  ВЫКЛЮЧИТЬ" : "⏻  ВКЛЮЧИТЬ", row);
+        toggle->setMinimumHeight(42);
+        toggle->setMinimumWidth(142);
+        toggle->setCursor(Qt::PointingHandCursor);
+        toggle->setStyleSheet(is_on
+            ? "QPushButton{background:#fde9e7;color:#9b342e;border:1px solid #e8b6b1;font-size:9pt;} QPushButton:hover{background:#fbd8d4;}"
+            : "QPushButton{background:#e2f3e6;color:#24683a;border:1px solid #a9d2b2;font-size:9pt;} QPushButton:hover{background:#d0ebd7;}");
+        toggle->setEnabled(!repairing && !item->text().contains("неисправно", Qt::CaseInsensitive));
+        control_panel->addWidget(toggle);
         QObject::connect(toggle, &QPushButton::clicked, window, [window, list, equipment_index]() {
             list->setCurrentRow(static_cast<int>(equipment_index));
             QMetaObject::invokeMethod(window, "on_toggle_selected_equipment_clicked", Qt::DirectConnection);
         });
+        auto* hint = make_parent_owned<QLabel>(is_on ? "Сейчас включено" : "Сейчас выключено", row);
+        hint->setAlignment(Qt::AlignCenter);
+        hint->setStyleSheet("color:#718075;font-size:8pt;");
+        control_panel->addWidget(hint);
+    } else {
+        auto* passive = make_parent_owned<QLabel>("Пассивное\nоборудование", row);
+        passive->setAlignment(Qt::AlignCenter);
+        passive->setStyleSheet("background:#eef1f4;color:#566574;border:1px solid #d5dde5;border-radius:7px;padding:8px;font-weight:600;");
+        control_panel->addWidget(passive);
     }
-    root->addWidget(label);
-    root->addLayout(controls);
+    layout->addLayout(control_panel, 0);
     list->setItemWidget(item, row);
 }
 
@@ -240,6 +309,7 @@ if (state_.widgets.plant_catalog_widget_) {
     if (state_.widgets.plant_collect_button_) state_.widgets.plant_collect_button_->setEnabled(false);
     if (state_.widgets.plant_remove_button_) state_.widgets.plant_remove_button_->setEnabled(false);
     const int previous_row = state_.widgets.plant_catalog_widget_->currentRow();
+    const int previous_scroll = state_.widgets.plant_catalog_widget_->verticalScrollBar()->value();
     state_.widgets.plant_catalog_widget_->clear();
     if (state_.model.greenhouse_) {
         for (std::size_t bi = 0; bi < state_.model.greenhouse_->get_bed_count(); ++bi) {
@@ -287,18 +357,22 @@ if (state_.widgets.plant_catalog_widget_) {
         for (int i = 0; i < state_.widgets.plant_catalog_widget_->count(); ++i)
             state_.widgets.plant_catalog_widget_->item(i)->setHidden(!state_.widgets.plant_catalog_widget_->item(i)->text().contains(needle, Qt::CaseInsensitive));
     }
-    if (state_.widgets.plant_catalog_widget_->count() > 0)
-        state_.widgets.plant_catalog_widget_->setCurrentRow(std::clamp(previous_row, 0, state_.widgets.plant_catalog_widget_->count() - 1));
-    else {
+    if (state_.widgets.plant_catalog_widget_->count() > 0) {
+        state_.widgets.plant_catalog_widget_->setCurrentRow(
+            std::clamp(previous_row, 0, state_.widgets.plant_catalog_widget_->count() - 1));
+    } else {
         if (state_.widgets.plant_details_label_) state_.widgets.plant_details_label_->setText("<h2>Карточка растения</h2><p>В теплице пока нет растений.</p>");
         if (state_.widgets.plant_visual_label_) { state_.widgets.plant_visual_label_->setPixmap(QPixmap()); state_.widgets.plant_visual_label_->setText("Нет растений"); }
         if (state_.widgets.plant_collect_button_) state_.widgets.plant_collect_button_->setEnabled(false);
         if (state_.widgets.plant_remove_button_) state_.widgets.plant_remove_button_->setEnabled(false);
     }
+    state_.widgets.plant_catalog_widget_->verticalScrollBar()->setValue(previous_scroll);
 }
 }
 
 void MainWindowCore::refresh_tree() {
+    if (!state_.widgets.tree_widget_) return;
+    const int previous_scroll = state_.widgets.tree_widget_->verticalScrollBar()->value();
     state_.widgets.tree_widget_->clear();
     auto* root = make_parent_owned<QTreeWidgetItem>(state_.widgets.tree_widget_);
     root->setText(0, "ТЕПЛИЦА");
@@ -317,9 +391,12 @@ void MainWindowCore::refresh_tree() {
         for (auto it = crop_counts.cbegin(); it != crop_counts.cend(); ++it) {
             auto* p_item = make_parent_owned<QTreeWidgetItem>(bed_item);
             p_item->setText(0, QString("%1 — %2 шт.").arg(it.key()).arg(it.value()));
+            p_item->setData(0, Qt::UserRole, static_cast<int>(i));
+            p_item->setData(0, Qt::UserRole + 10, QString("bed_crop"));
         }
     }
     state_.widgets.tree_widget_->expandItem(root);
+    state_.widgets.tree_widget_->verticalScrollBar()->setValue(previous_scroll);
     if (state_.widgets.greenhouse_summary_label_ && state_.model.greenhouse_) {
         std::size_t plant_count = 0, dead_count = 0, mature_count = 0;
         for (std::size_t bi = 0; bi < state_.model.greenhouse_->get_bed_count(); ++bi) {
@@ -333,19 +410,35 @@ void MainWindowCore::refresh_tree() {
                 if (plant->get_is_mature()) ++mature_count;
             }
         }
-        state_.widgets.greenhouse_summary_label_->setText(
-            QString("<h2>Структура теплицы</h2><p><b>%1</b></p><p>Размеры: %2 × %3 м · Общая площадь: %4 м²</p><p>Грядок: <b>%5</b> · Растений: <b>%6</b></p><p>Созрело для сбора: <b>%7</b> · Погибших: <b>%8</b></p><p>Занято грядками: %9 м² · Свободно: %10 м²</p><p>Дерево грядок и растений находится слева. Выберите грядку там, чтобы открыть её параметры во вкладке «Грядки».</p>")
-            .arg(QString::fromStdString(state_.model.greenhouse_->get_name()))
-            .arg(state_.model.greenhouse_->get_length()).arg(state_.model.greenhouse_->get_width())
-            .arg(state_.model.greenhouse_->get_total_area())
-            .arg(static_cast<qulonglong>(state_.model.greenhouse_->get_bed_count()))
-            .arg(static_cast<qulonglong>(plant_count)).arg(static_cast<qulonglong>(mature_count))
-            .arg(static_cast<qulonglong>(dead_count)).arg(state_.model.greenhouse_->get_used_area())
-            .arg(state_.model.greenhouse_->get_free_area()));
+        const Greenhouse* greenhouse = state_.model.greenhouse_;
+        QString owner = "Не назначен";
+        const std::size_t active_greenhouse = state_.model.greenhouse_manager_.active_index();
+        if (active_greenhouse < state_.model.greenhouse_manager_.all().size()) {
+            const std::string& owner_name = state_.model.greenhouse_manager_.owner_at(active_greenhouse);
+            if (!owner_name.empty()) owner = QString::fromStdString(owner_name);
+        }
+        state_.widgets.greenhouse_summary_label_->setText(QString(
+            "<table width='100%' cellspacing='6'><tr>"
+            "<td bgcolor='#e7f0e5' style='padding:8px' width='50%'><span style='color:#55705a'>ОБЪЕКТ</span><br><b style='font-size:14pt'>%1</b><br>%2 × %3 м · высота %4 м</td>"
+            "<td bgcolor='#edf2f7' style='padding:8px'><span style='color:#55705a'>ПЛОЩАДЬ</span><br><b style='font-size:14pt'>%5 м²</b><br>Занято %6 м² · свободно %7 м²</td>"
+            "</tr><tr><td bgcolor='#f3eee5' style='padding:8px'><span style='color:#725a3c'>ГРЯДКИ И РАСТЕНИЯ</span><br><b style='font-size:13pt'>%8 грядок · %9 растений</b></td>"
+            "<td bgcolor='#f5eeee' style='padding:8px'><span style='color:#80504b'>СОСТОЯНИЕ УРОЖАЯ</span><br>Созрело: <b>%10</b> · погибло: <b>%11</b></td></tr>"
+            "<tr><td bgcolor='#edf3f0' style='padding:8px'><span style='color:#55705a'>ОТВЕТСТВЕННЫЙ ОПЕРАТОР</span><br><b>%12</b></td>"
+            "<td bgcolor='#f0f0f6' style='padding:8px'><span style='color:#5d5d78'>ЭНЕРГИЯ</span><br><b>%13 / %14</b></td></tr></table>")
+            .arg(QString::fromStdString(greenhouse->get_name()).toHtmlEscaped())
+            .arg(greenhouse->get_length()).arg(greenhouse->get_width()).arg(greenhouse->get_height())
+            .arg(greenhouse->get_total_area()).arg(greenhouse->get_used_area()).arg(greenhouse->get_free_area())
+            .arg(static_cast<qulonglong>(greenhouse->get_bed_count())).arg(static_cast<qulonglong>(plant_count))
+            .arg(static_cast<qulonglong>(mature_count)).arg(static_cast<qulonglong>(dead_count))
+            .arg(owner.toHtmlEscaped()).arg(greenhouse->get_current_energy(), 0, 'f', 1)
+            .arg(greenhouse->get_max_energy(), 0, 'f', 1));
     }
+    if (state_.widgets.greenhouse_area_map_) state_.widgets.greenhouse_area_map_->update();
 }
 
 void MainWindowCore::refresh_storage_view() {
+    const int previous_storage_scroll = state_.widgets.storage_list_widget_
+        ? state_.widgets.storage_list_widget_->verticalScrollBar()->value() : 0;
     state_.widgets.storage_list_widget_->clear();
     state_.widgets.storage_capacity_label_->setText(QString("Склад: %1 / %2 кг")
         .arg(state_.model.storage_.get_current_load()).arg(state_.model.storage_.get_capacity()));
@@ -355,14 +448,17 @@ void MainWindowCore::refresh_storage_view() {
     }
     for (auto& warehouse : state_.model.additional_warehouses_) {
         if (!warehouse.list || !warehouse.capacity_label) continue;
+        const int warehouse_scroll = warehouse.list->verticalScrollBar()->value();
         warehouse.list->clear();
         warehouse.capacity_label->setText(QString("%1: %2 / %3 кг")
             .arg(warehouse.name).arg(warehouse.storage.get_current_load(), 0, 'f', 1)
             .arg(warehouse.storage.get_capacity(), 0, 'f', 1));
         for (const auto& [resource, amount] : warehouse.storage.get_contents())
             warehouse.list->addItem(QString("%1: %2 кг").arg(QString::fromStdString(resource)).arg(amount, 0, 'f', 2));
+        warehouse.list->verticalScrollBar()->setValue(warehouse_scroll);
     }
     if (state_.widgets.procurement_list_widget_) {
+        const int orders_scroll = state_.widgets.procurement_list_widget_->verticalScrollBar()->value();
         state_.widgets.procurement_list_widget_->clear();
         for (const auto& order : state_.runtime.procurement_orders_) {
             state_.widgets.procurement_list_widget_->addItem(QString("%1 · %2 кг · склад: %3 · %4 · %5")
@@ -373,12 +469,15 @@ void MainWindowCore::refresh_storage_view() {
         }
         if (state_.runtime.procurement_orders_.empty())
             state_.widgets.procurement_list_widget_->addItem("Активных заказов нет");
+        state_.widgets.procurement_list_widget_->verticalScrollBar()->setValue(orders_scroll);
         if (state_.widgets.orders_filter_) {
             const QString needle = state_.widgets.orders_filter_->text().trimmed();
             for (int i = 0; i < state_.widgets.procurement_list_widget_->count(); ++i)
                 state_.widgets.procurement_list_widget_->item(i)->setHidden(!state_.widgets.procurement_list_widget_->item(i)->text().contains(needle, Qt::CaseInsensitive));
         }
     }
+    if (state_.widgets.storage_list_widget_)
+        state_.widgets.storage_list_widget_->verticalScrollBar()->setValue(previous_storage_scroll);
     if (state_.widgets.storage_filter_) {
         const QString needle = state_.widgets.storage_filter_->text().trimmed();
         for (int i = 0; i < state_.widgets.storage_list_widget_->count(); ++i)
@@ -387,6 +486,9 @@ void MainWindowCore::refresh_storage_view() {
 }
 
 void MainWindowCore::refresh_equipment_view() {
+    if (!state_.widgets.equipment_list_widget_) return;
+    const int previous_scroll = state_.widgets.equipment_list_widget_->verticalScrollBar()->value();
+    const int previous_row = state_.widgets.equipment_list_widget_->currentRow();
     state_.widgets.equipment_list_widget_->clear();
     for (std::size_t index = 0; index < state_.model.greenhouse_->get_equipment_count(); ++index) {
         const Equipment* equipment = state_.model.greenhouse_->get_equipment(index);
@@ -394,46 +496,78 @@ void MainWindowCore::refresh_equipment_view() {
         const bool repairing = equipment->get_repair_in_progress();
         const bool broken = equipment->get_is_broken();
         const QString repairers = equipment_repairer_names(*equipment);
-        QString row_text = QString("[%1] %2 (%3) | Износ: %4% | Запчасти для ремонта: %7 кг | %5%6")
-            .arg(equipment_category_label(*equipment))
-            .arg(QString::fromStdString(equipment->get_name()))
-            .arg(equipment_type_label(*equipment))
-            .arg(equipment->get_wear_level(), 0, 'f', 1)
-            .arg(equipment_status_text(*equipment, repairing, broken, repairers))
-            .arg(equipment_sensor_text(*equipment))
-            .arg(equipment->get_required_spare_parts(), 0, 'f', 2);
-        if (const auto* panel = dynamic_cast<const Solar_panel*>(equipment)) {
-            row_text += QString("\nВыработка: %1 ед. энергии/ч%2")
-                .arg(panel->get_generation_rate(), 0, 'f', 1)
-                .arg(panel->get_is_on() ? " | Генерация включена" : " | Выключена");
-        }
-        if (dynamic_cast<const Soil_conditioner_equipment*>(equipment)) {
-            row_text += equipment->get_is_on()
-                ? "\nСостояние регулятора кислотности: ВКЛЮЧЁН"
-                : "\nСостояние регулятора кислотности: ВЫКЛЮЧЕН";
-        }
-        if (equipment->get_type() == "Lighting") {
-            row_text += equipment->get_is_on()
-                ? "\nСостояние освещения: ВКЛЮЧЕНО"
-                : "\nСостояние освещения: ВЫКЛЮЧЕНО";
-        }
-        if (!broken && !repairing && equipment->get_wear_level() >= 10.0)
-            row_text += "\nДоступен плановый ремонт (износ не менее 10%)";
-        if (repairing) row_text += QString("\nРемонтники: %1").arg(repairers);
-
+        const QString equipment_name = QString::fromStdString(equipment->get_name());
+        const QString type_name = equipment_type_label(*equipment);
+        const QString state_name = repairing ? QString(" · ремонт") :
+            (broken ? QString(" · неисправно") : QString());
+        const QString row_text = QString("%1  ·  %2%3")
+            .arg(equipment_name.toHtmlEscaped(), type_name.toHtmlEscaped(), state_name);
         const bool repairable = broken || equipment->get_wear_level() >= 10.0;
         auto* item = make_parent_owned<QListWidgetItem>(row_text, state_.widgets.equipment_list_widget_);
         item->setData(Qt::UserRole + 2, static_cast<int>(std::clamp(equipment->get_wear_level(), 0.0, 100.0)));
-        item->setSizeHint(QSize(760, repairable ? 126 : 100));
+        item->setData(Qt::UserRole + 3, static_cast<qulonglong>(index));
         style_equipment_item(*item, broken, repairing);
         const bool toggleable = equipment->get_type() == "Lighting" ||
             equipment->get_type() == "Solar_panel" ||
-            equipment->get_type() == "Soil_conditioner_equipment" ||
             equipment->get_type() == "Sensor" || equipment->get_type() == "Light_sensor" ||
             equipment->get_type() == "CO2_sensor";
         add_equipment_control_row(this, state_.widgets.equipment_list_widget_, item,
-            row_text, repairable, repairing, toggleable, equipment->get_is_on(), index);
+            row_text, repairable, repairing, toggleable, equipment->get_is_on(), index,
+            [this](std::size_t equipment_index) {
+                if (!state_.model.greenhouse_ || equipment_index >= state_.model.greenhouse_->get_equipment_count()) return;
+                Equipment* target = state_.model.greenhouse_->get_equipment(equipment_index);
+                if (!target) return;
+                QDialog dialog(this);
+                dialog.setWindowTitle("Изменение оборудования");
+                dialog.setMinimumWidth(390);
+                auto* dialog_layout = make_parent_owned<QVBoxLayout>(&dialog);
+                auto* intro = make_parent_owned<QLabel>("Измените параметры выбранного оборудования. Тип и игровые характеристики устройства сохраняются.", &dialog);
+                intro->setWordWrap(true);
+                dialog_layout->addWidget(intro);
+                auto* form = make_parent_owned<QFormLayout>();
+                auto* name = make_parent_owned<QLineEdit>(QString::fromStdString(target->get_name()), &dialog);
+                auto* energy = make_parent_owned<QDoubleSpinBox>(&dialog);
+                energy->setRange(0.0, 100000.0); energy->setDecimals(2); energy->setSuffix(" ед./ч");
+                energy->setValue(target->get_energy_requirement());
+                auto* spare = make_parent_owned<QDoubleSpinBox>(&dialog);
+                spare->setRange(0.0, 100000.0); spare->setDecimals(2); spare->setSuffix(" кг");
+                spare->setValue(target->get_required_spare_parts());
+                form->addRow("Название:", name); form->addRow("Потребление энергии:", energy);
+                form->addRow("Запчасти для ремонта:", spare); dialog_layout->addLayout(form);
+                auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+                dialog_layout->addWidget(buttons);
+                connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+                connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+                if (dialog.exec() != QDialog::Accepted) return;
+                const QString new_name = name->text().trimmed();
+                if (new_name.isEmpty()) { QMessageBox::warning(this, "Некорректное название", "Название оборудования не может быть пустым."); return; }
+                target->set_name(new_name.toStdString()); target->set_energy_requirement(energy->value());
+                target->set_required_spare_parts(spare->value());
+                refresh_equipment_view(); save_current_data(false);
+                log(QString("Изменены параметры оборудования «%1».").arg(new_name));
+            },
+            [this](std::size_t equipment_index) {
+                if (!state_.model.greenhouse_ || equipment_index >= state_.model.greenhouse_->get_equipment_count()) return;
+                const Equipment* target = state_.model.greenhouse_->get_equipment(equipment_index);
+                if (!target) return;
+                const QString name = QString::fromStdString(target->get_name());
+                for (std::size_t op_index = 0; op_index < state_.model.schedule_.get_operation_count(); ++op_index) {
+                    const auto* operation = dynamic_cast<const Auto_operation*>(state_.model.schedule_.get_operation(op_index));
+                    if (operation && operation->get_equipment_index() >= static_cast<int>(equipment_index)) {
+                        QMessageBox::warning(this, "Оборудование используется", "Сначала удалите или переназначьте автооперацию, использующую это оборудование.");
+                        return;
+                    }
+                }
+                if (QMessageBox::question(this, "Удаление оборудования", QString("Удалить «%1»? Это действие нельзя отменить.").arg(name)) != QMessageBox::Yes) return;
+                state_.model.greenhouse_->remove_equipment(equipment_index);
+                refresh_equipment_view();
+                save_current_data(false);
+                log(QString("Оборудование «%1» удалено.").arg(name));
+            });
     }
+    if (previous_row >= 0 && previous_row < state_.widgets.equipment_list_widget_->count())
+        state_.widgets.equipment_list_widget_->setCurrentRow(previous_row);
+    state_.widgets.equipment_list_widget_->verticalScrollBar()->setValue(previous_scroll);
     if (state_.widgets.equipment_filter_) {
         const QString needle = state_.widgets.equipment_filter_->text().trimmed();
         for (int i = 0; i < state_.widgets.equipment_list_widget_->count(); ++i)
@@ -446,6 +580,8 @@ void MainWindowCore::refresh_humans_view() {
     auto* operators = state_.widgets.operators_table_widget_;
     auto* agronomists = state_.widgets.agronomists_table_widget_;
     if (!operators || !agronomists) return;
+    const int operators_scroll = operators->verticalScrollBar()->value();
+    const int agronomists_scroll = agronomists->verticalScrollBar()->value();
     operators->setRowCount(0);
     agronomists->setRowCount(0);
     bool current_user_is_admin = false;
@@ -467,11 +603,13 @@ void MainWindowCore::refresh_humans_view() {
         table->insertRow(row);
         auto* name_item = make_parent_owned<QTableWidgetItem>(full_name);
         name_item->setData(Qt::UserRole, static_cast<int>(i));
+        name_item->setTextAlignment(Qt::AlignCenter);
         table->setItem(row, 0, name_item);
         if (is_operator) {
             const auto* op = dynamic_cast<const Operator*>(h);
-            table->setItem(row, 1, make_parent_owned<QTableWidgetItem>(
-                op ? QString::number(op->get_access_level()) : QString("—")));
+            auto* access_item = make_parent_owned<QTableWidgetItem>(op ? QString::number(op->get_access_level()) : QString("—"));
+            access_item->setTextAlignment(Qt::AlignCenter);
+            table->setItem(row, 1, access_item);
         } else {
             const int age = std::max(0, current_year - static_cast<int>(h->get_birth_date()));
             const auto* agr = dynamic_cast<const Agronomist*>(h);
@@ -486,16 +624,20 @@ void MainWindowCore::refresh_humans_view() {
                     if (order.agronomist == h->get_full_name()) { status = order.waiting_for_space ? "Приёмка: нет места" : "Закупка / приёмка"; on_procurement = true; break; }
                 if (!on_procurement && is_agronomist_repairing(h->get_full_name())) status = "Занят";
             }
-            table->setItem(row, 1, make_parent_owned<QTableWidgetItem>(QString::number(age)));
-            table->setItem(row, 2, make_parent_owned<QTableWidgetItem>(QString("%1 лет").arg(experience)));
-            table->setItem(row, 3, make_parent_owned<QTableWidgetItem>(start_year ? QString::number(start_year) : "—"));
-            table->setItem(row, 4, make_parent_owned<QTableWidgetItem>(status));
+            for (const auto& cell : std::array<std::pair<int, QString>, 4>{{
+                    {1, QString::number(age)}, {2, QString("%1 лет").arg(experience)},
+                    {3, start_year ? QString::number(start_year) : "—"}, {4, status}}}) {
+                auto* item = make_parent_owned<QTableWidgetItem>(cell.second);
+                item->setTextAlignment(Qt::AlignCenter);
+                table->setItem(row, cell.first, item);
+            }
             table->setRowHeight(row, 48);
         }
         auto* actions = make_parent_owned<QWidget>(table);
         auto* action_layout = make_parent_owned<QHBoxLayout>(actions);
         action_layout->setContentsMargins(3, 2, 3, 2);
         action_layout->setSpacing(4);
+        action_layout->setAlignment(Qt::AlignCenter);
         auto* edit_button = make_parent_owned<QPushButton>("Изменить", actions);
         edit_button->setMinimumWidth(96);
         edit_button->setMaximumWidth(108);
@@ -504,7 +646,10 @@ void MainWindowCore::refresh_humans_view() {
         remove_button->setMinimumWidth(82);
         remove_button->setMaximumWidth(92);
         remove_button->setMinimumHeight(30);
-        remove_button->setVisible(current_user_is_admin && full_name != state_.model.current_operator_name_);
+        remove_button->setVisible(true);
+        remove_button->setEnabled(current_user_is_admin && full_name != state_.model.current_operator_name_);
+        if (!current_user_is_admin) remove_button->setToolTip("Удалять сотрудников может только администратор.");
+        else if (full_name == state_.model.current_operator_name_) remove_button->setToolTip("Нельзя удалить текущую учётную запись.");
         action_layout->addWidget(edit_button);
         action_layout->addWidget(remove_button);
         table->setCellWidget(row, is_operator ? 2 : 5, actions);
@@ -533,16 +678,33 @@ void MainWindowCore::refresh_humans_view() {
     };
     install_expand_behavior(operators);
     install_expand_behavior(agronomists);
+    operators->resizeColumnsToContents();
+    operators->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    agronomists->resizeColumnsToContents();
+    agronomists->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    agronomists->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
+    operators->resizeRowsToContents();
+    agronomists->resizeRowsToContents();
+    operators->setWordWrap(true);
+    agronomists->setWordWrap(true);
+    operators->setTextElideMode(Qt::ElideNone);
+    agronomists->setTextElideMode(Qt::ElideNone);
+    operators->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    agronomists->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    agronomists->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    agronomists->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
     operators->setAlternatingRowColors(true);
     agronomists->setAlternatingRowColors(true);
     agronomists->setMinimumHeight(260);
-    operators->setStyleSheet("QTableWidget { background: #fbfdfb; alternate-background-color: #edf4ee; gridline-color: #dce7de; border: 1px solid #d5e2d7; border-radius: 8px; } QHeaderView::section { background: #e4eee5; color: #294d37; font-weight: 700; padding: 6px; border: 0; }");
+    operators->setStyleSheet("QTableWidget { background: white; alternate-background-color: #f5f6f5; gridline-color: #d8ddda; border: 1px solid #cfd5d1; } QHeaderView::section { background: #ecefed; color: #26332b; font-weight: 600; padding: 5px; border: 1px solid #d4dad6; }");
     agronomists->setStyleSheet(operators->styleSheet());
     if (state_.widgets.operators_filter_) {
         const QString needle = state_.widgets.operators_filter_->text().trimmed();
         for (int r = 0; r < operators->rowCount(); ++r)
             operators->setRowHidden(r, !operators->item(r,0)->text().contains(needle, Qt::CaseInsensitive));
     }
+    operators->verticalScrollBar()->setValue(operators_scroll);
+    agronomists->verticalScrollBar()->setValue(agronomists_scroll);
     if (state_.widgets.agronomists_filter_) {
         const QString needle = state_.widgets.agronomists_filter_->text().trimmed();
         for (int r = 0; r < agronomists->rowCount(); ++r) {
@@ -556,6 +718,7 @@ void MainWindowCore::refresh_humans_view() {
 
 void MainWindowCore::refresh_schedule_view() {
     if (!state_.widgets.schedule_table_widget_) return;
+    const int previous_scroll = state_.widgets.schedule_table_widget_->verticalScrollBar()->value();
     state_.widgets.schedule_table_widget_->setRowCount(static_cast<int>(state_.model.schedule_.get_operation_count()));
     for (std::size_t i = 0; i < state_.model.schedule_.get_operation_count(); ++i) {
         const auto* auto_op = dynamic_cast<const Auto_operation*>(state_.model.schedule_.get_operation(i));
@@ -581,11 +744,15 @@ void MainWindowCore::refresh_schedule_view() {
             QString::number(auto_op->get_priority_level()), status
         }};
         for (std::size_t column = 0; column < values.size(); ++column) {
+            auto* cell = make_parent_owned<QTableWidgetItem>(values[column]);
+            cell->setTextAlignment(Qt::AlignCenter);
             state_.widgets.schedule_table_widget_->setItem(
-                static_cast<int>(i), static_cast<int>(column),
-                make_parent_owned<QTableWidgetItem>(values[column]));
+                static_cast<int>(i), static_cast<int>(column), cell);
         }
     }
+    state_.widgets.schedule_table_widget_->resizeColumnsToContents();
+    state_.widgets.schedule_table_widget_->horizontalHeader()->setStretchLastSection(true);
+    state_.widgets.schedule_table_widget_->resizeRowsToContents();
     if (state_.widgets.schedule_filter_) {
         const QString needle = state_.widgets.schedule_filter_->text().trimmed();
         for (int r = 0; r < state_.widgets.schedule_table_widget_->rowCount(); ++r) {
@@ -595,6 +762,8 @@ void MainWindowCore::refresh_schedule_view() {
             state_.widgets.schedule_table_widget_->setRowHidden(r, !row_text.contains(needle, Qt::CaseInsensitive));
         }
     }
+    state_.widgets.schedule_table_widget_->resizeRowsToContents();
+    state_.widgets.schedule_table_widget_->verticalScrollBar()->setValue(previous_scroll);
 }
 
 void MainWindowCore::handle_tree_item_clicked(QTreeWidgetItem *item, int column) {
@@ -607,7 +776,8 @@ void MainWindowCore::handle_tree_item_clicked(QTreeWidgetItem *item, int column)
             state_.model.current_selected_bed_ = state_.model.greenhouse_->get_bed(0);
             state_.model.is_bed_light_on_ = state_.model.current_selected_bed_->get_lighting_on();
             state_.widgets.beds_widget_->set_bed(state_.model.current_selected_bed_, state_.model.is_bed_light_on_, state_.model.time_manager_.get_total_hours());
-            state_.widgets.tab_widget_->setCurrentWidget(state_.widgets.beds_widget_);
+            if (state_.widgets.greenhouse_area_map_) state_.widgets.greenhouse_area_map_->update();
+            if (state_.widgets.tab_widget_) state_.widgets.tab_widget_->setCurrentWidget(state_.widgets.beds_widget_);
         }
         return;
     }
@@ -616,7 +786,8 @@ void MainWindowCore::handle_tree_item_clicked(QTreeWidgetItem *item, int column)
     state_.model.current_selected_bed_ = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
     state_.model.is_bed_light_on_ = state_.model.current_selected_bed_->get_lighting_on();
     state_.widgets.beds_widget_->set_bed(state_.model.current_selected_bed_, state_.model.is_bed_light_on_, state_.model.time_manager_.get_total_hours());
-    state_.widgets.tab_widget_->setCurrentWidget(state_.widgets.beds_widget_);
+    if (state_.widgets.tab_widget_) state_.widgets.tab_widget_->setCurrentWidget(state_.widgets.beds_widget_);
+    if (state_.widgets.greenhouse_area_map_) state_.widgets.greenhouse_area_map_->update();
     if (kind == "plant") {
         const int plant_index = item->data(0, Qt::UserRole + 1).toInt();
         if (plant_index < 0 || static_cast<std::size_t>(plant_index) >= state_.model.current_selected_bed_->get_plant_count()) return;
@@ -711,38 +882,38 @@ void MainWindowCore::handle_plant_lifecycle_action(int plant_index, Plant& plant
     }
 
     if (action == "remove_rotten") {
-        if (state_.model.current_selected_bed_ &&
-            !ensure_bed_agronomist_available(state_.model.current_selected_bed_)) return;
+        Bed* selected_bed = state_.model.current_selected_bed_;
+        if (!selected_bed) return;
+        if (!ensure_bed_agronomist_available(selected_bed)) return;
         if (!plant.get_is_dead()) {
             QMessageBox::information(this, "Удаление сгнившего растения", "Это растение ещё не погибло.");
             return;
         }
         const QString plant_type = QString::fromStdString(plant.get_type());
-        state_.model.current_selected_bed_->remove_plant(static_cast<std::size_t>(plant_index));
+        selected_bed->remove_plant(static_cast<std::size_t>(plant_index));
         log("Сгнившее растение удалено с грядки.");
         log_business_action("Удалено сгнившее растение «" + plant_type + "»");
-        if (state_.model.current_selected_bed_)
-            register_agronomist_action(state_.model.current_selected_bed_->get_agronomist_name());
+        register_agronomist_action(selected_bed->get_agronomist_name());
         refresh_all_views();
         return;
     }
 
     if (action == "collect") {
-        if (state_.model.current_selected_bed_ &&
-            !ensure_bed_agronomist_available(state_.model.current_selected_bed_)) return;
+        Bed* selected_bed = state_.model.current_selected_bed_;
+        if (!selected_bed) return;
+        if (!ensure_bed_agronomist_available(selected_bed)) return;
         if (!plant.get_is_mature() || plant.get_is_dead()) {
             QMessageBox::information(this, "Сбор урожая", "Растение ещё не готово к сбору.");
             return;
         }
         const QString plant_type = QString::fromStdString(plant.get_type());
         try {
-            Bed_care_service{}.collect_plant(*state_.model.current_selected_bed_,
+            Bed_care_service{}.collect_plant(*selected_bed,
                 static_cast<std::size_t>(plant_index), state_.model.storage_, 1.5,
                 [](Plant*) { /* The owning view refreshes after collection. */ });
             log("Растение собрано и отправлено на склад.");
             log_business_action("Сбор отдельного растения «" + plant_type + "»");
-            if (state_.model.current_selected_bed_)
-                register_agronomist_action(state_.model.current_selected_bed_->get_agronomist_name());
+            register_agronomist_action(selected_bed->get_agronomist_name());
             refresh_all_views();
             save_current_data(false);
         } catch (const Greenhouse_exception& error) {

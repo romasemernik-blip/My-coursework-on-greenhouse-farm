@@ -97,6 +97,7 @@ struct MainWindowWidgetState {
     QLabel* operator_label_ = nullptr;
     QLabel* weather_visual_label_ = nullptr;
     QLabel* greenhouse_summary_label_ = nullptr;
+    QWidget* greenhouse_area_map_ = nullptr;
     QLabel* storage_capacity_label_ = nullptr;
     QListWidget* storage_list_widget_ = nullptr;
     QLineEdit* storage_filter_ = nullptr;
@@ -227,12 +228,12 @@ private slots:
     void on_collect_to_storage_clicked();
     void on_water_clicked();
     void on_fertilize_clicked();
+    void on_apply_soil_conditioner_clicked();
     void on_toggle_bed_light_clicked();
     void on_remove_dead_clicked();
     void on_change_bed_agronomist_clicked();
     void on_tree_item_clicked(QTreeWidgetItem* item, int column);
     void on_plant_context_action(int plant_index, const QString& action);
-    void on_toggle_light_clicked();
     void on_repair_equipment_clicked();
     void on_toggle_selected_equipment_clicked();
     void on_add_equipment_clicked();
