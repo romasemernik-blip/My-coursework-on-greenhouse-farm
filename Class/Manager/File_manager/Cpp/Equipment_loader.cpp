@@ -24,12 +24,6 @@ double parse_finite_double(std::string_view value) {
         throw std::invalid_argument("Некорректное числовое значение.");
     return parsed;
 }
-int parse_integer(std::string_view value) {
-    std::size_t consumed = 0;
-    const int parsed = std::stoi(std::string(value), &consumed);
-    if (consumed != value.size()) throw std::invalid_argument("Некорректное целое число.");
-    return parsed;
-}
 bool parse_boolean(std::string_view value) {
     if (value == "1") return true;
     if (value == "0") return false;

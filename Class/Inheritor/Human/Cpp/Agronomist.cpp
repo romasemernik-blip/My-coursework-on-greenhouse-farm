@@ -44,8 +44,8 @@ void Agronomist::accrue_work_hours(double hours) {
     experience_years_ = static_cast<int>(worked_hours_ / (365.0 * 24.0));
 }
 void Agronomist::restore_worked_hours(double hours) {
-    constexpr double maximum_worked_hours = 100.0 * 365.0 * 24.0;
-    if (!std::isfinite(hours) || hours < 0.0 || hours > maximum_worked_hours)
+    if (constexpr double maximum_worked_hours = 100.0 * 365.0 * 24.0;
+        !std::isfinite(hours) || hours < 0.0 || hours > maximum_worked_hours)
         throw Invalid_argument_exception("worked_hours", "Накопленное рабочее время должно находиться в диапазоне от 0 до 100 лет.");
     worked_hours_ = std::max(hours, static_cast<double>(experience_years_) * 365.0 * 24.0);
     experience_years_ = static_cast<int>(worked_hours_ / (365.0 * 24.0));

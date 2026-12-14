@@ -80,14 +80,16 @@ struct MainWindowProcurementOrder {
 
 struct MainWindowRuntimeState {
     double weather_timer_ = 0.0;
-    std::map<std::string, std::vector<qint64>> agronomist_action_times_;
-    std::map<std::string, qint64> agronomist_rest_until_;
+    std::map<std::string, std::vector<qint64>, std::less<>> agronomist_action_times_;
+    std::map<std::string, qint64, std::less<>> agronomist_rest_until_;
     std::vector<MainWindowProcurementOrder> procurement_orders_;
     QTimer* game_timer_ = nullptr;
     Auto_save_manager auto_save_manager_;
 };
 
-struct MainWindowWidgetState {
+// Разделение указателей представления на небольшие группы упрощает поддержку
+// состояния окна. Публичный доступ к именам полей сохраняется через наследование.
+struct MainWindowPrimaryWidgets {
     QTreeWidget* tree_widget_ = nullptr;
     QTabWidget* tab_widget_ = nullptr;
     QTabWidget* warehouses_tabs_ = nullptr;
@@ -98,8 +100,9 @@ struct MainWindowWidgetState {
     QLabel* weather_visual_label_ = nullptr;
     QLabel* greenhouse_summary_label_ = nullptr;
     QWidget* greenhouse_area_map_ = nullptr;
-    QLabel* storage_capacity_label_ = nullptr;
-    QListWidget* storage_list_widget_ = nullptr;
+};
+
+struct MainWindowFilterWidgets {
     QLineEdit* storage_filter_ = nullptr;
     QLineEdit* orders_filter_ = nullptr;
     QLineEdit* equipment_filter_ = nullptr;
@@ -107,6 +110,11 @@ struct MainWindowWidgetState {
     QLineEdit* operators_filter_ = nullptr;
     QLineEdit* agronomists_filter_ = nullptr;
     QLineEdit* schedule_filter_ = nullptr;
+};
+
+struct MainWindowDataWidgets {
+    QLabel* storage_capacity_label_ = nullptr;
+    QListWidget* storage_list_widget_ = nullptr;
     QListWidget* equipment_list_widget_ = nullptr;
     QTableWidget* operators_table_widget_ = nullptr;
     QTableWidget* agronomists_table_widget_ = nullptr;
@@ -118,6 +126,10 @@ struct MainWindowWidgetState {
     QPushButton* plant_collect_button_ = nullptr;
     QPushButton* plant_remove_button_ = nullptr;
 };
+
+struct MainWindowWidgetState : MainWindowPrimaryWidgets,
+                               MainWindowFilterWidgets,
+                               MainWindowDataWidgets {};
 
 struct MainWindowScheduleRecord {
     std::string name;
@@ -147,8 +159,10 @@ public:
     explicit MainWindowCore(QWidget* parent = nullptr);
     ~MainWindowCore() override;
 
-protected:
+private:
     std::function<bool()> recovery_callback_;
+
+protected:
     void setup_ui();
     void refresh_all_views();
     void refresh_plant_catalog_view();

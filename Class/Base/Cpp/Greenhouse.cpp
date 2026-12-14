@@ -76,8 +76,7 @@ double Greenhouse::get_free_area() const noexcept {
 }
 
 void Greenhouse::add_bed(std::unique_ptr<Bed> bed) {
-    constexpr std::size_t maximum_beds = 40;
-    if (beds_.size() >= maximum_beds)
+    if (constexpr std::size_t maximum_beds = 40; beds_.size() >= maximum_beds)
         throw Invalid_argument_exception("bed_limit", "В одной теплице можно разместить не более 40 грядок.");
     if (!bed) throw Invalid_argument_exception("bed", "must not be null");
 

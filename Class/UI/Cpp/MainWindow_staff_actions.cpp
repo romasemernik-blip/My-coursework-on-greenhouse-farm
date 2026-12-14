@@ -153,7 +153,7 @@ void MainWindow::on_add_human_clicked() {
     form->addRow("Пароль:", password_edit);
     form->addRow("Повтор пароля:", confirm_password_edit);
 
-    auto update_role_fields = [role_box, shift_box, access_level, start_year, experience, login_edit, password_edit, confirm_password_edit, birth_year]() {
+    auto update_role_fields = [role_box, shift_box, access_level, start_year, experience, login_edit, password_edit, confirm_password_edit]() {
         const bool is_operator = role_box->currentData().toString() == "Operator";
         shift_box->setVisible(is_operator);
         access_level->setVisible(is_operator);

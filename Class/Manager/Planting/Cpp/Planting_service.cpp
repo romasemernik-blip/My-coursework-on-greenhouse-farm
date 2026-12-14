@@ -31,8 +31,11 @@ std::vector<Plant*> Planting_service::plant(Bed& bed, const Plant_type_data& typ
     }
     std::vector<std::size_t> chosen_slots;
     chosen_slots.reserve(count);
+    // Нормализуем пользовательский индекс до сложения: это исключает
+    // переполнение size_t при очень большом значении preferred_slot.
+    const std::size_t start_slot = preferred_slot % capacity;
     for (std::size_t offset = 0; offset < capacity && chosen_slots.size() < count; ++offset) {
-        const std::size_t slot = (preferred_slot + offset) % capacity;
+        const std::size_t slot = (start_slot + offset) % capacity;
         if (!occupied[slot]) { occupied[slot] = true; chosen_slots.push_back(slot); }
     }
     if (chosen_slots.size() != count)

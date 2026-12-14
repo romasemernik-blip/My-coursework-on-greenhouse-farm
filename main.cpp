@@ -42,13 +42,15 @@ public:
             recover(QString::fromUtf8(error.what()));
             return false;
         } catch (...) {
+            // Последняя граница защиты Qt event loop: неизвестные исключения
+            // не должны покидать QApplication::notify и завершать процесс.
             recover(QStringLiteral("Неизвестная ошибка при обработке события интерфейса."));
             return false;
         }
     }
 
 private:
-    void recover(const QString& message) {
+    void recover(const QString& message) const {
         static bool recovery_in_progress = false;
         if (recovery_in_progress) return;
         recovery_in_progress = true;
@@ -83,6 +85,8 @@ int main(int argc, char *argv[]) {
             "Не удалось запустить программу. Ошибка обработана: " + QString::fromUtf8(error.what()));
         return 1;
     } catch (...) {
+        // Граница запуска приложения: сообщаем об неизвестном исключении,
+        // не позволяя ему выйти из main().
         QMessageBox::critical(nullptr, "Ошибка запуска",
             "Не удалось запустить программу из-за неизвестной ошибки.");
         return 1;

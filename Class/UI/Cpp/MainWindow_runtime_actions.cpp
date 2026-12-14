@@ -73,6 +73,7 @@
 #include <functional>
 #include <utility>
 #include <vector>
+#include <string_view>
 
 namespace {
 using Plant_state_snapshot = std::vector<std::pair<bool, bool>>;
@@ -533,11 +534,11 @@ const Human* OperatorLoginWorkflow::find_operator(const std::string& operator_na
 bool OperatorLoginWorkflow::ensure_greenhouse_access(const Human* selected_person, const std::string& operator_name) {
     const std::size_t active_index = state_.model.greenhouse_manager_.active_index();
     if (active_index >= state_.model.greenhouse_manager_.all().size()) return true;
-    const std::string& owner = state_.model.greenhouse_manager_.owner_at(active_index);
+    const std::string_view owner = state_.model.greenhouse_manager_.owner_at(active_index);
     if (!owner.empty()) {
         if (owner == operator_name) return true;
         QMessageBox::warning(parent_, "Доступ к теплице запрещён",
-            "Эта теплица закреплена за оператором «" + QString::fromStdString(owner) +
+            "Эта теплица закреплена за оператором «" + QString::fromUtf8(owner.data(), static_cast<int>(owner.size())) +
             "». Войти в неё под другим оператором нельзя.");
         return false;
     }

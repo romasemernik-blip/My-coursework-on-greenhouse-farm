@@ -41,7 +41,6 @@ std::size_t Bed_care_service::collect_mature(Bed& bed, Storage& storage, double 
     if (harvested.empty()) return 0;
     std::map<std::string, std::size_t, std::less<>> crop_counts;
     for (const Plant* plant : harvested) ++crop_counts[plant->get_type()];
-    const double total_yield = amount_per_plant * static_cast<double>(harvested.size());
     if (const double total_yield = amount_per_plant * static_cast<double>(harvested.size());
         total_yield > storage.get_free_space()) {
         throw Storage_overflow_exception(total_yield, storage.get_free_space());

@@ -52,6 +52,32 @@ std::string decode_field(std::string_view value) {
     }
     return out;
 }
+
+bool append_manifest_entry(std::string_view line, bool version_one,
+                           std::vector<Greenhouse_entry>& entries) {
+    const std::size_t separator = line.find('\t');
+    if (separator == std::string_view::npos) return false;
+
+    const std::string name = decode_field(line.substr(0, separator));
+    const std::size_t owner_separator = line.find('\t', separator + 1);
+    if (!version_one && owner_separator == std::string_view::npos) return false;
+
+    const std::size_t directory_length = owner_separator == std::string_view::npos
+        ? std::string_view::npos : owner_separator - separator - 1;
+    std::string directory = decode_field(line.substr(separator + 1, directory_length));
+    std::string owner = owner_separator == std::string_view::npos
+        ? std::string{} : decode_field(line.substr(owner_separator + 1));
+    if (name.empty() || directory.empty()) return false;
+
+    const bool duplicate_directory = std::any_of(entries.begin(), entries.end(),
+        [&directory](const Greenhouse_entry& entry) {
+            return entry.data_directory == directory;
+        });
+    if (duplicate_directory) return false;
+
+    entries.push_back({name, std::move(directory), std::move(owner)});
+    return true;
+}
 }
 
 bool Greenhouse_manager::add_greenhouse(std::string name, std::string directory) {
@@ -159,35 +185,27 @@ bool Greenhouse_manager::save_manifest(const std::string& path) const {
     return true;
 }
 bool Greenhouse_manager::load_manifest(const std::string& path) {
-    std::ifstream in(path_from_utf8(path));
-    if (!in) return false;
+    std::ifstream input(path_from_utf8(path));
+    if (!input) return false;
+
     std::string magic;
-    if (!std::getline(in, magic)) return false;
+    if (!std::getline(input, magic)) return false;
     const bool version_one = magic == "GREENHOUSE_REGISTRY_V1";
     if (!version_one && magic != "GREENHOUSE_REGISTRY_V2") return false;
+
     std::size_t active = static_cast<std::size_t>(-1);
-    if (!(in >> active)) return false;
-    in.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    if (!(input >> active)) return false;
+    input.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
     std::vector<Greenhouse_entry> loaded;
     std::string line;
-    while (std::getline(in, line)) {
+    while (std::getline(input, line)) {
         if (line.empty()) continue;
-        const auto sep = line.find('\t');
-        if (sep == std::string::npos) return false;
-        auto name = decode_field(line.substr(0, sep));
-        const auto owner_sep = line.find('\t', sep + 1);
-        if (!version_one && owner_sep == std::string::npos) return false;
-        auto dir = decode_field(line.substr(sep + 1,
-            owner_sep == std::string::npos ? std::string::npos : owner_sep - sep - 1));
-        auto owner = owner_sep == std::string::npos ? std::string{} : decode_field(line.substr(owner_sep + 1));
-        if (name.empty() || dir.empty()) return false;
-        if (std::any_of(loaded.begin(), loaded.end(), [&dir](const auto& entry) {
-                return entry.data_directory == dir;
-            })) return false;
-        loaded.push_back({std::move(name), std::move(dir), std::move(owner)});
+        if (!append_manifest_entry(std::string_view(line), version_one, loaded)) return false;
     }
-    if (!in.eof()) return false;
-    if (active != static_cast<std::size_t>(-1) && active >= loaded.size()) return false;
+    if (!input.eof() ||
+        (active != static_cast<std::size_t>(-1) && active >= loaded.size())) return false;
+
     greenhouses_ = std::move(loaded);
     greenhouse_models_.clear();
     greenhouse_models_.resize(greenhouses_.size());

@@ -23,8 +23,9 @@ System_logger::~System_logger() noexcept {
             file_.flush();
             file_.close();
         }
-    } catch (const std::ios_base::failure&) {
-        // Деструктор не должен передавать ошибку записи вызывающему коду.
+    } catch (const std::ios_base::failure& error) {
+        // Деструктор не передаёт ошибку записи вызывающему коду, но фиксирует её.
+        qWarning() << "System_logger: ошибка закрытия журнала:" << error.what();
     }
 }
 
