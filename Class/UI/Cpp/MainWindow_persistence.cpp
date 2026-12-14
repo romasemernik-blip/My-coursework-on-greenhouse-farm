@@ -89,8 +89,9 @@ void apply_schedule_field(MainWindowScheduleRecord& record,
 
 void MainWindowCore::save_schedule_data() const {
     if (state_.paths.current_save_folder_.isEmpty()) return;
-    std::ofstream out(path_from_utf8(QDir(state_.paths.current_save_folder_).filePath("schedule.txt").toUtf8().toStdString()), std::ios::trunc);
-    if (!out) return;
+    const std::string schedule_path = QDir(state_.paths.current_save_folder_).filePath("schedule.txt").toUtf8().toStdString();
+    std::ofstream out(path_from_utf8(schedule_path), std::ios::trunc);
+    if (!out) throw File_open_exception(schedule_path, "writing");
     out << "GREENHOUSE_SCHEDULE_V1\n";
     for (std::size_t i = 0; i < state_.model.schedule_.get_operation_count(); ++i) {
         const auto* op = dynamic_cast<const Auto_operation*>(state_.model.schedule_.get_operation(i));
@@ -109,6 +110,8 @@ void MainWindowCore::save_schedule_data() const {
             << "pending=" << (op->is_first_execution_pending() ? 1 : 0) << "\n"
             << "[/OPERATION]\n";
     }
+    out.flush();
+    if (!out) throw File_open_exception(schedule_path, "flushing");
 }
 
 void MainWindowCore::restore_schedule_operation(const MainWindowScheduleRecord& record) {

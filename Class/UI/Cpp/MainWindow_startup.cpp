@@ -47,6 +47,7 @@
 #include <QDate>
 #include <QFileInfo>
 #include <QFile>
+#include <QSaveFile>
 #include <QLabel>
 #include <QPixmap>
 #include <QMenu>
@@ -72,18 +73,211 @@
 #include <utility>
 
 namespace {
+bool validate_text_file(const QString& path, const QStringList& required_tokens,
+                        bool allow_empty, QString* error) {
+    const QFileInfo info(path);
+    if (!info.exists() || !info.isFile() || !info.isReadable()) {
+        if (error) *error = "Файл отсутствует или недоступен для чтения: " + path;
+        return false;
+    }
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        if (error) *error = "Не удалось открыть файл для проверки: " + path + " (" + file.errorString() + ")";
+        return false;
+    }
+    const QByteArray content = file.readAll();
+    if (file.error() != QFileDevice::NoError) {
+        if (error) *error = "Ошибка чтения файла: " + path + " (" + file.errorString() + ")";
+        return false;
+    }
+    if (!allow_empty && content.trimmed().isEmpty()) {
+        if (error) *error = "Файл пуст, хотя должен содержать данные: " + path;
+        return false;
+    }
+    for (const QString& token : required_tokens) {
+        if (!content.contains(token.toUtf8())) {
+            if (error) *error = "В файле отсутствует обязательная секция/маркер '" + token + "': " + path;
+            return false;
+        }
+    }
+    return true;
+}
+
+bool validate_section_file(const QString& path, const QString& open_marker,
+                           const QString& close_marker, QString* error) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        if (error) *error = "Не удалось проверить структуру файла: " + path;
+        return false;
+    }
+    const bool beds_file = open_marker == "[BED]";
+    bool inside_record = false;
+    bool inside_plant = false;
+    QTextStream input(&file);
+    int line_number = 0;
+    while (!input.atEnd()) {
+        const QString line = input.readLine().trimmed();
+        ++line_number;
+        if (line.isEmpty() || line.startsWith('#')) continue;
+        if (line == open_marker) {
+            if (inside_record) {
+                if (error) *error = QString("Вложенная секция %1 в строке %2 файла %3.").arg(open_marker).arg(line_number).arg(path);
+                return false;
+            }
+            inside_record = true;
+        } else if (line == close_marker) {
+            if (!inside_record || inside_plant) {
+                if (error) *error = QString("Лишняя или преждевременная закрывающая секция в строке %1 файла %2.").arg(line_number).arg(path);
+                return false;
+            }
+            inside_record = false;
+        } else if (line == "[PLANT]") {
+            if (!beds_file || !inside_record || inside_plant) {
+                if (error) *error = QString("Недопустимая секция растения в строке %1 файла %2.").arg(line_number).arg(path);
+                return false;
+            }
+            inside_plant = true;
+        } else if (line == "[/PLANT]") {
+            if (!inside_plant) {
+                if (error) *error = QString("Лишняя закрывающая секция растения в строке %1 файла %2.").arg(line_number).arg(path);
+                return false;
+            }
+            inside_plant = false;
+        } else if (line.startsWith('[') || line.endsWith(']')) {
+            if (error) *error = QString("Неизвестная секция %1 в строке %2 файла %3.").arg(line).arg(line_number).arg(path);
+            return false;
+        } else if (!inside_record || !line.contains('=')) {
+            if (error) *error = QString("Некорректная запись в строке %1 файла %2: ожидалось поле key=value внутри записи.").arg(line_number).arg(path);
+            return false;
+        }
+    }
+    if (inside_record || inside_plant) {
+        if (error) *error = "Не закрыта секция в файле: " + path;
+        return false;
+    }
+    return true;
+}
+
+bool validate_numeric_fields(const QString& path, const QStringList& numeric_keys, QString* error) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        if (error) *error = "Не удалось проверить числовые поля файла: " + path;
+        return false;
+    }
+    QTextStream input(&file);
+    int line_number = 0;
+    while (!input.atEnd()) {
+        const QString line = input.readLine().trimmed();
+        ++line_number;
+        const int separator = line.indexOf('=');
+        if (separator <= 0) continue;
+        const QString key = line.left(separator).trimmed();
+        const bool dynamic_numeric = key.startsWith("item_") || key.contains("_item_") ||
+            key.endsWith("_capacity") || key.endsWith("_amount") ||
+            key.endsWith("_hours") || key.endsWith("_waiting");
+        if (!numeric_keys.contains(key) && !dynamic_numeric) continue;
+        bool ok = false;
+        const double value = line.mid(separator + 1).trimmed().toDouble(&ok);
+        if (!ok || !std::isfinite(value)) {
+            if (error) *error = QString("Некорректное числовое значение в строке %1 файла %2 (поле %3).")
+                .arg(line_number).arg(path, key);
+            return false;
+        }
+    }
+    return true;
+}
+
 bool validate_source_folder(QWidget* parent, const QString& directory) {
     const QStringList required_files = {"beds.txt", "equipment.txt", "progress.txt"};
-    QStringList missing;
+    QStringList problems;
     for (const QString& name : required_files) {
-        const QFileInfo info(QDir(directory).filePath(name));
-        if (!info.exists() || !info.isFile() || !info.isReadable()) missing << name;
+        QString error;
+        const QString path = QDir(directory).filePath(name);
+        if (!validate_text_file(path, {}, true, &error)) problems << error;
     }
-    if (missing.isEmpty()) return true;
-    QMessageBox::warning(parent, "Неполный набор исходных данных",
-        "В выбранной папке отсутствуют или недоступны файлы:\n- " + missing.join("\n- ") +
-        "\n\nНужны beds.txt, equipment.txt и progress.txt. Отдельный обязательный файл people/humans.txt должен быть доступен при каждом запуске.");
+    QString progress_error;
+    if (!validate_text_file(QDir(directory).filePath("progress.txt"),
+            {"[TIME]", "[GREENHOUSE]", "[STORAGE]", "total_hours=", "capacity="}, false, &progress_error)) {
+        problems << progress_error;
+    }
+    QString structure_error;
+    const QString beds_path = QDir(directory).filePath("beds.txt");
+    const QString equipment_path = QDir(directory).filePath("equipment.txt");
+    const QStringList bed_numbers = {"row", "crop_row", "length", "width", "pos_x", "pos_y", "light_intensity", "lighting_on", "ph", "moisture", "readiness", "optimal_light", "height", "occupied_area", "water_req", "opt_temp", "opt_hum", "opt_ph", "opt_co2", "bed_slot", "growth_speed", "stage", "stage_prog", "stage_dur"};
+    const QStringList equipment_numbers = {"energy", "broken", "on", "wear", "repairing", "repair_hours", "required_spare_parts", "resource", "consumption", "brightness", "spectrum", "sensor_value", "generation_rate"};
+    if (!validate_section_file(beds_path, "[BED]", "[/BED]", &structure_error)) problems << structure_error;
+    if (!validate_numeric_fields(beds_path, bed_numbers, &structure_error)) problems << structure_error;
+    if (!validate_section_file(equipment_path, "[EQUIPMENT]", "[/EQUIPMENT]", &structure_error)) problems << structure_error;
+    if (!validate_numeric_fields(equipment_path, equipment_numbers, &structure_error)) problems << structure_error;
+    if (!validate_numeric_fields(QDir(directory).filePath("progress.txt"),
+            {"total_hours", "speed", "length", "width", "height", "max_energy", "current_energy", "capacity"}, &structure_error))
+        problems << structure_error;
+    const QString schedule_path = QDir(directory).filePath("schedule.txt");
+    if (QFileInfo::exists(schedule_path)) {
+        QString error;
+        if (!validate_text_file(schedule_path, {"GREENHOUSE_SCHEDULE_V1"}, false, &error)) problems << error;
+    }
+    const QString config_path = QDir(directory).filePath("greenhouse.txt");
+    if (QFileInfo::exists(config_path)) {
+        QString error;
+        if (!validate_text_file(config_path, {"length=", "width=", "height=", "max_energy="}, false, &error)) problems << error;
+        else if (!validate_numeric_fields(config_path, {"length", "width", "height", "max_energy"}, &error)) problems << error;
+    }
+    if (problems.isEmpty()) return true;
+    QMessageBox::warning(parent, "Проверка файлов теплицы не пройдена",
+        "Программа обнаружила проблемы в файлах данных. Они не будут загружены, чтобы не повредить текущее состояние:\n\n- " + problems.join("\n- "));
     return false;
+}
+
+bool write_text_atomically(const QString& path, const QByteArray& data, QString* error) {
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        if (error) *error = "Не удалось создать файл " + path + ": " + file.errorString();
+        return false;
+    }
+    if (file.write(data) != data.size()) {
+        if (error) *error = "Не удалось полностью записать файл " + path + ": " + file.errorString();
+        file.cancelWriting();
+        return false;
+    }
+    if (!file.commit()) {
+        if (error) *error = "Не удалось завершить сохранение файла " + path + ": " + file.errorString();
+        return false;
+    }
+    return true;
+}
+
+bool configure_greenhouse_shared_files(MainWindowState& state, const QString& directory,
+                                       QString* error) {
+    const QString app_data = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString legacy_people = QDir(app_data).filePath("people/humans.txt");
+    const QString legacy_farm_data = QDir(app_data).filePath("farm_data");
+    const QString legacy_state = QDir(legacy_farm_data).filePath("farm_state.txt");
+    const QString legacy_auth = QDir(legacy_farm_data).filePath("auth.txt");
+
+    state.paths.farm_data_directory_ = directory;
+    state.paths.farm_humans_path_ = QDir(directory).filePath("humans.txt");
+    state.paths.farm_state_path_ = QDir(directory).filePath("farm_state.txt");
+    const QString auth_path = QDir(directory).filePath("auth.txt");
+
+    const auto copy_legacy_file = [error](const QString& source, const QString& destination) {
+        if (QFileInfo::exists(destination) || !QFileInfo::exists(source)) return true;
+        if (QFile::copy(source, destination)) return true;
+        if (error) *error = "Не удалось перенести системный файл " + source + " в папку теплицы: " + destination;
+        return false;
+    };
+    if (!copy_legacy_file(legacy_people, state.paths.farm_humans_path_) ||
+        !copy_legacy_file(legacy_state, state.paths.farm_state_path_) ||
+        !copy_legacy_file(legacy_auth, auth_path)) return false;
+
+    if (!QFileInfo::exists(state.paths.farm_state_path_)) {
+        if (!write_text_atomically(state.paths.farm_state_path_,
+                "capacity=500\ntotal_hours=0\nspeed=1\nwarehouse_count=0\norder_count=0\n", error)) return false;
+    }
+    if (!QFileInfo::exists(auth_path)) {
+        if (!write_text_atomically(auth_path, QByteArray{}, error)) return false;
+    }
+    return true;
 }
 
 bool ensure_shared_human_file(QWidget* parent, const MainWindowState& state,
@@ -93,7 +287,7 @@ bool ensure_shared_human_file(QWidget* parent, const MainWindowState& state,
             "Выберите файл общего персонала", QDir(directory).absolutePath(), "Файлы сотрудников (*.txt)");
         !source.isEmpty() && QFile::copy(source, state.paths.farm_humans_path_)) return true;
     QMessageBox::warning(parent, "Нет обязательного файла персонала",
-        "Для запуска обязательно нужен отдельный файл humans.txt. Выберите актуальный файл сотрудников из папки people.");
+        "Для запуска обязательно нужен файл humans.txt. Выберите файл сотрудников, который относится к этой теплице.");
     return false;
 }
 
@@ -216,6 +410,13 @@ MainWindowCore::MainWindowCore(QWidget *parent) : QMainWindow(parent) {
         QToolButton { background: #edf5ef; color: #285a3d; border: 1px solid #d1e2d4; border-radius: 8px; padding: 7px 10px; }
         QToolButton:hover { background: #dcefe1; }
         QListWidget, QTreeWidget, QTableWidget, QTextEdit, QPlainTextEdit { background: #ffffff; border: 1px solid #d6e2d7; border-radius: 10px; padding: 7px; selection-background-color: #d8efdf; selection-color: #174f32; alternate-background-color: #f7faf7; }
+        QTableWidget::item { padding: 5px; border-bottom: 1px solid #edf2ed; }
+        QTableWidget::item:hover { background: #eef6ef; }
+        QTableWidget::item:selected { background: #d8efdf; color: #174f32; }
+        QScrollBar:vertical { background: #eef3ee; width: 12px; margin: 2px; border-radius: 6px; }
+        QScrollBar::handle:vertical { background: #b7cbbb; min-height: 28px; border-radius: 6px; }
+        QScrollBar::handle:vertical:hover { background: #8eaf96; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit, QDateTimeEdit { background: #ffffff; border: 1px solid #cbd9ce; border-radius: 8px; padding: 7px 9px; selection-background-color: #cce8d3; }
         QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QDateEdit:focus { border: 2px solid #69ad80; }
         QHeaderView::section { background: #eaf2eb; color: #365b43; border: none; border-bottom: 1px solid #d5e2d6; padding: 9px; font-weight: 700; }
@@ -278,19 +479,31 @@ MainWindow::MainWindow(QWidget* parent) : MainWindowCore(parent) {
 }
 
 bool MainWindow::initialize_startup() {
+    if (!QFileInfo::exists(state_.paths.farm_state_path_)) {
+        QString state_error;
+        if (!write_text_atomically(state_.paths.farm_state_path_,
+                "capacity=500\ntotal_hours=0\nspeed=1\nwarehouse_count=0\norder_count=0\n", &state_error)) {
+            QMessageBox::critical(this, "Ошибка системного файла", state_error);
+            return false;
+        }
+    }
     QMessageBox choice(this);
     choice.setWindowTitle("Запуск тепличного хозяйства");
     choice.setText("Как вы хотите начать работу?");
     choice.setInformativeText(
-        "С начала без загрузки — создать новое хозяйство и настроить администратора.\n"
-        "С загрузкой — импортировать исходные файлы из выбранной папки.\n"
-        "Продолжить работу — восстановить ранее сохранённое хозяйство и теплицу.");
-    const QPushButton* fresh_button = choice.addButton("С начала без загрузки", QMessageBox::AcceptRole);
-    const QPushButton* import_button = choice.addButton("С загрузкой", QMessageBox::ActionRole);
+        "Создать новую теплицу — начать отдельное хозяйство с чистыми данными.\n"
+        "Продолжить работу — открыть одну из ранее сохранённых теплиц.");
+    const QPushButton* fresh_button = choice.addButton("Создать новую теплицу", QMessageBox::AcceptRole);
     const QPushButton* continue_button = choice.addButton("Продолжить работу", QMessageBox::YesRole);
     choice.addButton("Выход", QMessageBox::RejectRole);
     choice.exec();
     const QAbstractButton* selected = choice.clickedButton();
+    if (QFileInfo::exists(state_.paths.greenhouse_registry_path_) &&
+        !state_.model.greenhouse_manager_.load_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString())) {
+        QMessageBox::critical(this, "Повреждён каталог теплиц",
+            "Файл greenhouses_registry.txt повреждён или имеет неизвестный формат. Программа не будет изменять каталог, пока он не будет восстановлен.");
+        return false;
+    }
 
     if (selected == fresh_button) {
         if (!create_initial_farm_without_files()) return false;
@@ -302,11 +515,10 @@ bool MainWindow::initialize_startup() {
     }
 
     if (selected == continue_button) {
-        state_.model.greenhouse_manager_.load_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
         const auto entries = state_.model.greenhouse_manager_.all();
         if (entries.empty()) {
             QMessageBox::information(this, "Нет сохранённых теплиц",
-                "В реестре пока нет теплиц. Выберите «С загрузкой» или создайте хозяйство с начала.");
+                "Сохранённых теплиц пока нет. Создайте новую теплицу.");
             return false;
         }
         QStringList labels;
@@ -330,34 +542,7 @@ bool MainWindow::initialize_startup() {
         return true;
     }
 
-    if (selected != import_button) return false;
-    while (true) {
-        const QString dir = QFileDialog::getExistingDirectory(
-            this, "Шаг 1 из 2 — выберите папку исходных данных", QString(),
-            QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
-        if (dir.isEmpty()) {
-            if (state_.model.sys_log_) state_.model.sys_log_->log("Запуск отменён: папка исходных данных не выбрана.");
-            return false;
-        }
-        if (!load_source_folder(dir)) {
-            if (const auto retry = QMessageBox::question(this, "Не удалось загрузить исходные данные",
-                    "Проверьте папку и обязательные файлы. Повторить выбор папки?",
-                    QMessageBox::Retry | QMessageBox::Cancel, QMessageBox::Retry);
-                retry != QMessageBox::Retry) {
-                return false;
-            }
-            continue;
-        }
-        if (!select_operator_dialog(true)) {
-            if (state_.model.sys_log_) state_.model.sys_log_->log("Запуск отменён: оператор не выбран.");
-            return false;
-        }
-        start_simulation_timer();
-        state_.runtime.auto_save_manager_.start(5000, [this]() { save_current_data(false); });
-        log("Исходные данные загружены. Рабочая смена началась.");
-        if (state_.model.sys_log_) state_.model.sys_log_->log("Запуск завершён успешно. Текущий оператор: " + state_.model.current_operator_name_.toUtf8().toStdString());
-        return true;
-    }
+    return false;
 }
 
 bool MainWindow::create_initial_farm_without_files() {
@@ -388,10 +573,12 @@ bool MainWindow::create_initial_farm_without_files() {
     password_confirm.setEchoMode(QLineEdit::Password);
     password_confirm.setMaxLength(50);
     QSpinBox birth;
-    birth.setRange(1950, QDate::currentDate().year() - 18);
+    // Как и в форме добавления персонала, не ограничиваем ввод диапазоном:
+    // неверное значение должно быть явно отклонено с сообщением, а не исправлено Qt.
+    birth.setRange(1, 9999);
     birth.setValue(1985);
     QDoubleSpinBox capacity;
-    capacity.setRange(1.0, 100000000.0); capacity.setDecimals(1); capacity.setValue(1000.0); capacity.setSuffix(" кг");
+    capacity.setRange(1.0, 1000000.0); capacity.setDecimals(1); capacity.setValue(1000.0); capacity.setSuffix(" кг");
     greenhouse_name.setText("Теплица 1");
     form.addRow("Имя администратора:", &first);
     form.addRow("Фамилия:", &last);
@@ -412,39 +599,62 @@ bool MainWindow::create_initial_farm_without_files() {
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     while (dialog.exec() == QDialog::Accepted) {
+    if (birth.value() < 1950 || birth.value() > QDate::currentDate().year() - 18) {
+        QMessageBox::warning(this, "Некорректный год рождения",
+            QString("Укажите год рождения от 1950 до %1. Значение не будет изменено автоматически.")
+                .arg(QDate::currentDate().year() - 18));
+        birth.setFocus();
+        continue;
+    }
+
     if (first.text().trimmed().isEmpty() || last.text().trimmed().isEmpty() || login.text().trimmed().isEmpty() ||
         !password_pattern.match(password.text()).hasMatch() || password.text() != password_confirm.text() || greenhouse_name.text().trimmed().isEmpty()) {
         QMessageBox::warning(this, "Недопустимый тип аргумента", "Пароль должен содержать 8–50 символов: латинские буквы, цифры или !@#$%^&*()_+=.,:;?-. Пробелы и другие символы не допускаются. Проверьте остальные поля.");
         continue;
     }
 
-    const QString farm_root = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/greenhouses";
-    const QString dir = QDir(farm_root).filePath("greenhouse_1");
-    if (!QDir().mkpath(dir)) { QMessageBox::critical(this, "Ошибка", "Не удалось создать каталог теплицы."); return false; }
-    const QString template_directory = QDir(QCoreApplication::applicationDirPath()).filePath("project_data/greenhouse_template");
-    const QStringList files = {"beds.txt", "equipment.txt", "progress.txt", "schedule.txt", "greenhouse.txt"};
-    for (const QString& name : files) {
-        const QString source = QDir(template_directory).filePath(name);
-        const QString destination = QDir(dir).filePath(name);
-        const QFileInfo existing_destination(destination);
-        const bool needs_template = !existing_destination.exists() || existing_destination.size() == 0;
-        if (!QFileInfo::exists(source)) {
-            QMessageBox::critical(this, "Ошибка начальных данных",
-                "В комплекте приложения отсутствует шаблонный файл: " + source);
+    const QString parent_directory = QFileDialog::getExistingDirectory(
+        this, "Выберите папку для сохранения новой теплицы",
+        QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
+    if (parent_directory.isEmpty()) return false;
+
+    const QString greenhouse_id = QString("greenhouse_%1").arg(QDateTime::currentMSecsSinceEpoch());
+    const QString dir = QDir(parent_directory).filePath(greenhouse_id);
+    if (QFileInfo::exists(dir) || !QDir().mkpath(dir)) {
+        QMessageBox::critical(this, "Ошибка создания", "Не удалось создать отдельную папку теплицы. Выберите другое место и повторите.");
+        return false;
+    }
+
+    const QString greenhouse_title = greenhouse_name.text().trimmed();
+    state_.paths.farm_data_directory_ = dir;
+    state_.paths.farm_humans_path_ = QDir(dir).filePath("humans.txt");
+    state_.paths.farm_state_path_ = QDir(dir).filePath("farm_state.txt");
+    const double energy_limit = 10000.0;
+    const QString progress = QString(
+        "[TIME]\ntotal_hours=0\nspeed=1\n\n[GREENHOUSE]\nname=%1\nlength=%2\nwidth=%3\nheight=4\nmax_energy=%4\ncurrent_energy=%4\n\n[STORAGE]\ncapacity=%5\n")
+        .arg(greenhouse_title).arg(greenhouse_length.value(), 0, 'f', 1)
+        .arg(greenhouse_width.value(), 0, 'f', 1).arg(energy_limit, 0, 'f', 1)
+        .arg(capacity.value(), 0, 'f', 1);
+    const QString greenhouse_config = QString(
+        "name=%1\nlength=%2\nwidth=%3\nheight=4\nmax_energy=%4\n")
+        .arg(greenhouse_title).arg(greenhouse_length.value(), 0, 'f', 1)
+        .arg(greenhouse_width.value(), 0, 'f', 1).arg(energy_limit, 0, 'f', 1);
+
+    QString file_error;
+    const QStringList empty_files = {"beds.txt", "equipment.txt"};
+    for (const QString& file_name : empty_files) {
+        if (!write_text_atomically(QDir(dir).filePath(file_name), QByteArray{}, &file_error)) {
+            QMessageBox::critical(this, "Ошибка создания файлов", file_error);
+            QDir(dir).removeRecursively();
             return false;
         }
-        if (needs_template) {
-            if (existing_destination.exists() && !QFile::remove(destination)) {
-                QMessageBox::critical(this, "Ошибка начальных данных",
-                    "Не удалось заменить пустой файл: " + destination);
-                return false;
-            }
-            if (!QFile::copy(source, destination)) {
-                QMessageBox::critical(this, "Ошибка начальных данных",
-                    "Не удалось скопировать начальный файл: " + name);
-                return false;
-            }
-        }
+    }
+    if (!write_text_atomically(QDir(dir).filePath("progress.txt"), progress.toUtf8(), &file_error) ||
+        !write_text_atomically(QDir(dir).filePath("schedule.txt"), "GREENHOUSE_SCHEDULE_V1\n", &file_error) ||
+        !write_text_atomically(QDir(dir).filePath("greenhouse.txt"), greenhouse_config.toUtf8(), &file_error)) {
+        QMessageBox::critical(this, "Ошибка создания файлов", file_error);
+        QDir(dir).removeRecursively();
+        return false;
     }
 
     Human_factory factory;
@@ -452,70 +662,86 @@ bool MainWindow::create_initial_farm_without_files() {
     initial_people.push_back(factory.create_operator(first.text().trimmed().toUtf8().toStdString(),
         last.text().trimmed().toUtf8().toStdString(), middle.text().trimmed().toUtf8().toStdString(),
         static_cast<std::size_t>(birth.value()), "M", "Day", 5));
-    initial_people.push_back(factory.create_agronomist("Ирина", "Садова", "Петровна", 1988, "F", 2015, 11));
-    initial_people.push_back(factory.create_agronomist("Алексей", "Миронов", "Сергеевич", 1990, "M", 2016, 10));
     try {
+        // В новой теплице создаётся только введённый пользователем администратор.
+        // Грядки, растения, оборудование, агрономы и складские запасы не заполняются автоматически.
         Human_loader::save(state_.paths.farm_humans_path_.toUtf8().toStdString(), initial_people);
-        QDir().mkpath(state_.paths.farm_data_directory_);
         Authorization_manager auth(QDir(state_.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
         const std::string full_name = initial_people.front()->get_full_name();
         const std::string login_value = login.text().trimmed().toUtf8().toStdString();
         const std::string password_value = password.text().toUtf8().toStdString();
-        if (std::string auth_error; !auth.create_account(
-                full_name, login_value, password_value, &auth_error)) {
-            throw Invalid_argument_exception("account", auth_error);
-        }
         std::string verified_operator;
-        if (!auth.authenticate_by_login(login_value, password_value, &verified_operator) ||
-            verified_operator != full_name) {
-            throw Invalid_argument_exception("account", "Контрольная проверка созданной учётной записи не пройдена.");
+        bool account_ready = auth.authenticate_by_login(login_value, password_value, &verified_operator)
+            && verified_operator == full_name;
+        if (!account_ready) {
+            std::string auth_error;
+            const bool saved = auth.has_account(full_name)
+                ? auth.update_account(full_name, login_value, password_value, &auth_error)
+                : auth.create_account(full_name, login_value, password_value, &auth_error);
+            if (!saved) throw Invalid_argument_exception("account", auth_error);
         }
-        if (!load_source_folder(dir)) { QMessageBox::warning(this, "Ошибка загрузки", "Проверьте файлы и повторите настройку."); continue; }
-        state_.model.greenhouse_->set_name(greenhouse_name.text().trimmed().toUtf8().toStdString());
+        verified_operator.clear();
+        if (!auth.authenticate_by_login(login_value, password_value, &verified_operator) || verified_operator != full_name)
+            throw Invalid_argument_exception("account", "Контрольная проверка созданной учётной записи не пройдена.");
+
+        // Состояние склада, сотрудники и учётная запись хранятся в папке этой теплицы.
+        // Никакие общие остатки, сотрудники или учётные записи старых хозяйств не подмешиваются.
+        const QString clean_shared_state = QString("capacity=%1\ntotal_hours=0\nspeed=1\nwarehouse_count=0\norder_count=0\n")
+            .arg(capacity.value(), 0, 'f', 1);
+        if (!write_text_atomically(state_.paths.farm_state_path_, clean_shared_state.toUtf8(), &file_error))
+            throw File_open_exception(state_.paths.farm_state_path_.toUtf8().toStdString(), file_error.toStdString());
+
+        // Реестр прежних теплиц сохраняем: новая запись получает отдельную папку
+        // и отдельный набор пустых файлов, старые модели не используются повторно.
+        state_.paths.current_save_folder_.clear();
+        if (!load_source_folder(dir)) {
+            state_.paths.current_save_folder_.clear();
+            state_.model.greenhouse_manager_.load_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+            QMessageBox::warning(this, "Ошибка создания", "Новая теплица не прошла проверку файлов. Предыдущие сохранения не изменены.");
+            return false;
+        }
+        state_.model.greenhouse_->set_name(greenhouse_title.toUtf8().toStdString());
         state_.model.greenhouse_->set_length(greenhouse_length.value());
         state_.model.greenhouse_->set_width(greenhouse_width.value());
+        state_.model.greenhouse_->set_height(4.0);
+        state_.model.greenhouse_->set_max_energy(energy_limit);
+        state_.model.greenhouse_->set_current_energy(energy_limit);
         state_.model.storage_.set_capacity(capacity.value());
         save_current_data(false);
         save_farm_shared_state();
-        state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
-        // Учётная запись уже проверена выше. Повторный показ окна входа здесь
-        // приводил к лишнему шагу авторизации сразу после успешной регистрации
-        // и создавал впечатление, что вход не работает.
+        QString save_validation_error;
+        if (!validate_text_file(QDir(dir).filePath("progress.txt"),
+                {"[TIME]", "[GREENHOUSE]", "[STORAGE]", "capacity="}, false, &save_validation_error) ||
+            !validate_text_file(QDir(dir).filePath("schedule.txt"), {"GREENHOUSE_SCHEDULE_V1"}, false, &save_validation_error) ||
+            !validate_text_file(state_.paths.farm_humans_path_, {"[HUMAN]", "[/HUMAN]"}, false, &save_validation_error) ||
+            !validate_text_file(state_.paths.farm_state_path_, {"capacity=", "total_hours=", "speed="}, false, &save_validation_error)) {
+            throw File_open_exception(dir.toUtf8().toStdString(), save_validation_error.toUtf8().toStdString());
+        }
+        if (!state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString()))
+            throw File_open_exception(state_.paths.greenhouse_registry_path_.toUtf8().toStdString(), "writing greenhouse registry");
+
         state_.model.current_operator_name_ = QString::fromStdString(verified_operator);
         const std::size_t active_greenhouse = state_.model.greenhouse_manager_.active_index();
         if (active_greenhouse < state_.model.greenhouse_manager_.all().size()) {
             state_.model.greenhouse_manager_.assign_owner(active_greenhouse, verified_operator);
-            state_.model.greenhouse_manager_.save_manifest(
-                state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+            if (!state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString()))
+                throw File_open_exception(state_.paths.greenhouse_registry_path_.toUtf8().toStdString(), "updating greenhouse registry");
         }
-        bool administrator = false;
-        for (const auto& person : state_.model.humans_) {
-            if (person && person->get_full_name() == verified_operator) {
-                const auto* op = dynamic_cast<const Operator*>(person.get());
-                administrator = op && op->get_access_level() >= 5;
-                break;
-            }
-        }
-        if (state_.widgets.operator_label_) {
-            state_.widgets.operator_label_->setText("Текущий оператор: " + state_.model.current_operator_name_ +
-                (administrator ? " (Администратор)" : ""));
-        }
-        if (state_.widgets.bottom_panel_) {
-            state_.widgets.bottom_panel_->set_speed_control_enabled(administrator);
-        }
-        if (state_.model.sys_log_) {
-            state_.model.sys_log_->log("Первичный вход выполнен автоматически после проверки новой учётной записи: " + verified_operator);
-        }
-        QMessageBox::information(this, "Хозяйство создано", "Первая теплица создана. Учётная запись администратора проверена, вход выполнен. Вместимость общего склада сохранена.");
+        if (state_.widgets.operator_label_) state_.widgets.operator_label_->setText("Текущий оператор: " + state_.model.current_operator_name_ + " (Администратор)");
+        if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->set_speed_control_enabled(true);
+        QMessageBox::information(this, "Новая теплица создана",
+            "Создана полностью пустая теплица. В ней нет грядок, растений, оборудования, агрономов и складских запасов.\n\nПапка сохранения:\n" + dir);
         return true;
     } catch (const Greenhouse_exception& error) {
-        QMessageBox::warning(this, "Ошибка исходных данных",
-            QString("Не удалось завершить действие: %1\nИсправьте данные и повторите.").arg(QString::fromUtf8(error.what())));
-        continue;
+        QMessageBox::warning(this, "Ошибка создания теплицы",
+            QString("Не удалось создать новую теплицу: %1\n\nПапка с ошибочными данными не будет использоваться.").arg(QString::fromUtf8(error.what())));
+        return false;
     } catch (const std::filesystem::filesystem_error& error) {
-        QMessageBox::warning(this, "Ошибка файловой системы",
-            QString("Не удалось выполнить файловую операцию: %1\nИсправьте путь и повторите.").arg(QString::fromUtf8(error.what())));
-        continue;
+        QMessageBox::warning(this, "Ошибка файловой системы", QString::fromUtf8(error.what()));
+        return false;
+    } catch (const std::exception& error) {
+        QMessageBox::critical(this, "Непредвиденная ошибка создания", QString::fromUtf8(error.what()));
+        return false;
     }
     }
     return false;
@@ -523,18 +749,51 @@ bool MainWindow::create_initial_farm_without_files() {
 
 bool MainWindow::load_source_folder(const QString& dir) {
     if (!validate_source_folder(this, dir)) return false;
-    if (!ensure_shared_human_file(this, state_, dir)) return false;
+    if (!state_.paths.current_save_folder_.isEmpty() && state_.paths.current_save_folder_ != dir)
+        save_current_data(false);
+
+    const QString previous_farm_data_directory = state_.paths.farm_data_directory_;
+    const QString previous_humans_path = state_.paths.farm_humans_path_;
+    const QString previous_state_path = state_.paths.farm_state_path_;
+    const auto restore_shared_paths = [this, &previous_farm_data_directory, &previous_humans_path, &previous_state_path]() {
+        state_.paths.farm_data_directory_ = previous_farm_data_directory;
+        state_.paths.farm_humans_path_ = previous_humans_path;
+        state_.paths.farm_state_path_ = previous_state_path;
+    };
+    QString path_setup_error;
+    if (!configure_greenhouse_shared_files(state_, dir, &path_setup_error)) {
+        restore_shared_paths();
+        QMessageBox::warning(this, "Ошибка подготовки системных файлов", path_setup_error);
+        return false;
+    }
+    if (!ensure_shared_human_file(this, state_, dir)) {
+        restore_shared_paths();
+        return false;
+    }
+    QString shared_error;
+    if (!validate_text_file(state_.paths.farm_humans_path_, {"[HUMAN]", "[/HUMAN]"}, false, &shared_error) ||
+        !validate_section_file(state_.paths.farm_humans_path_, "[HUMAN]", "[/HUMAN]", &shared_error) ||
+        !validate_numeric_fields(state_.paths.farm_humans_path_, {"birth", "start_year", "exp", "worked_hours", "access"}, &shared_error) ||
+        !validate_text_file(state_.paths.farm_plants_path_, {}, false, &shared_error) ||
+        !validate_section_file(state_.paths.farm_plants_path_, "[TYPE]", "[/TYPE]", &shared_error) ||
+        !validate_numeric_fields(state_.paths.farm_plants_path_, {"temp", "hum", "water", "speed", "occupied_area", "optimal_light"}, &shared_error) ||
+        !validate_text_file(state_.paths.farm_state_path_, {"capacity=", "total_hours=", "speed="}, false, &shared_error) ||
+        !validate_numeric_fields(state_.paths.farm_state_path_, {"capacity", "total_hours", "speed", "warehouse_count", "order_count"}, &shared_error)) {
+        restore_shared_paths();
+        QMessageBox::warning(this, "Проверка системных файлов не пройдена",
+            "Загрузка остановлена, чтобы не использовать повреждённые данные этой теплицы.\n\n" + shared_error);
+        return false;
+    }
 
     try {
-        if (!state_.paths.current_save_folder_.isEmpty() && state_.paths.current_save_folder_ != dir) {
-            save_current_data(false);
-        }
         activate_greenhouse_directory(state_, dir);
 
         if (!QFileInfo::exists(state_.paths.farm_plants_path_)) {
             throw File_open_exception(state_.paths.farm_plants_path_.toUtf8().toStdString(), "reading");
         }
         state_.model.file_manager_.load_plant_types(state_.paths.farm_plants_path_.toUtf8().toStdString());
+        if (state_.model.file_manager_.get_plant_types().empty())
+            throw Invalid_argument_exception("plant_types", "Справочник культур пуст или не содержит корректных записей [TYPE].");
         load_greenhouse_configuration(*state_.model.greenhouse_, dir);
         state_.model.file_manager_.load_all(dir.toUtf8().toStdString(), *state_.model.greenhouse_,
             state_.model.storage_, state_.model.time_manager_);
@@ -556,12 +815,14 @@ bool MainWindow::load_source_folder(const QString& dir) {
         const auto [operator_count, agronomist_count] = count_staff(state_.model.humans_);
         if (operator_count == 0) {
             QMessageBox::warning(this, "Нет операторов",
-                "В humans.txt не найден ни один сотрудник с role=Operator.");
+                "В файле humans.txt этой теплицы не найден ни один сотрудник с role=Operator.");
             return false;
         }
 
-        state_.model.greenhouse_manager_.save_manifest(
-            state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+        if (!state_.model.greenhouse_manager_.save_manifest(
+                state_.paths.greenhouse_registry_path_.toUtf8().toStdString())) {
+            throw File_open_exception(state_.paths.greenhouse_registry_path_.toUtf8().toStdString(), "writing greenhouse registry");
+        }
         state_.widgets.operator_label_->setText("Текущий оператор: Не выбран");
         refresh_all_views();
         if (state_.model.sys_log_) {
@@ -574,10 +835,20 @@ bool MainWindow::load_source_folder(const QString& dir) {
             .arg(state_.model.humans_.size()).arg(operator_count).arg(agronomist_count));
         return true;
     } catch (const Greenhouse_exception& error) {
+        restore_shared_paths();
         handle_exception(error, "Загрузка исходных данных из " + dir);
         return false;
     } catch (const std::filesystem::filesystem_error& error) {
+        restore_shared_paths();
         handle_exception(error, "Загрузка исходных данных из " + dir);
+        return false;
+    } catch (const std::exception& error) {
+        restore_shared_paths();
+        handle_exception(error, "Загрузка исходных данных из " + dir);
+        return false;
+    } catch (...) {
+        restore_shared_paths();
+        QMessageBox::critical(this, "Ошибка загрузки", "Произошла неизвестная ошибка при загрузке данных.");
         return false;
     }
 }
@@ -621,7 +892,9 @@ MainWindowCore::~MainWindowCore() {
 void MainWindow::closeEvent(QCloseEvent *event) {
     state_.runtime.auto_save_manager_.stop();
     save_current_data(false);
-    state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+    if (!state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString())) {
+        QMessageBox::critical(this, "Ошибка сохранения каталога", "Не удалось сохранить список теплиц. Проверьте права доступа к системной папке.");
+    }
     if (state_.model.sys_log_) state_.model.sys_log_->log("Пользователь закрыл окно программы.");
     event->accept();
 }

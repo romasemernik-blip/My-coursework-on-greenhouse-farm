@@ -4,6 +4,49 @@
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Humidity_sensor.h"
 #include "Class/Inheritor/Equipment/Header/Permanent_Equipment.h"
 #include <cmath>
+#include <cstddef>
+
+namespace {
+constexpr double bed_placement_step = 0.5;
+constexpr double geometry_epsilon = 1e-9;
+
+bool beds_overlap(double x, double y, double length, double width, const Bed& existing) {
+    const bool separated = x + length <= existing.get_position_x() + geometry_epsilon ||
+        existing.get_position_x() + existing.get_length() <= x + geometry_epsilon ||
+        y + width <= existing.get_position_y() + geometry_epsilon ||
+        existing.get_position_y() + existing.get_width() <= y + geometry_epsilon;
+    return !separated;
+}
+
+bool find_free_bed_position(const Collection<std::unique_ptr<Bed>>& beds,
+                            double greenhouse_length, double greenhouse_width,
+                            double bed_length, double bed_width,
+                            double& result_x, double& result_y) {
+    const auto x_steps = static_cast<std::size_t>(std::floor(greenhouse_length / bed_placement_step));
+    const auto y_steps = static_cast<std::size_t>(std::floor(greenhouse_width / bed_placement_step));
+    for (std::size_t y_step = 0; y_step <= y_steps; ++y_step) {
+        const double y = static_cast<double>(y_step) * bed_placement_step;
+        if (y + bed_width > greenhouse_width + geometry_epsilon) break;
+        for (std::size_t x_step = 0; x_step <= x_steps; ++x_step) {
+            const double x = static_cast<double>(x_step) * bed_placement_step;
+            if (x + bed_length > greenhouse_length + geometry_epsilon) break;
+            bool occupied = false;
+            for (const auto& existing : beds) {
+                if (existing && beds_overlap(x, y, bed_length, bed_width, *existing)) {
+                    occupied = true;
+                    break;
+                }
+            }
+            if (!occupied) {
+                result_x = x;
+                result_y = y;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+}
 
 Greenhouse::Greenhouse(std::string_view name, double length, double width, double height, double max_energy)
     {
@@ -33,39 +76,38 @@ double Greenhouse::get_free_area() const noexcept {
 }
 
 void Greenhouse::add_bed(std::unique_ptr<Bed> bed) {
-    if (const std::size_t maximum_beds = 40; beds_.size() >= maximum_beds)
+    constexpr std::size_t maximum_beds = 40;
+    if (beds_.size() >= maximum_beds)
         throw Invalid_argument_exception("bed_limit", "В одной теплице можно разместить не более 40 грядок.");
     if (!bed) throw Invalid_argument_exception("bed", "must not be null");
-    if (bed->get_length() <= 0.0 || bed->get_width() <= 0.0 ||
-        bed->get_length() > length_ || bed->get_width() > width_) {
+
+    const double bed_length = bed->get_length();
+    const double bed_width = bed->get_width();
+    if (bed_length <= 0.0 || bed_width <= 0.0 ||
+        bed_length > length_ || bed_width > width_) {
         throw Invalid_argument_exception("bed_dimensions", "Размеры грядки должны помещаться в теплицу.");
     }
+
     if (!bed->has_position()) {
-        bool placed = false;
-        for (double y = 0.0; y + bed->get_width() <= width_ + 1e-9 && !placed; y += 0.5) {
-            for (double x = 0.0; x + bed->get_length() <= length_ + 1e-9; x += 0.5) {
-                bool overlap = false;
-                for (const auto& existing : beds_) {
-                    const bool separated = x + bed->get_length() <= existing->get_position_x() + 1e-9 ||
-                        existing->get_position_x() + existing->get_length() <= x + 1e-9 ||
-                        y + bed->get_width() <= existing->get_position_y() + 1e-9 ||
-                        existing->get_position_y() + existing->get_width() <= y + 1e-9;
-                    if (!separated) { overlap = true; break; }
-                }
-                if (!overlap) { bed->set_position(x, y); placed = true; break; }
-            }
+        double free_x = 0.0;
+        double free_y = 0.0;
+        if (!find_free_bed_position(beds_, length_, width_, bed_length, bed_width, free_x, free_y)) {
+            throw Greenhouse_full_exception(static_cast<std::size_t>(bed->get_area()),
+                                            static_cast<std::size_t>(get_free_area()));
         }
-        if (!placed) throw Greenhouse_full_exception(static_cast<std::size_t>(bed->get_area()), static_cast<std::size_t>(get_free_area()));
+        bed->set_position(free_x, free_y);
     }
-    const double x = bed->get_position_x(), y = bed->get_position_y();
-    if (x + bed->get_length() > length_ + 1e-9 || y + bed->get_width() > width_ + 1e-9)
+
+    const double x = bed->get_position_x();
+    const double y = bed->get_position_y();
+    if (x < 0.0 || y < 0.0 || x + bed_length > length_ + geometry_epsilon ||
+        y + bed_width > width_ + geometry_epsilon) {
         throw Invalid_argument_exception("bed_position", "Грядка выходит за границы теплицы.");
+    }
     for (const auto& existing : beds_) {
-        const bool separated = x + bed->get_length() <= existing->get_position_x() + 1e-9 ||
-            existing->get_position_x() + existing->get_length() <= x + 1e-9 ||
-            y + bed->get_width() <= existing->get_position_y() + 1e-9 ||
-            existing->get_position_y() + existing->get_width() <= y + 1e-9;
-        if (!separated) throw Invalid_argument_exception("bed_position", "Выбранное место занято другой грядкой.");
+        if (existing && beds_overlap(x, y, bed_length, bed_width, *existing)) {
+            throw Invalid_argument_exception("bed_position", "Выбранное место занято другой грядкой.");
+        }
     }
     beds_.push_back(std::move(bed));
 }

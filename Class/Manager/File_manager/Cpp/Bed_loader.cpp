@@ -4,9 +4,23 @@
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
+#include <cmath>
 #include <string_view>
 
 namespace {
+double parse_finite_double(std::string_view value) {
+    std::size_t consumed = 0;
+    const double parsed = std::stod(std::string(value), &consumed);
+    if (consumed != value.size() || !std::isfinite(parsed))
+        throw std::invalid_argument("Некорректное числовое значение.");
+    return parsed;
+}
+int parse_integer(std::string_view value) {
+    std::size_t consumed = 0;
+    const int parsed = std::stoi(std::string(value), &consumed);
+    if (consumed != value.size()) throw std::invalid_argument("Некорректное целое число.");
+    return parsed;
+}
 void trim(std::string& value) {
     const auto first = value.find_first_not_of(" \t\r\n");
     if (first == std::string::npos) {
@@ -18,8 +32,8 @@ void trim(std::string& value) {
 }
 
 struct Plant_record {
-    std::string id = "id";
-    std::string type = "type";
+    std::string id;
+    std::string type;
     std::string visual_id;
     double optimal_light = 60.0;
     double growth_speed = 1.0;
@@ -51,72 +65,79 @@ struct Plant_record {
             normalized_progress /= 100.0;
         }
         plant->set_stage_progress(normalized_progress);
-        plant->set_stage_duration(stage_duration > 0.0 ? stage_duration : 100.0);
+        plant->set_stage_duration(stage_duration);
         return plant;
     }
 };
 
 void apply_bed_field(Bed& bed, std::string_view key, std::string_view value) {
-    if (key == "row") bed.set_numb_row(std::stoi(std::string(value)));
-    else if (key == "crop_row") bed.set_numb_crop_row(std::stoi(std::string(value)));
-    else if (key == "length") bed.set_length(std::stod(std::string(value)));
-    else if (key == "width") bed.set_width(std::stod(std::string(value)));
-    else if (key == "pos_x") bed.set_position(std::stod(std::string(value)), bed.has_position() ? bed.get_position_y() : 0.0);
-    else if (key == "pos_y") bed.set_position(bed.has_position() ? bed.get_position_x() : 0.0, std::stod(std::string(value)));
-    else if (key == "light_intensity") bed.set_light_intensity(std::stod(std::string(value)));
-    else if (key == "lighting_on") bed.set_lighting_on(std::stoi(std::string(value)) != 0);
+    if (key == "row") bed.set_numb_row(parse_integer(value));
+    else if (key == "crop_row") bed.set_numb_crop_row(parse_integer(value));
+    else if (key == "length") bed.set_length(parse_finite_double(value));
+    else if (key == "width") bed.set_width(parse_finite_double(value));
+    else if (key == "pos_x") bed.set_position(parse_finite_double(value), bed.has_position() ? bed.get_position_y() : 0.0);
+    else if (key == "pos_y") bed.set_position(bed.has_position() ? bed.get_position_x() : 0.0, parse_finite_double(value));
+    else if (key == "light_intensity") bed.set_light_intensity(parse_finite_double(value));
+    else if (key == "lighting_on") bed.set_lighting_on(parse_integer(value) != 0);
     else if (key == "agronomist") bed.set_agronomist_name(value);
-    else if (key == "ph") bed.set_soil_ph(std::stod(std::string(value)));
-    else if (key == "moisture") bed.set_moisture(std::stod(std::string(value)));
-    else if (key == "readiness") bed.set_readiness(std::stod(std::string(value)));
+    else if (key == "ph") bed.set_soil_ph(parse_finite_double(value));
+    else if (key == "moisture") bed.set_moisture(parse_finite_double(value));
+    else if (key == "readiness") bed.set_readiness(parse_finite_double(value));
 }
 
 void apply_plant_field(Plant_record& plant, std::string_view key, std::string_view value) {
     if (key == "id") plant.id = std::string(value);
     else if (key == "type") plant.type = std::string(value);
     else if (key == "visual_id") plant.visual_id = std::string(value);
-    else if (key == "optimal_light") plant.optimal_light = std::stod(std::string(value));
-    else if (key == "height") plant.height = std::stod(std::string(value));
-    else if (key == "occupied_area") static_cast<void>(std::stod(std::string(value)));
-    else if (key == "water_req") plant.water_requirement = std::stod(std::string(value));
-    else if (key == "opt_temp") plant.temperature = std::stod(std::string(value));
-    else if (key == "opt_hum") plant.humidity = std::stod(std::string(value));
-    else if (key == "opt_ph") plant.ph = std::stod(std::string(value));
-    else if (key == "opt_co2") plant.co2 = std::stod(std::string(value));
-    else if (key == "bed_slot") plant.bed_slot = std::stoi(std::string(value));
-    else if (key == "growth_speed") plant.growth_speed = std::stod(std::string(value));
-    else if (key == "stage") plant.stage = std::stoi(std::string(value));
-    else if (key == "stage_prog") plant.stage_progress = std::stod(std::string(value));
-    else if (key == "stage_dur") plant.stage_duration = std::stod(std::string(value));
+    else if (key == "optimal_light") plant.optimal_light = parse_finite_double(value);
+    else if (key == "height") plant.height = parse_finite_double(value);
+    else if (key == "occupied_area") static_cast<void>(parse_finite_double(value));
+    else if (key == "water_req") plant.water_requirement = parse_finite_double(value);
+    else if (key == "opt_temp") plant.temperature = parse_finite_double(value);
+    else if (key == "opt_hum") plant.humidity = parse_finite_double(value);
+    else if (key == "opt_ph") plant.ph = parse_finite_double(value);
+    else if (key == "opt_co2") plant.co2 = parse_finite_double(value);
+    else if (key == "bed_slot") plant.bed_slot = parse_integer(value);
+    else if (key == "growth_speed") plant.growth_speed = parse_finite_double(value);
+    else if (key == "stage") plant.stage = parse_integer(value);
+    else if (key == "stage_prog") plant.stage_progress = parse_finite_double(value);
+    else if (key == "stage_dur") plant.stage_duration = parse_finite_double(value);
 }
-void process_bed_line(const std::string& line, const std::string& path,
+void process_bed_line(std::string_view line, const std::string& path,
                       std::size_t line_number,
                       Collection<std::unique_ptr<Bed>>& result,
                       std::unique_ptr<Bed>& current_bed,
                       Plant_record& plant_record, bool& reading_plant) {
     if (line == "[BED]") {
+        if (current_bed) throw File_format_exception(path, line_number, "Вложенная запись грядки.");
         current_bed = std::make_unique<Bed>();
         reading_plant = false;
         return;
     }
     if (line == "[/BED]") {
+        if (!current_bed || reading_plant) throw File_format_exception(path, line_number, "Закрывающая секция грядки без корректной открывающей секции.");
         if (current_bed) result.push_back(std::move(current_bed));
         reading_plant = false;
         return;
     }
     if (line == "[PLANT]") {
+        if (!current_bed || reading_plant) throw File_format_exception(path, line_number, "Некорректное начало записи растения.");
         plant_record.reset();
         reading_plant = true;
         return;
     }
     if (line == "[/PLANT]") {
+        if (!current_bed || !reading_plant) throw File_format_exception(path, line_number, "Закрывающая секция растения без открывающей.");
+        if (plant_record.id.empty() || plant_record.type.empty())
+            throw File_format_exception(path, line_number, "У растения отсутствует идентификатор или тип.");
         if (current_bed) current_bed->add_plant(plant_record.create());
         reading_plant = false;
         return;
     }
 
+    if (!current_bed) throw File_format_exception(path, line_number, "Данные вне секции грядки.");
     const auto separator = line.find('=');
-    if (separator == std::string::npos) return;
+    if (separator == std::string::npos) throw File_format_exception(path, line_number, "Некорректная строка: отсутствует знак '='.");
     const auto key = line.substr(0, separator);
     const auto value = line.substr(separator + 1);
     try {
@@ -124,13 +145,13 @@ void process_bed_line(const std::string& line, const std::string& path,
         else if (current_bed) apply_bed_field(*current_bed, key, value);
     } catch (const Greenhouse_exception& error) {
         throw File_format_exception(path, line_number,
-            "invalid value for key " + key + ": " + error.what());
+            "invalid value for key " + std::string(key) + ": " + error.what());
     } catch (const std::invalid_argument& error) {
         throw File_format_exception(path, line_number,
-            "invalid value for key " + key + ": " + error.what());
+            "invalid value for key " + std::string(key) + ": " + error.what());
     } catch (const std::out_of_range& error) {
         throw File_format_exception(path, line_number,
-            "out-of-range value for key " + key + ": " + error.what());
+            "out-of-range value for key " + std::string(key) + ": " + error.what());
     }
 }
 
@@ -142,6 +163,7 @@ void Bed_loader::save(const std::string& path, const Collection<std::unique_ptr<
 
     for (const auto& b_ptr : beds) {
         const Bed* b = b_ptr.get();
+        if (!b) throw Invalid_argument_exception("bed", "Обнаружена пустая запись грядки.");
         file << "[BED]\n";
         file << "row=" << b->get_numb_row() << "\n";
         file << "crop_row=" << b->get_numb_crop_row() << "\n";
@@ -158,6 +180,7 @@ void Bed_loader::save(const std::string& path, const Collection<std::unique_ptr<
 
         for (std::size_t j = 0; j < b->get_plant_count(); ++j) {
             const Plant* p = b->get_plant(j);
+            if (!p) throw Invalid_argument_exception("plant", "Обнаружена пустая запись растения.");
             file << "  [PLANT]\n";
             file << "  id=" << p->get_id() << "\n";
             file << "  type=" << p->get_type() << "\n";
@@ -181,6 +204,10 @@ void Bed_loader::save(const std::string& path, const Collection<std::unique_ptr<
         }
         file << "[/BED]\n\n";
     }
+    file.flush();
+    if (!file) throw File_open_exception(path, "flushing");
+    file.close();
+    if (file.fail()) throw File_open_exception(path, "closing");
 }
 
 Collection<std::unique_ptr<Bed>> Bed_loader::load(const std::string& path) {
@@ -203,5 +230,8 @@ Collection<std::unique_ptr<Bed>> Bed_loader::load(const std::string& path) {
         process_bed_line(line, path, line_number, result, current_bed,
                          plant_record, reading_plant);
     }
+    if (file.bad()) throw File_open_exception(path, "reading");
+    if (reading_plant) throw File_format_exception(path, line_number, "Файл заканчивается незакрытой записью растения.");
+    if (current_bed) throw File_format_exception(path, line_number, "Файл заканчивается незакрытой записью грядки.");
     return result;
 }

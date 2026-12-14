@@ -113,10 +113,16 @@ protected:
         painter.drawRoundedRect(area, 10, 10);
         const double scale = scale_factor();
         painter.setPen(QPen(QColor("#d0dbd0"), 1, Qt::DotLine));
-        for (double x = 0.5; x < greenhouse_.get_length(); x += 0.5)
-            painter.drawLine(QPointF(area.left()+x*scale, area.top()), QPointF(area.left()+x*scale, area.bottom()));
-        for (double y = 0.5; y < greenhouse_.get_width(); y += 0.5)
-            painter.drawLine(QPointF(area.left(), area.top()+y*scale), QPointF(area.right(), area.top()+y*scale));
+        for (std::size_t step = 1; static_cast<double>(step) * 0.5 < greenhouse_.get_length(); ++step) {
+            const double x = static_cast<double>(step) * 0.5;
+            painter.drawLine(QPointF(area.left() + x * scale, area.top()),
+                             QPointF(area.left() + x * scale, area.bottom()));
+        }
+        for (std::size_t step = 1; static_cast<double>(step) * 0.5 < greenhouse_.get_width(); ++step) {
+            const double y = static_cast<double>(step) * 0.5;
+            painter.drawLine(QPointF(area.left(), area.top() + y * scale),
+                             QPointF(area.right(), area.top() + y * scale));
+        }
         for (std::size_t i=0; i<greenhouse_.get_bed_count(); ++i) {
             const Bed* bed = greenhouse_.get_bed(i);
             QRectF r(area.left()+bed->get_position_x()*scale, area.top()+bed->get_position_y()*scale,
@@ -130,8 +136,11 @@ protected:
             painter.save();
             painter.setClipRect(r.adjusted(5, 5, -5, -5));
             painter.setPen(QPen(QColor(255, 235, 205, 55), 1));
-            for (double stripe = r.top()+8; stripe < r.bottom(); stripe += 13)
-                painter.drawLine(QPointF(r.left()+4, stripe), QPointF(r.right()-4, stripe));
+            const int stripe_count = std::max(0, static_cast<int>((r.height() - 8.0) / 13.0) + 1);
+            for (int stripe_index = 0; stripe_index < stripe_count; ++stripe_index) {
+                const double stripe = r.top() + 8.0 + static_cast<double>(stripe_index) * 13.0;
+                painter.drawLine(QPointF(r.left() + 4, stripe), QPointF(r.right() - 4, stripe));
+            }
             painter.restore();
             painter.setPen(Qt::white);
             painter.drawText(r, Qt::AlignCenter, QString::number(static_cast<qulonglong>(i+1)));
@@ -338,7 +347,7 @@ void MainWindow::on_remove_bed_clicked() {
     auto* buttons = make_parent_owned<QDialogButtonBox>(&selection_dialog);
     auto* delete_button = buttons->addButton("Удалить выбранную", QDialogButtonBox::AcceptRole);
     delete_button->setEnabled(false);
-    auto* cancel_button = buttons->addButton(QDialogButtonBox::Cancel);
+    const auto* cancel_button = buttons->addButton(QDialogButtonBox::Cancel);
     selection_layout->addWidget(buttons);
     map->set_bed_selection_callback([&selected_bed_index, selected_label, map, delete_button](int index) {
         selected_bed_index = index;
@@ -354,7 +363,7 @@ void MainWindow::on_remove_bed_clicked() {
     try {
         Bed_management_service bed_service;
         const std::size_t index_to_remove = static_cast<std::size_t>(selected_bed_index);
-        Bed* bed_to_remove = state_.model.greenhouse_->get_bed(index_to_remove);
+        const Bed* bed_to_remove = state_.model.greenhouse_->get_bed(index_to_remove);
         if (!bed_to_remove) return;
 
         // Растительная масса перерабатывается в компост: 0,10 кг на каждое растение.

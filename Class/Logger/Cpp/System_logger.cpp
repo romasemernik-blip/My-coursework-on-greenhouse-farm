@@ -18,11 +18,14 @@ System_logger::System_logger(const std::string& filepath) {
 }
 
 System_logger::~System_logger() noexcept {
-    if (!file_.is_open()) {
-        return;
+    try {
+        if (file_.is_open()) {
+            file_.flush();
+            file_.close();
+        }
+    } catch (const std::ios_base::failure&) {
+        // Деструктор не должен передавать ошибку записи вызывающему коду.
     }
-    file_.flush();
-    file_.close();
 }
 
 void System_logger::log(const std::string& message) {

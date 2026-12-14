@@ -3,6 +3,7 @@
 #include <chrono>
 #include <ctime>
 #include <algorithm>
+#include <cmath>
 
 namespace {
 int current_year_value() {
@@ -37,12 +38,15 @@ int Agronomist::get_start_year()       const noexcept { return start_year_; }
 int Agronomist::get_experience_years() const noexcept { return experience_years_; }
 double Agronomist::get_worked_hours() const noexcept { return worked_hours_; }
 void Agronomist::accrue_work_hours(double hours) {
-    if (hours <= 0.0) return;
-    worked_hours_ += hours;
+    if (!std::isfinite(hours) || hours <= 0.0) return;
+    constexpr double maximum_worked_hours = 100.0 * 365.0 * 24.0;
+    worked_hours_ = std::min(maximum_worked_hours, worked_hours_ + hours);
     experience_years_ = static_cast<int>(worked_hours_ / (365.0 * 24.0));
 }
 void Agronomist::restore_worked_hours(double hours) {
-    if (hours < 0.0) throw Invalid_argument_exception("worked_hours", "Накопленное рабочее время не может быть отрицательным.");
+    constexpr double maximum_worked_hours = 100.0 * 365.0 * 24.0;
+    if (!std::isfinite(hours) || hours < 0.0 || hours > maximum_worked_hours)
+        throw Invalid_argument_exception("worked_hours", "Накопленное рабочее время должно находиться в диапазоне от 0 до 100 лет.");
     worked_hours_ = std::max(hours, static_cast<double>(experience_years_) * 365.0 * 24.0);
     experience_years_ = static_cast<int>(worked_hours_ / (365.0 * 24.0));
 }

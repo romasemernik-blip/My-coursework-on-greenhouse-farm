@@ -11,8 +11,8 @@ Plant::Plant(std::string_view id, std::string_view type, double height, double w
     set_type(type);
     set_optimal_temperature(optimal_temperature);
     set_optimal_humidity(optimal_humidity);
-    if (height < 0.0) 
-        throw Invalid_argument_exception("height", "must be non-negative");
+    if (!std::isfinite(height) || height < 0.0)
+        throw Invalid_argument_exception("height", "must be finite and non-negative");
     if (!std::isfinite(water_requirement) || water_requirement < 0.0)
         throw Invalid_argument_exception("water_requirement", "must be finite and non-negative");
     if (!std::isfinite(optimal_temperature) || optimal_temperature < -20.0 || optimal_temperature > 80.0)
@@ -163,19 +163,19 @@ double Plant::get_hours_until_mature() const noexcept {
 }
 
 void Plant::set_height(double value) {
-    if (value < 0.0) 
+    if (!std::isfinite(value) || value < 0.0) 
         throw Invalid_argument_exception("height", "must be non-negative");
     height_ = value;
 }
 
 void Plant::set_water_requirement(double value) {
-    if (value < 0.0) 
+    if (!std::isfinite(value) || value < 0.0) 
         throw Invalid_argument_exception("water_requirement", "must be non-negative");
     water_requirement_ = value;
 }
 
 void Plant::set_current_health(double value) {
-    if (value < 0.0 || value > 100.0) 
+    if (!std::isfinite(value) || value < 0.0 || value > 100.0) 
         throw Invalid_argument_exception("current_health", "must be in [0, 100]");
     current_health_ = value;
 }
@@ -191,17 +191,21 @@ void Plant::set_bed_slot_index(int value) {
 
 
 void Plant::set_stage(Growth_stage value) {
+    const int stage_value = static_cast<int>(value);
+    if (stage_value < static_cast<int>(Growth_stage::Seed) ||
+        stage_value > static_cast<int>(Growth_stage::Mature))
+        throw Invalid_argument_exception("growth_stage", "unknown growth stage");
     stage_ = value;
 }
 
 void Plant::set_stage_progress(double value) {
-    if (value < 0.0 || value > 1.0) 
+    if (!std::isfinite(value) || value < 0.0 || value > 1.0) 
         throw Invalid_argument_exception("stage_progress", "must be in [0, 1]");
     stage_progress_ = value;
 }
 
 void Plant::set_stage_duration(double value) {
-    if (value <= 0.0) 
+    if (!std::isfinite(value) || value <= 0.0) 
         throw Invalid_argument_exception("stage_duration", "must be positive");
     stage_duration_hours_ = value;
 }

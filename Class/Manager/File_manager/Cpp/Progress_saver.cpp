@@ -6,6 +6,17 @@
 #include <sstream>
 #include <string_view>
 #include <stdexcept>
+#include <cmath>
+
+namespace {
+double parse_finite_double(const std::string& value) {
+    std::size_t consumed = 0;
+    const double parsed = std::stod(value, &consumed);
+    if (consumed != value.size() || !std::isfinite(parsed))
+        throw std::invalid_argument("Некорректное числовое значение.");
+    return parsed;
+}
+}
 
 void Progress_saver::save(const std::string& path, const Greenhouse& greenhouse, const Storage& storage, const Time_manager& time_manager) {
     std::ofstream file(path_from_utf8(path));
@@ -28,6 +39,10 @@ void Progress_saver::save(const std::string& path, const Greenhouse& greenhouse,
     for (const auto& [crop, amount] : storage.get_contents()) { 
         file << "item_" << crop << "=" << amount << "\n";
     }
+    file.flush();
+    if (!file) throw File_open_exception(path, "flushing");
+    file.close();
+    if (file.fail()) throw File_open_exception(path, "closing");
 }
 
 void Progress_saver::load(const std::string& path, Greenhouse& greenhouse, Storage& storage, Time_manager& time_manager) {
@@ -48,17 +63,17 @@ void Progress_saver::load(const std::string& path, Greenhouse& greenhouse, Stora
         auto val = line.substr(pos + 1);
 
         try {
-            if (key == "total_hours") time_manager.set_total_hours(std::stod(val));
-            else if (key == "speed") time_manager.set_speed_multiplier(std::stod(val));
+            if (key == "total_hours") time_manager.set_total_hours(parse_finite_double(val));
+            else if (key == "speed") time_manager.set_speed_multiplier(parse_finite_double(val));
             else if (key == "name") greenhouse.set_name(val);
-            else if (key == "length") greenhouse.set_length(std::stod(val));
-            else if (key == "width") greenhouse.set_width(std::stod(val));
-            else if (key == "height") greenhouse.set_height(std::stod(val));
-            else if (key == "max_energy") greenhouse.set_max_energy(std::stod(val));
-            else if (key == "current_energy") greenhouse.set_current_energy(std::stod(val));
-            else if (key == "capacity") storage.set_capacity(std::stod(val));
+            else if (key == "length") greenhouse.set_length(parse_finite_double(val));
+            else if (key == "width") greenhouse.set_width(parse_finite_double(val));
+            else if (key == "height") greenhouse.set_height(parse_finite_double(val));
+            else if (key == "max_energy") greenhouse.set_max_energy(parse_finite_double(val));
+            else if (key == "current_energy") greenhouse.set_current_energy(parse_finite_double(val));
+            else if (key == "capacity") storage.set_capacity(parse_finite_double(val));
             else if (key.rfind("item_", 0) == 0) {
-                storage.add(std::string_view(key).substr(5), std::stod(val));
+                storage.add(std::string_view(key).substr(5), parse_finite_double(val));
             }
         } catch (const Greenhouse_exception& error) {
             throw File_format_exception(path, line_num, "invalid value for key " + key + ": " + error.what());
@@ -68,4 +83,5 @@ void Progress_saver::load(const std::string& path, Greenhouse& greenhouse, Stora
             throw File_format_exception(path, line_num, "value out of range for key " + key + ": " + error.what());
         }
     }
+    if (file.bad()) throw File_open_exception(path, "reading");
 }

@@ -6,9 +6,10 @@
 #include <algorithm>
 #include <cstddef>
 #include <stdexcept>
+#include <limits>
 
 namespace {
-std::string encode_field(const std::string& value) {
+std::string encode_field(std::string_view value) {
     std::string out;
     for (const char character : value) {
         const auto byte = static_cast<std::byte>(static_cast<unsigned char>(character));
@@ -24,7 +25,7 @@ std::string encode_field(const std::string& value) {
     }
     return out;
 }
-std::string decode_field(const std::string& value) {
+std::string decode_field(std::string_view value) {
     std::string out;
     out.reserve(value.size());
     const auto digit = [](char character) {
@@ -72,67 +73,125 @@ bool Greenhouse_manager::remove_greenhouse(std::size_t index) noexcept {
     else if (active_index_ > index) --active_index_;
     return true;
 }
+void Greenhouse_manager::clear() noexcept {
+    greenhouses_.clear();
+    greenhouse_models_.clear();
+    active_index_ = static_cast<std::size_t>(-1);
+}
 const Greenhouse_entry* Greenhouse_manager::active() const noexcept {
     return active_index_ < greenhouses_.size() ? &greenhouses_[active_index_] : nullptr;
 }
 const std::vector<Greenhouse_entry>& Greenhouse_manager::all() const noexcept { return greenhouses_; }
 std::size_t Greenhouse_manager::active_index() const noexcept { return active_index_; }
-bool Greenhouse_manager::contains_directory(const std::string& directory) const {
-    return std::any_of(greenhouses_.begin(), greenhouses_.end(), [&](const auto& item) { return item.data_directory == directory; });
+bool Greenhouse_manager::contains_directory(std::string_view directory) const {
+    return std::any_of(greenhouses_.begin(), greenhouses_.end(), [directory](const auto& item) { return item.data_directory == directory; });
 }
 const std::string& Greenhouse_manager::owner_at(std::size_t index) const {
     if (index >= greenhouses_.size()) throw std::out_of_range("Greenhouse owner index out of range");
     return greenhouses_[index].owner_operator;
 }
-bool Greenhouse_manager::assign_owner(std::size_t index, const std::string& operator_name) {
+bool Greenhouse_manager::assign_owner(std::size_t index, std::string_view operator_name) {
     if (index >= greenhouses_.size() || operator_name.empty()) return false;
     auto& owner = greenhouses_[index].owner_operator;
     if (!owner.empty() && owner != operator_name) return false;
-    owner = operator_name;
+    owner.assign(operator_name.data(), operator_name.size());
     return true;
 }
-void Greenhouse_manager::rename_owner(const std::string& old_operator_name, const std::string& new_operator_name) {
+void Greenhouse_manager::rename_owner(std::string_view old_operator_name, std::string_view new_operator_name) {
     if (old_operator_name.empty() || new_operator_name.empty()) return;
-    for (auto& entry : greenhouses_)
-        if (entry.owner_operator == old_operator_name) entry.owner_operator = new_operator_name;
+    for (auto& entry : greenhouses_) {
+        if (entry.owner_operator == old_operator_name) {
+            entry.owner_operator.assign(new_operator_name.data(), new_operator_name.size());
+        }
+    }
 }
 
 bool Greenhouse_manager::save_manifest(const std::string& path) const {
-    std::ofstream out(path, std::ios::trunc);
+    const auto target = path_from_utf8(path);
+    auto temporary = target;
+    temporary += ".tmp";
+    std::ofstream out(temporary, std::ios::trunc);
     if (!out) return false;
     out << "GREENHOUSE_REGISTRY_V2\n" << active_index_ << '\n';
-    for (const auto& item : greenhouses_) out << encode_field(item.name) << '\t' << encode_field(item.data_directory) << '\t' << encode_field(item.owner_operator) << '\n';
-    return static_cast<bool>(out);
+    for (const auto& item : greenhouses_) {
+        out << encode_field(item.name) << '\t' << encode_field(item.data_directory)
+            << '\t' << encode_field(item.owner_operator) << '\n';
+    }
+    out.flush();
+    if (!out) {
+        out.close();
+        std::error_code ignored;
+        std::filesystem::remove(temporary, ignored);
+        return false;
+    }
+    out.close();
+    std::error_code error;
+    std::filesystem::rename(temporary, target, error);
+    if (error) {
+        // Windows does not replace an existing target with rename; keep a rollback copy.
+        auto backup = target;
+        backup += ".bak";
+        std::error_code backup_error;
+        const bool had_target = std::filesystem::exists(target, backup_error) && !backup_error;
+        if (had_target) {
+            std::filesystem::remove(backup, backup_error);
+            backup_error.clear();
+            std::filesystem::rename(target, backup, backup_error);
+            if (backup_error) {
+                std::filesystem::remove(temporary, backup_error);
+                return false;
+            }
+        }
+        error.clear();
+        std::filesystem::rename(temporary, target, error);
+        if (error && had_target) {
+            std::error_code restore_error;
+            std::filesystem::rename(backup, target, restore_error);
+        } else if (!error && had_target) {
+            std::filesystem::remove(backup, backup_error);
+        }
+    }
+    if (error) {
+        std::error_code ignored;
+        std::filesystem::remove(temporary, ignored);
+        return false;
+    }
+    return true;
 }
 bool Greenhouse_manager::load_manifest(const std::string& path) {
     std::ifstream in(path_from_utf8(path));
     if (!in) return false;
-    std::string magic; std::getline(in, magic);
+    std::string magic;
+    if (!std::getline(in, magic)) return false;
     const bool version_one = magic == "GREENHOUSE_REGISTRY_V1";
     if (!version_one && magic != "GREENHOUSE_REGISTRY_V2") return false;
-    auto active = static_cast<std::size_t>(-1);
-    in >> active; in.ignore(1, '\n');
+    std::size_t active = static_cast<std::size_t>(-1);
+    if (!(in >> active)) return false;
+    in.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     std::vector<Greenhouse_entry> loaded;
     std::string line;
     while (std::getline(in, line)) {
+        if (line.empty()) continue;
         const auto sep = line.find('\t');
-        if (sep == std::string::npos) continue;
+        if (sep == std::string::npos) return false;
         auto name = decode_field(line.substr(0, sep));
         const auto owner_sep = line.find('\t', sep + 1);
-        auto dir = decode_field(line.substr(sep + 1, owner_sep == std::string::npos ? std::string::npos : owner_sep - sep - 1));
+        if (!version_one && owner_sep == std::string::npos) return false;
+        auto dir = decode_field(line.substr(sep + 1,
+            owner_sep == std::string::npos ? std::string::npos : owner_sep - sep - 1));
         auto owner = owner_sep == std::string::npos ? std::string{} : decode_field(line.substr(owner_sep + 1));
-        if (!name.empty() && !dir.empty()) loaded.push_back({std::move(name), std::move(dir), std::move(owner)});
+        if (name.empty() || dir.empty()) return false;
+        if (std::any_of(loaded.begin(), loaded.end(), [&dir](const auto& entry) {
+                return entry.data_directory == dir;
+            })) return false;
+        loaded.push_back({std::move(name), std::move(dir), std::move(owner)});
     }
+    if (!in.eof()) return false;
+    if (active != static_cast<std::size_t>(-1) && active >= loaded.size()) return false;
     greenhouses_ = std::move(loaded);
     greenhouse_models_.clear();
     greenhouse_models_.resize(greenhouses_.size());
-    if (active < greenhouses_.size()) {
-        active_index_ = active;
-    } else if (greenhouses_.empty()) {
-        active_index_ = static_cast<std::size_t>(-1);
-    } else {
-        active_index_ = 0;
-    }
+    active_index_ = active == static_cast<std::size_t>(-1) && !greenhouses_.empty() ? 0 : active;
     return true;
 }
 

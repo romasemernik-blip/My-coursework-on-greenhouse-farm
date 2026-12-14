@@ -102,7 +102,6 @@ void MainWindow::on_add_human_clicked() {
     middle_name->setValidator(make_parent_owned<QRegularExpressionValidator>(russian_text, middle_name));
     auto* birth_year = make_parent_owned<QSpinBox>(&dialog);
     birth_year->setRange(1, 9999);
-    birth_year->setToolTip(QString("Возраст не менее 18 лет. Год рождения: не позже %1.").arg(QDate::currentDate().year() - 18));
     birth_year->setValue(1990);
     auto* gender_box = make_parent_owned<QComboBox>(&dialog);
     gender_box->addItem("Мужской", "M");
@@ -120,11 +119,12 @@ void MainWindow::on_add_human_clicked() {
     start_year->setRange(1, 9999);
     start_year->setValue(QDate::currentDate().year());
     auto* experience = make_parent_owned<QSpinBox>(&dialog);
-    experience->setRange(0, 100);
+    experience->setRange(0, std::max(0, QDate::currentDate().year() - start_year->value()));
     experience->setValue(0);
+    QObject::connect(start_year, QOverload<int>::of(&QSpinBox::valueChanged), experience,
+        [experience](int year) { experience->setMaximum(std::max(0, QDate::currentDate().year() - year)); });
     auto* login_edit = make_parent_owned<QLineEdit>(&dialog);
     login_edit->setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), login_edit));
-    login_edit->setPlaceholderText("Только латинские буквы и цифры");
     auto* password_edit = make_parent_owned<QLineEdit>(&dialog);
     password_edit->setEchoMode(QLineEdit::Password);
     auto* confirm_password_edit = make_parent_owned<QLineEdit>(&dialog);
@@ -136,16 +136,8 @@ void MainWindow::on_add_human_clicked() {
     confirm_password_edit->setValidator(make_parent_owned<QRegularExpressionValidator>(password_pattern, confirm_password_edit));
     confirm_password_edit->setMaxLength(50);
     login_edit->setPlaceholderText("Логин оператора (до 20 символов)");
-    login_edit->setToolTip("3–20 символов: латиница, цифры, точка, дефис, подчёркивание.");
     password_edit->setPlaceholderText("От 8 до 50 символов");
-    password_edit->setToolTip("8–50 символов: латиница, цифры и !@#$%^&*()_+=.,:;?- . Без пробелов.");
     confirm_password_edit->setPlaceholderText("Повторите пароль");
-    confirm_password_edit->setToolTip("Значение должно полностью совпадать с паролем.");
-    first_name->setToolTip("Обязательное поле. Только русские буквы, пробел и дефис.");
-    last_name->setToolTip("Обязательное поле. Только русские буквы, пробел и дефис.");
-    middle_name->setToolTip("Необязательное поле. Только русские буквы, пробел и дефис.");
-    start_year->setToolTip("Год начала работы — не раньше 18-летия и не позже текущего года.");
-    experience->setToolTip("Стаж не может превышать количество лет с начала работы.");
 
     form->addRow("Тип сотрудника:", role_box);
     form->addRow("Имя:", first_name);
@@ -202,15 +194,15 @@ void MainWindow::on_add_human_clicked() {
             return;
         }
         if (birth_year->value() < 1950 || birth_year->value() > QDate::currentDate().year() - 18) {
-            QMessageBox::warning(&dialog, "Неверный год рождения", QString("Введите год от 1950 до %1. Значение не будет исправлено автоматически.").arg(QDate::currentDate().year() - 18));
+            QMessageBox::warning(&dialog, "Неверный год рождения", QString("Введите год от 1950 до %1.").arg(QDate::currentDate().year() - 18));
             birth_year->setFocus(); return;
         }
         if (role_box->currentData().toString() == "Agronomist" &&
             (start_year->value() < birth_year->value() + 18 ||
              start_year->value() > QDate::currentDate().year() ||
-             experience->value() < 0 || experience->value() > 100)) {
+             experience->value() < 0 || experience->value() > QDate::currentDate().year() - start_year->value())) {
             QMessageBox::warning(&dialog, "Некорректные данные агронома",
-                "Начало работы должно быть не раньше 18-летия и не позже текущего года. Стаж не может превышать количество лет с начала работы. Исправьте значения.");
+                "Проверьте год начала работы и стаж в годах.");
             return;
         }
         dialog.accept();
@@ -298,15 +290,12 @@ void MainWindow::on_edit_human_clicked(int human_index) {
     auto* middle = make_parent_owned<QLineEdit>(QString::fromStdString(person->get_middle_name()), &dialog);
     const auto* russian_name_validator = make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[А-Яа-яЁё\\s-]*$"), &dialog);
     first->setValidator(russian_name_validator); last->setValidator(russian_name_validator); middle->setValidator(russian_name_validator);
-    first->setPlaceholderText("Имя на русском языке");
-    last->setPlaceholderText("Фамилия на русском языке");
-    middle->setPlaceholderText("Отчество (необязательно)");
-    auto* birth = make_parent_owned<QSpinBox>(&dialog); birth->setRange(1, 9999); birth->setToolTip("Сотрудник должен быть не младше 18 лет."); birth->setValue(static_cast<int>(person->get_birth_date()));
+    auto* birth = make_parent_owned<QSpinBox>(&dialog); birth->setRange(1, 9999); birth->setValue(static_cast<int>(person->get_birth_date()));
     auto* gender = make_parent_owned<QComboBox>(&dialog); gender->addItem("Мужской", "M"); gender->addItem("Женский", "F"); gender->setCurrentIndex(person->get_gender() == "F" ? 1 : 0);
-    form->addRow("Имя:", first); form->addRow("", make_parent_owned<QLabel>("Только русские буквы, пробел и дефис.", &dialog));
-    form->addRow("Фамилия:", last); form->addRow("", make_parent_owned<QLabel>("Только русские буквы, пробел и дефис.", &dialog));
-    form->addRow("Отчество:", middle); form->addRow("", make_parent_owned<QLabel>("Необязательное поле.", &dialog));
-    form->addRow("Год рождения:", birth); form->addRow("", make_parent_owned<QLabel>(QString("Возраст — не менее 18 лет; не позже %1 года рождения.").arg(QDate::currentDate().year() - 18), &dialog));
+    form->addRow("Имя:", first);
+    form->addRow("Фамилия:", last);
+    form->addRow("Отчество:", middle);
+    form->addRow("Год рождения:", birth);
     form->addRow("Пол:", gender);
     auto* operator_person = dynamic_cast<Operator*>(person);
     auto* agronomist_person = dynamic_cast<Agronomist*>(person);
@@ -322,7 +311,8 @@ void MainWindow::on_edit_human_clicked(int human_index) {
     } else if (agronomist_person) {
         start_year = make_parent_owned<QSpinBox>(&dialog); start_year->setRange(1, 9999); start_year->setValue(agronomist_person->get_start_year());
         experience = make_parent_owned<QSpinBox>(&dialog);
-        experience->setRange(0, 100);
+        experience->setRange(0, std::max(agronomist_person->get_experience_years(),
+            QDate::currentDate().year() - agronomist_person->get_start_year()));
         experience->setValue(agronomist_person->get_experience_years());
         form->addRow("Год начала работы:", start_year); form->addRow("Стаж (лет):", experience);
     }
@@ -332,30 +322,20 @@ void MainWindow::on_edit_human_clicked(int human_index) {
         account_login = make_parent_owned<QLineEdit>(&dialog);
         account_password = make_parent_owned<QLineEdit>(&dialog); account_password->setEchoMode(QLineEdit::Password);
         account_login->setPlaceholderText("Оставьте пустым, чтобы не менять логин");
-        account_login->setToolTip("Если меняете учётные данные, заполните оба поля. Логин: 3–20 символов латиницей.");
         account_login->setMaxLength(20); account_password->setMaxLength(50);
         const QRegularExpression account_password_pattern("^[A-Za-z0-9!@#$%^&*()_+=.,:;?-]{8,50}$");
         account_password->setValidator(make_parent_owned<QRegularExpressionValidator>(account_password_pattern, account_password));
         account_password->setPlaceholderText("8–50 символов: латиница, цифры и !@#$%^&*()_+=.,:;?-");
         account_login->setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), account_login));
         form->addRow("Новый логин:", account_login);
-        form->addRow("", make_parent_owned<QLabel>("3–20 символов: латиница, цифры, точка, дефис, подчёркивание.", &dialog));
         form->addRow("Новый пароль:", account_password);
-        form->addRow("", make_parent_owned<QLabel>("8–50 символов. Оба поля можно оставить пустыми, чтобы сохранить учётные данные.", &dialog));
     }
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, birth, start_year, experience, agronomist_person]() {
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, birth]() {
         if (birth->value() < 1950 || birth->value() > QDate::currentDate().year() - 18) {
             QMessageBox::warning(&dialog, "Неверный год рождения", QString("Введите год от 1950 до %1. Исправьте значение вручную.").arg(QDate::currentDate().year() - 18));
             birth->setFocus(); return;
-        }
-        if (agronomist_person && (start_year->value() < birth->value() + 18 ||
-            start_year->value() > QDate::currentDate().year() ||
-            experience->value() < 0 || experience->value() > 100)) {
-            QMessageBox::warning(&dialog, "Некорректные данные агронома",
-                "Год начала работы должен быть не раньше 18-летия и не позже текущего года. Стаж должен быть от 0 до 100 лет. Исправьте данные.");
-            return;
         }
         dialog.accept();
     });
@@ -364,9 +344,9 @@ void MainWindow::on_edit_human_clicked(int human_index) {
     if (first->text().trimmed().isEmpty() || last->text().trimmed().isEmpty()) { QMessageBox::warning(this, "Проверка данных", "Имя и фамилия обязательны."); return; }
     if (agronomist_person && (start_year->value() < birth->value() + 18 ||
         start_year->value() > QDate::currentDate().year() ||
-        experience->value() > QDate::currentDate().year() - start_year->value())) {
+        experience->value() < 0 || experience->value() > 100)) {
         QMessageBox::warning(this, "Некорректные данные агронома",
-            "Год начала работы должен быть не раньше 18-летия и не позже текущего года. Стаж должен быть от 0 до количества лет с начала работы по текущий год. Исправьте данные.");
+            "Проверьте год начала работы и стаж в годах.");
         return;
     }
     const std::string old_full_name = person->get_full_name();

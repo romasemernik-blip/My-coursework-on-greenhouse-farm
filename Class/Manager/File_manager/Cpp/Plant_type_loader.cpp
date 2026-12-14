@@ -86,6 +86,7 @@ std::vector<Plant_type_data> Plant_type_loader::load(const std::string& path) {
                 std::string("numeric value is out of range: ") + error.what());
         }
     }
+    if (file.bad()) throw File_open_exception(path, "reading");
     return result;
 }
 

@@ -90,12 +90,17 @@ void update_equipment_parameter_fields(const QFormLayout& form, const QComboBox&
 
     const bool watering = type == "Watering_equipment";
     const bool acidifier = type == "Soil_conditioner_equipment";
-    if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&resource))) {
-        label->setText(watering ? "Запас воды (л):" : (acidifier ? "Запас раствора pH (кг):" : "Запас удобрений (кг):"));
+    QString resource_label = "Запас удобрений (кг):";
+    QString consumption_label = "Расход удобрений (кг):";
+    if (watering) {
+        resource_label = "Запас воды (л):";
+        consumption_label = "Расход воды за полив (л):";
+    } else if (acidifier) {
+        resource_label = "Запас раствора pH (кг):";
+        consumption_label = "Раствор за обработку (кг):";
     }
-    if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&consumption))) {
-        label->setText(watering ? "Расход воды за полив (л):" : (acidifier ? "Раствор за обработку (кг):" : "Расход удобрений (кг):"));
-    }
+    if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&resource))) label->setText(resource_label);
+    if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&consumption))) label->setText(consumption_label);
 }
 }
 
@@ -333,8 +338,9 @@ void MainWindow::on_toggle_selected_equipment_clicked() {
         }
         refresh_equipment_view();
         save_current_data(false);
-        const QString label = equipment->get_type() == "Lighting" ? "Освещение" :
-            (equipment->get_type() == "Solar_panel" ? "Солнечная панель" : "Датчик");
+        QString label = "Датчик";
+        if (equipment->get_type() == "Lighting") label = "Освещение";
+        else if (equipment->get_type() == "Solar_panel") label = "Солнечная панель";
         log(QString("%1 «%2»: %3")
             .arg(label, QString::fromStdString(equipment->get_name()), equipment->get_is_on() ? "включён" : "выключен"));
     } catch (const Greenhouse_exception& error) {

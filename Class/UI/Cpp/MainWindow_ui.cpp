@@ -121,10 +121,16 @@ protected:
         painter.setBrush(floor_gradient);
         painter.drawRoundedRect(area, 10, 10);
         painter.setPen(QPen(QColor("#d0dbd0"), 1, Qt::DotLine));
-        for (double x=0.5; x<greenhouse->get_length(); x+=0.5)
-            painter.drawLine(QPointF(area.left()+x*scale, area.top()), QPointF(area.left()+x*scale, area.bottom()));
-        for (double y=0.5; y<greenhouse->get_width(); y+=0.5)
-            painter.drawLine(QPointF(area.left(), area.top()+y*scale), QPointF(area.right(), area.top()+y*scale));
+        for (std::size_t step = 1; static_cast<double>(step) * 0.5 < greenhouse->get_length(); ++step) {
+            const double x = static_cast<double>(step) * 0.5;
+            painter.drawLine(QPointF(area.left() + x * scale, area.top()),
+                             QPointF(area.left() + x * scale, area.bottom()));
+        }
+        for (std::size_t step = 1; static_cast<double>(step) * 0.5 < greenhouse->get_width(); ++step) {
+            const double y = static_cast<double>(step) * 0.5;
+            painter.drawLine(QPointF(area.left(), area.top() + y * scale),
+                             QPointF(area.right(), area.top() + y * scale));
+        }
         const Bed* selected = selected_bed_getter_ ? selected_bed_getter_() : nullptr;
         for (std::size_t i=0; i<greenhouse->get_bed_count(); ++i) {
             const Bed* bed = greenhouse->get_bed(i);
@@ -141,8 +147,11 @@ protected:
             painter.save();
             painter.setClipRect(r.adjusted(5,5,-5,-5));
             painter.setPen(QPen(QColor(255,235,205,55), 1));
-            for (double stripe=r.top()+8; stripe<r.bottom(); stripe+=13)
-                painter.drawLine(QPointF(r.left()+4,stripe), QPointF(r.right()-4,stripe));
+            const int stripe_count = std::max(0, static_cast<int>((r.height() - 8.0) / 13.0) + 1);
+            for (int stripe_index = 0; stripe_index < stripe_count; ++stripe_index) {
+                const double stripe = r.top() + 8.0 + static_cast<double>(stripe_index) * 13.0;
+                painter.drawLine(QPointF(r.left() + 4, stripe), QPointF(r.right() - 4, stripe));
+            }
             painter.restore();
             painter.setPen(Qt::white);
             painter.drawText(r, Qt::AlignCenter, QString::number(static_cast<qulonglong>(i+1)));
@@ -401,6 +410,69 @@ void MainWindowCore::create_warehouse() {
     log(QString("Создан склад «%1» вместимостью %2 кг и добавлен отдельной вкладкой.").arg(name).arg(capacity));
 }
 
+namespace {
+void show_equipment_details(QWidget* parent, const MainWindowState& state, const QListWidgetItem* item) {
+        if (!item || !state.model.greenhouse_) return;
+        const std::size_t index = static_cast<std::size_t>(item->data(Qt::UserRole + 3).toULongLong());
+        if (index >= state.model.greenhouse_->get_equipment_count()) return;
+        const Equipment* equipment = state.model.greenhouse_->get_equipment(index);
+        if (!equipment) return;
+        const int durability = std::clamp(static_cast<int>(std::lround(100.0 - equipment->get_wear_level())), 0, 100);
+        QString status = equipment->get_is_on() ? QString("Включено") : QString("Выключено");
+        if (equipment->get_type() == "Humidity_sensor") status = "Пассивное измерение";
+        else if (equipment->get_type() == "Soil_conditioner_equipment") status = "Одноразовая обработка";
+        if (equipment->get_is_broken()) status = "Неисправно";
+        if (equipment->get_repair_in_progress()) status = "На ремонте";
+        const QString raw_type = QString::fromStdString(equipment->get_type());
+        const QMap<QString, QString> type_labels{
+            {"Lighting", "Осветительная лампа"}, {"Ventilation_equipment", "Вентиляция"},
+            {"Sensor", "Датчик контроля среды"}, {"Light_sensor", "Датчик освещённости"},
+            {"CO2_sensor", "Датчик CO₂"}, {"Humidity_sensor", "Пассивный датчик влажности почвы"}, {"Solar_panel", "Солнечная панель"},
+            {"Watering_equipment", "Система полива"}, {"Fertilizer_equipment", "Система удобрений"},
+            {"Soil_conditioner_equipment", "Регулятор кислотности"}};
+        const QString localized_type = type_labels.value(raw_type, raw_type);
+        QString extra;
+        if (const auto* panel = dynamic_cast<const Solar_panel*>(equipment))
+            extra += QString("<tr><td>Выработка</td><td><b>%1 ед. энергии/ч</b></td></tr>").arg(panel->get_generation_rate(), 0, 'f', 1);
+        if (const auto* light_sensor = dynamic_cast<const Light_sensor*>(equipment))
+            extra += QString("<tr><td>Последнее измерение</td><td><b>%1%</b></td></tr>").arg(light_sensor->get_last_value(), 0, 'f', 1);
+        if (const auto* co2_sensor = dynamic_cast<const CO2_sensor*>(equipment))
+            extra += QString("<tr><td>Последнее измерение</td><td><b>%1 ppm</b></td></tr>").arg(co2_sensor->get_last_value(), 0, 'f', 0);
+        if (const auto* humidity_sensor = dynamic_cast<const Humidity_sensor*>(equipment)) {
+            extra += QString("<tr><td>Средняя влажность почвы</td><td><b>%1%</b></td></tr>").arg(humidity_sensor->get_last_value(), 0, 'f', 1);
+            if (humidity_sensor->is_too_humid_for_dry_crops()) {
+                extra += "<tr><td colspan='2'><b style='color:#a34a32'>Влажность выше ориентира для засухоустойчивых культур (45%)</b></td></tr>";
+            } else {
+                extra += "<tr><td colspan='2'>Влажность в пределах ориентира для засухоустойчивых культур (до 45%)</td></tr>";
+            }
+        }
+        if (const auto* single_use = dynamic_cast<const Single_use_equipment*>(equipment)) {
+            extra += QString("<tr><td>Остаток ресурса</td><td><b>%1</b></td></tr>").arg(single_use->get_resource_left(), 0, 'f', 2);
+            extra += QString("<tr><td>Расход за операцию</td><td><b>%1</b></td></tr>").arg(single_use->get_resource_consumption(), 0, 'f', 2);
+        }
+        extra += QString("<tr><td>Запчасти для ремонта</td><td><b>%1 кг</b></td></tr>").arg(equipment->get_required_spare_parts(), 0, 'f', 2);
+        if (equipment->get_repair_in_progress())
+            extra += QString("<tr><td>Осталось ремонта</td><td><b>%1 ч</b></td></tr>").arg(equipment->get_repair_hours_left(), 0, 'f', 1);
+        const QString html = QString(
+            "<div style='min-width:380px;color:#26382c'><h2 style='color:#285b35'>%1</h2>"
+            "<table width='100%' cellspacing='7'>"
+            "<tr><td>Тип</td><td><b>%2</b></td></tr><tr><td>Состояние</td><td><b>%3</b></td></tr>"
+            "<tr><td>Прочность</td><td><b>%4%</b></td></tr><tr><td>Износ</td><td><b>%5%</b></td></tr>"
+            "<tr><td>Потребление энергии</td><td><b>%6 ед./ч</b></td></tr>%7</table></div>")
+            .arg(QString::fromStdString(equipment->get_name()).toHtmlEscaped())
+            .arg(localized_type.toHtmlEscaped()).arg(status).arg(durability)
+            .arg(equipment->get_wear_level(), 0, 'f', 1)
+            .arg(equipment->get_energy_requirement(), 0, 'f', 2).arg(extra);
+        QMessageBox details(parent);
+        details.setWindowTitle("Характеристики оборудования");
+        details.setTextFormat(Qt::RichText);
+        details.setText(html);
+        details.setIcon(QMessageBox::NoIcon);
+        details.exec();
+    
+}
+}
+
 void MainWindowCore::setup_ui() {
     auto* main_splitter = make_parent_owned<QSplitter>(Qt::Horizontal, this);
     auto* left_panel = make_parent_owned<QWidget>(this);
@@ -471,10 +543,6 @@ void MainWindowCore::setup_ui() {
     auto* greenhouse_layout = make_parent_owned<QVBoxLayout>(greenhouse_tab);
     auto* greenhouse_title = make_parent_owned<QLabel>("Управление теплицами", greenhouse_tab);
     greenhouse_title->setStyleSheet("font-size:18pt;font-weight:700;color:#294d37;padding:8px;");
-    auto* greenhouse_description = make_parent_owned<QLabel>(
-        "Здесь находятся действия для загрузки, создания и выбора теплицы, а ниже — её структура с грядками и растениями.", greenhouse_tab);
-    greenhouse_description->setWordWrap(true);
-    greenhouse_description->setStyleSheet("color:#536b59;padding:4px 8px 12px;");
     auto* greenhouse_actions = make_parent_owned<QHBoxLayout>();
     btn_load_all->setMinimumHeight(42);
     btn_create_greenhouse->setMinimumHeight(42);
@@ -484,7 +552,6 @@ void MainWindowCore::setup_ui() {
     greenhouse_actions->addWidget(btn_create_greenhouse);
     greenhouse_actions->addWidget(btn_switch_greenhouse);
     greenhouse_layout->addWidget(greenhouse_title);
-    greenhouse_layout->addWidget(greenhouse_description);
     greenhouse_layout->addLayout(greenhouse_actions);
     auto* structure_title = make_parent_owned<QLabel>("Структура теплицы и грядки", greenhouse_tab);
     structure_title->setStyleSheet("font-size:14pt;font-weight:700;color:#294d37;padding:8px 2px 2px;");
@@ -668,9 +735,6 @@ void MainWindowCore::setup_ui() {
     auto* equip_layout = make_parent_owned<QVBoxLayout>(equip_tab);
     state_.widgets.equipment_filter_ = make_parent_owned<QLineEdit>(equip_tab);
     state_.widgets.equipment_filter_->setPlaceholderText("Поиск оборудования, состояния или типа…");
-    auto* equipment_legend = make_parent_owned<QLabel>("Прочность: 80–100% — высокая · 55–79% — средняя · 30–54% — низкая · менее 30% — критическая", equip_tab);
-    equipment_legend->setWordWrap(true);
-    equipment_legend->setStyleSheet("color:#536b59;padding:3px 4px;font-size:9pt;");
     state_.widgets.equipment_list_widget_ = make_parent_owned<QListWidget>(equip_tab);
     state_.widgets.equipment_list_widget_->setMinimumWidth(0);
     state_.widgets.equipment_list_widget_->setUniformItemSizes(false);
@@ -682,61 +746,7 @@ void MainWindowCore::setup_ui() {
         "QListWidget::item{border:0;background:transparent;padding:2px;}"
         "QListWidget::item:selected{background:transparent;border:0;}");
     connect(state_.widgets.equipment_list_widget_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
-        if (!item || !state_.model.greenhouse_) return;
-        const std::size_t index = static_cast<std::size_t>(item->data(Qt::UserRole + 3).toULongLong());
-        if (index >= state_.model.greenhouse_->get_equipment_count()) return;
-        const Equipment* equipment = state_.model.greenhouse_->get_equipment(index);
-        if (!equipment) return;
-        const int durability = std::clamp(static_cast<int>(std::lround(100.0 - equipment->get_wear_level())), 0, 100);
-        const QString status = equipment->get_repair_in_progress() ? QString("На ремонте") :
-            (equipment->get_is_broken() ? QString("Неисправно") :
-             (equipment->get_type() == "Humidity_sensor" ? QString("Пассивное измерение") :
-              (equipment->get_type() == "Soil_conditioner_equipment" ? QString("Одноразовая обработка") :
-               (equipment->get_is_on() ? QString("Включено") : QString("Выключено")))));
-        const QString raw_type = QString::fromStdString(equipment->get_type());
-        const QMap<QString, QString> type_labels{
-            {"Lighting", "Осветительная лампа"}, {"Ventilation_equipment", "Вентиляция"},
-            {"Sensor", "Датчик контроля среды"}, {"Light_sensor", "Датчик освещённости"},
-            {"CO2_sensor", "Датчик CO₂"}, {"Humidity_sensor", "Пассивный датчик влажности почвы"}, {"Solar_panel", "Солнечная панель"},
-            {"Watering_equipment", "Система полива"}, {"Fertilizer_equipment", "Система удобрений"},
-            {"Soil_conditioner_equipment", "Регулятор кислотности"}};
-        const QString localized_type = type_labels.value(raw_type, raw_type);
-        QString extra;
-        if (const auto* panel = dynamic_cast<const Solar_panel*>(equipment))
-            extra += QString("<tr><td>Выработка</td><td><b>%1 ед. энергии/ч</b></td></tr>").arg(panel->get_generation_rate(), 0, 'f', 1);
-        if (const auto* light_sensor = dynamic_cast<const Light_sensor*>(equipment))
-            extra += QString("<tr><td>Последнее измерение</td><td><b>%1%</b></td></tr>").arg(light_sensor->get_last_value(), 0, 'f', 1);
-        if (const auto* co2_sensor = dynamic_cast<const CO2_sensor*>(equipment))
-            extra += QString("<tr><td>Последнее измерение</td><td><b>%1 ppm</b></td></tr>").arg(co2_sensor->get_last_value(), 0, 'f', 0);
-        if (const auto* humidity_sensor = dynamic_cast<const Humidity_sensor*>(equipment)) {
-            extra += QString("<tr><td>Средняя влажность почвы</td><td><b>%1%</b></td></tr>").arg(humidity_sensor->get_last_value(), 0, 'f', 1);
-            extra += humidity_sensor->is_too_humid_for_dry_crops()
-                ? "<tr><td colspan='2'><b style='color:#a34a32'>Влажность выше ориентира для засухоустойчивых культур (45%)</b></td></tr>"
-                : "<tr><td colspan='2'>Влажность в пределах ориентира для засухоустойчивых культур (до 45%)</td></tr>";
-        }
-        if (const auto* single_use = dynamic_cast<const Single_use_equipment*>(equipment)) {
-            extra += QString("<tr><td>Остаток ресурса</td><td><b>%1</b></td></tr>").arg(single_use->get_resource_left(), 0, 'f', 2);
-            extra += QString("<tr><td>Расход за операцию</td><td><b>%1</b></td></tr>").arg(single_use->get_resource_consumption(), 0, 'f', 2);
-        }
-        extra += QString("<tr><td>Запчасти для ремонта</td><td><b>%1 кг</b></td></tr>").arg(equipment->get_required_spare_parts(), 0, 'f', 2);
-        if (equipment->get_repair_in_progress())
-            extra += QString("<tr><td>Осталось ремонта</td><td><b>%1 ч</b></td></tr>").arg(equipment->get_repair_hours_left(), 0, 'f', 1);
-        const QString html = QString(
-            "<div style='min-width:380px;color:#26382c'><h2 style='color:#285b35'>%1</h2>"
-            "<table width='100%' cellspacing='7'>"
-            "<tr><td>Тип</td><td><b>%2</b></td></tr><tr><td>Состояние</td><td><b>%3</b></td></tr>"
-            "<tr><td>Прочность</td><td><b>%4%</b></td></tr><tr><td>Износ</td><td><b>%5%</b></td></tr>"
-            "<tr><td>Потребление энергии</td><td><b>%6 ед./ч</b></td></tr>%7</table></div>")
-            .arg(QString::fromStdString(equipment->get_name()).toHtmlEscaped())
-            .arg(localized_type.toHtmlEscaped()).arg(status).arg(durability)
-            .arg(equipment->get_wear_level(), 0, 'f', 1)
-            .arg(equipment->get_energy_requirement(), 0, 'f', 2).arg(extra);
-        QMessageBox details(this);
-        details.setWindowTitle("Характеристики оборудования");
-        details.setTextFormat(Qt::RichText);
-        details.setText(html);
-        details.setIcon(QMessageBox::NoIcon);
-        details.exec();
+        show_equipment_details(this, state_, item);
     });
     connect(state_.widgets.equipment_filter_, &QLineEdit::textChanged, this, [this](const QString& text) {
         const QString needle = text.trimmed();
@@ -751,7 +761,6 @@ void MainWindowCore::setup_ui() {
     equip_btns->addWidget(btn_add_lamp);
     equip_btns->addWidget(btn_repair_all);
     equip_layout->addWidget(state_.widgets.equipment_filter_);
-    equip_layout->addWidget(equipment_legend);
     equip_layout->addWidget(state_.widgets.equipment_list_widget_, 1);
     equip_layout->addLayout(equip_btns);
     state_.widgets.tab_widget_->addTab(equip_tab, "Оборудование");
@@ -790,7 +799,7 @@ void MainWindowCore::setup_ui() {
     state_.widgets.agronomists_filter_->setPlaceholderText("Поиск агронома, стаж или статус…");
     state_.widgets.agronomists_table_widget_ = make_parent_owned<QTableWidget>(humans_tab);
     state_.widgets.agronomists_table_widget_->setColumnCount(6);
-    state_.widgets.agronomists_table_widget_->setHorizontalHeaderLabels({"ФИО", "Возраст", "Стаж", "С начала", "Состояние", "Управление"});
+    state_.widgets.agronomists_table_widget_->setHorizontalHeaderLabels({"ФИО", "Возраст", "Стаж, лет", "Начало работы", "Состояние", "Управление"});
     state_.widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     state_.widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
     state_.widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Fixed);
@@ -800,7 +809,7 @@ void MainWindowCore::setup_ui() {
     state_.widgets.agronomists_table_widget_->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
     state_.widgets.agronomists_table_widget_->setColumnWidth(1, 68);
     state_.widgets.agronomists_table_widget_->setColumnWidth(2, 72);
-    state_.widgets.agronomists_table_widget_->setColumnWidth(3, 82);
+    state_.widgets.agronomists_table_widget_->setColumnWidth(3, 110);
     state_.widgets.agronomists_table_widget_->setColumnWidth(5, 190);
     state_.widgets.agronomists_table_widget_->setMinimumHeight(260);
     state_.widgets.agronomists_table_widget_->setWordWrap(true);

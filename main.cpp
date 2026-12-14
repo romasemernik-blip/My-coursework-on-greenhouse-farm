@@ -68,7 +68,7 @@ private:
 int main(int argc, char *argv[]) {
     SafeApplication app(argc, argv);
     RussianUiTranslator russian_ui_translator;
-    app.installTranslator(&russian_ui_translator);
+    QCoreApplication::installTranslator(&russian_ui_translator);
     try {
         MainWindow window;
         // Рабочее окно не показывается и игровой таймер не запускается,

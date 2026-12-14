@@ -13,9 +13,28 @@
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
+#include <cmath>
 #include <string_view>
 
 namespace {
+double parse_finite_double(std::string_view value) {
+    std::size_t consumed = 0;
+    const double parsed = std::stod(std::string(value), &consumed);
+    if (consumed != value.size() || !std::isfinite(parsed))
+        throw std::invalid_argument("Некорректное числовое значение.");
+    return parsed;
+}
+int parse_integer(std::string_view value) {
+    std::size_t consumed = 0;
+    const int parsed = std::stoi(std::string(value), &consumed);
+    if (consumed != value.size()) throw std::invalid_argument("Некорректное целое число.");
+    return parsed;
+}
+bool parse_boolean(std::string_view value) {
+    if (value == "1") return true;
+    if (value == "0") return false;
+    throw std::invalid_argument("Логическое значение должно быть 0 или 1.");
+}
 void trim(std::string& value) {
     const auto first = value.find_first_not_of(" \t\r\n");
     if (first == std::string::npos) {
@@ -53,21 +72,21 @@ void apply_equipment_field(Equipment_record& record,
                            std::string_view value) {
     if (key == "type") record.type = std::string(value);
     else if (key == "name") record.name = std::string(value);
-    else if (key == "energy") record.energy = std::stod(std::string(value));
-    else if (key == "broken") record.broken = (value == "1");
-    else if (key == "on") record.is_on = (value == "1");
-    else if (key == "wear") record.wear = std::stod(std::string(value));
+    else if (key == "energy") record.energy = parse_finite_double(value);
+    else if (key == "broken") record.broken = parse_boolean(value);
+    else if (key == "on") record.is_on = parse_boolean(value);
+    else if (key == "wear") record.wear = parse_finite_double(value);
     else if (key == "repairing") record.repairing = (value == "1");
     else if (key == "repair_agronomist") record.repair_agronomist = std::string(value);
     else if (key == "repair_agronomists") record.repair_agronomists = std::string(value);
-    else if (key == "repair_hours") record.repair_hours = std::stod(std::string(value));
-    else if (key == "required_spare_parts") record.required_spare_parts = std::stod(std::string(value));
-    else if (key == "resource") record.resource = std::stod(std::string(value));
-    else if (key == "consumption") record.consumption = std::stod(std::string(value));
-    else if (key == "brightness") record.brightness = std::stod(std::string(value));
-    else if (key == "spectrum") record.spectrum = std::stod(std::string(value));
-    else if (key == "sensor_value") record.sensor_value = std::stod(std::string(value));
-    else if (key == "generation_rate") record.generation_rate = std::stod(std::string(value));
+    else if (key == "repair_hours") record.repair_hours = parse_finite_double(value);
+    else if (key == "required_spare_parts") record.required_spare_parts = parse_finite_double(value);
+    else if (key == "resource") record.resource = parse_finite_double(value);
+    else if (key == "consumption") record.consumption = parse_finite_double(value);
+    else if (key == "brightness") record.brightness = parse_finite_double(value);
+    else if (key == "spectrum") record.spectrum = parse_finite_double(value);
+    else if (key == "sensor_value") record.sensor_value = parse_finite_double(value);
+    else if (key == "generation_rate") record.generation_rate = parse_finite_double(value);
 }
 
 void restore_repair_state(Equipment& equipment, const Equipment_record& record) {
@@ -106,6 +125,8 @@ void restore_repair_state(Equipment& equipment, const Equipment_record& record) 
 
 std::unique_ptr<Equipment> create_equipment(const Equipment_record& record) {
     std::unique_ptr<Equipment> equipment;
+    if (record.type.empty() || record.name.empty())
+        throw Invalid_argument_exception("equipment", "Не указаны тип или название оборудования.");
     if (record.type == "Ventilation_equipment") {
         equipment = std::make_unique<Ventilation_equipment>(record.name, record.energy);
     } else if (record.type == "Lighting") {
@@ -149,9 +170,12 @@ std::unique_ptr<Equipment> create_equipment(const Equipment_record& record) {
         equipment->set_required_spare_parts(record.required_spare_parts >= 0.0 ? record.required_spare_parts : default_parts);
         restore_repair_state(*equipment, record);
     }
+    if (!equipment) {
+        throw Invalid_argument_exception("equipment_type", "Неизвестный тип оборудования: " + record.type);
+    }
     return equipment;
 }
-void process_equipment_line(const std::string& line, const std::string& path,
+void process_equipment_line(std::string_view line, const std::string& path,
                             std::size_t line_number,
                             Collection<std::unique_ptr<Equipment>>& result,
                             Equipment_record& record) {
@@ -198,6 +222,7 @@ void Equipment_loader::save(const std::string& path, const Collection<std::uniqu
 
     for (const auto& eq_ptr : equipment) {
         const Equipment* eq = eq_ptr.get();
+        if (!eq) throw Invalid_argument_exception("equipment", "Обнаружена пустая запись оборудования.");
         file << "[EQUIPMENT]\n";
         file << "type=" << eq->get_type() << "\n";
         file << "name=" << eq->get_name() << "\n";
@@ -245,6 +270,10 @@ void Equipment_loader::save(const std::string& path, const Collection<std::uniqu
         }
         file << "[/EQUIPMENT]\n\n";
     }
+    file.flush();
+    if (!file) throw File_open_exception(path, "flushing");
+    file.close();
+    if (file.fail()) throw File_open_exception(path, "closing");
 }
 
 Collection<std::unique_ptr<Equipment>> Equipment_loader::load(const std::string& path) {
@@ -255,6 +284,7 @@ Collection<std::unique_ptr<Equipment>> Equipment_loader::load(const std::string&
 
     Collection<std::unique_ptr<Equipment>> result;
     Equipment_record record;
+    bool inside_equipment = false;
     std::string line;
     std::size_t line_number = 0;
 
@@ -262,7 +292,18 @@ Collection<std::unique_ptr<Equipment>> Equipment_loader::load(const std::string&
         ++line_number;
         trim(line);
         if (line.empty() || line.front() == '#') continue;
+        if (line == "[EQUIPMENT]") {
+            if (inside_equipment) throw File_format_exception(path, line_number, "Вложенная запись оборудования.");
+            inside_equipment = true;
+        } else if (line == "[/EQUIPMENT]") {
+            if (!inside_equipment) throw File_format_exception(path, line_number, "Закрывающая секция без открывающей.");
+            inside_equipment = false;
+        } else if (!inside_equipment) {
+            throw File_format_exception(path, line_number, "Данные вне секции оборудования.");
+        }
         process_equipment_line(line, path, line_number, result, record);
     }
+    if (file.bad()) throw File_open_exception(path, "reading");
+    if (inside_equipment) throw File_format_exception(path, line_number, "Файл заканчивается незакрытой записью оборудования.");
     return result;
 }
