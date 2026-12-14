@@ -58,7 +58,7 @@ bool append_manifest_entry(std::string_view line, bool version_one,
     const std::size_t separator = line.find('\t');
     if (separator == std::string_view::npos) return false;
 
-    const std::string name = decode_field(line.substr(0, separator));
+    const auto name = decode_field(line.substr(0, separator));
     const std::size_t owner_separator = line.find('\t', separator + 1);
     if (!version_one && owner_separator == std::string_view::npos) return false;
 
@@ -69,11 +69,12 @@ bool append_manifest_entry(std::string_view line, bool version_one,
         ? std::string{} : decode_field(line.substr(owner_separator + 1));
     if (name.empty() || directory.empty()) return false;
 
-    const bool duplicate_directory = std::any_of(entries.begin(), entries.end(),
-        [&directory](const Greenhouse_entry& entry) {
-            return entry.data_directory == directory;
-        });
-    if (duplicate_directory) return false;
+    if (const bool duplicate_directory = std::any_of(entries.begin(), entries.end(),
+            [&directory](const Greenhouse_entry& entry) {
+                return entry.data_directory == directory;
+            }); duplicate_directory) {
+        return false;
+    }
 
     entries.push_back({name, std::move(directory), std::move(owner)});
     return true;

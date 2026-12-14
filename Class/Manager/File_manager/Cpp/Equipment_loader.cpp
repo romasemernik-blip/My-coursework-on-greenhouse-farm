@@ -208,6 +208,31 @@ void process_equipment_line(std::string_view line, const std::string& path,
     }
 }
 
+
+void write_equipment_specific_fields(std::ostream& file, const Equipment& equipment) {
+    const std::string& type = equipment.get_type();
+    if (type == "Lighting") {
+        if (const auto* light = dynamic_cast<const Lighting*>(&equipment)) {
+            file << "brightness=" << light->get_brightness() << "\n";
+            file << "spectrum=" << light->get_spectrum_nm() << "\n";
+        }
+    } else if (type == "Solar_panel") {
+        if (const auto* panel = dynamic_cast<const Solar_panel*>(&equipment)) {
+            file << "generation_rate=" << panel->get_generation_rate() << "\n";
+        }
+    } else if (type == "Light_sensor" || type == "CO2_sensor" || type == "Humidity_sensor") {
+        if (const auto* sensor = dynamic_cast<const Sensor*>(&equipment)) {
+            file << "sensor_value=" << sensor->get_last_value() << "\n";
+        }
+    } else if (type == "Watering_equipment" || type == "Fertilizer_equipment" ||
+               type == "Soil_conditioner_equipment") {
+        if (const auto* single = dynamic_cast<const Single_use_equipment*>(&equipment)) {
+            file << "resource=" << single->get_resource_left() << "\n";
+            file << "consumption=" << single->get_resource_consumption() << "\n";
+        }
+    }
+}
+
 }
 
 void Equipment_loader::save(const std::string& path, const Collection<std::unique_ptr<Equipment>>& equipment) {
@@ -235,33 +260,7 @@ void Equipment_loader::save(const std::string& path, const Collection<std::uniqu
         file << "repair_hours=" << eq->get_repair_hours_left() << "\n";
         file << "required_spare_parts=" << eq->get_required_spare_parts() << "\n";
         
-        if (eq->get_type() == "Lighting") {
-            const auto* light = dynamic_cast<const Lighting*>(eq);
-            if (light) {
-                file << "brightness=" << light->get_brightness() << "\n";
-                file << "spectrum=" << light->get_spectrum_nm() << "\n";
-            }
-        } else if (eq->get_type() == "Solar_panel") {
-            const auto* panel = dynamic_cast<const Solar_panel*>(eq);
-            if (panel) file << "generation_rate=" << panel->get_generation_rate() << "\n";
-        } else if (eq->get_type() == "Light_sensor") {
-            const auto* sensor = dynamic_cast<const Light_sensor*>(eq);
-            if (sensor) file << "sensor_value=" << sensor->get_last_value() << "\n";
-        } else if (eq->get_type() == "CO2_sensor") {
-            const auto* sensor = dynamic_cast<const CO2_sensor*>(eq);
-            if (sensor) file << "sensor_value=" << sensor->get_last_value() << "\n";
-        } else if (eq->get_type() == "Humidity_sensor") {
-            const auto* sensor = dynamic_cast<const Humidity_sensor*>(eq);
-            if (sensor) file << "sensor_value=" << sensor->get_last_value() << "\n";
-        } else if (eq->get_type() == "Watering_equipment" ||
-                   eq->get_type() == "Fertilizer_equipment" ||
-                   eq->get_type() == "Soil_conditioner_equipment") {
-            const auto* single = dynamic_cast<const Single_use_equipment*>(eq);
-            if (single) {
-                file << "resource=" << single->get_resource_left() << "\n";
-                file << "consumption=" << single->get_resource_consumption() << "\n";
-            }
-        }
+        write_equipment_specific_fields(file, *eq);
         file << "[/EQUIPMENT]\n\n";
     }
     file.flush();

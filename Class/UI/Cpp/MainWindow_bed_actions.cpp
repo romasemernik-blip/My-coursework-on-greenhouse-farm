@@ -98,7 +98,11 @@ public:
     double selected_y() const noexcept { return selected_y_; }
     double selected_bed_length() const noexcept { return bed_length_; }
     double selected_bed_width() const noexcept { return bed_width_; }
-    void clear_selection() { selected_x_ = selected_y_ = -1.0; update(); }
+    void clear_selection() {
+        selected_x_ = -1.0;
+        selected_y_ = -1.0;
+        update();
+    }
 protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
@@ -229,7 +233,8 @@ private:
         const double available_w = std::max(100.0, width()-2*margin);
         const double available_h = std::max(100.0, height()-70.0);
         const double scale = std::min(available_w/greenhouse_.get_length(), available_h/greenhouse_.get_width());
-        const double w = greenhouse_.get_length()*scale, h = greenhouse_.get_width()*scale;
+        const double w = greenhouse_.get_length() * scale;
+        const double h = greenhouse_.get_width() * scale;
         return QRectF((width()-w)/2.0, 30.0+(available_h-h)/2.0, w, h);
     }
     double scale_factor() const {
@@ -250,15 +255,51 @@ private:
         return true;
     }
     const Greenhouse& greenhouse_;
-    double bed_length_ = 2.0, bed_width_ = 1.0;
-    double selected_x_ = -1.0, selected_y_ = -1.0;
+    double bed_length_ = 2.0;
+    double bed_width_ = 1.0;
+    double selected_x_ = -1.0;
+    double selected_y_ = -1.0;
     std::function<void(double,double,double,double)> selected_callback_;
     std::function<void(int)> bed_selection_callback_;
     int highlighted_bed_ = -1;
-    double anchor_x_ = 0.0, anchor_y_ = 0.0;
+    double anchor_x_ = 0.0;
+    double anchor_y_ = 0.0;
     bool dragging_ = false;
     bool interactive_ = true;
 };
+
+struct SingleUseEquipmentSelection {
+    Single_use_equipment* equipment = nullptr;
+    bool cancelled = false;
+};
+
+SingleUseEquipmentSelection select_single_use_equipment(
+        QWidget* parent, Greenhouse* greenhouse, const QString& equipment_type,
+        const QString& dialog_title) {
+    if (!greenhouse) return {};
+    std::vector<Single_use_equipment*> devices;
+    QStringList names;
+    for (std::size_t index = 0; index < greenhouse->get_equipment_count(); ++index) {
+        Equipment* equipment = greenhouse->get_equipment(index);
+        if (!equipment || QString::fromStdString(equipment->get_type()) != equipment_type) {
+            continue;
+        }
+        if (auto* device = dynamic_cast<Single_use_equipment*>(equipment)) {
+            devices.push_back(device);
+            names << QString::fromStdString(device->get_name());
+        }
+    }
+    if (devices.empty()) return {};
+    if (devices.size() == 1) return {devices.front(), false};
+
+    bool accepted = false;
+    const QString selected_name = QInputDialog::getItem(parent, dialog_title,
+        "Какое оборудование использовать для выбранной грядки?", names, 0, false, &accepted);
+    if (!accepted) return {nullptr, true};
+    const int selected_index = names.indexOf(selected_name);
+    if (selected_index < 0) return {nullptr, true};
+    return {devices[static_cast<std::size_t>(selected_index)], false};
+}
 }
 
 
@@ -511,26 +552,10 @@ void MainWindow::on_water_clicked() {
     }
     if (!ensure_bed_agronomist_available(state_.model.current_selected_bed_)) return;
     if (state_.model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
-    Single_use_equipment* selected_equipment = nullptr;
-    QStringList equipment_names;
-    std::vector<Single_use_equipment*> watering_devices;
-    for (std::size_t i = 0; state_.model.greenhouse_ && i < state_.model.greenhouse_->get_equipment_count(); ++i) {
-        Equipment* equipment = state_.model.greenhouse_->get_equipment(i);
-        if (equipment && equipment->get_type() == "Watering_equipment") {
-            if (auto* device = dynamic_cast<Single_use_equipment*>(equipment)) {
-                watering_devices.push_back(device);
-                equipment_names << QString::fromStdString(device->get_name());
-            }
-        }
-    }
-    if (watering_devices.size() > 1) {
-        bool chosen = false;
-        const QString name = QInputDialog::getItem(this, "Выбор системы полива",
-            "Какое оборудование использовать для выбранной грядки?", equipment_names, 0, false, &chosen);
-        if (!chosen) return;
-        const int index = equipment_names.indexOf(name);
-        if (index >= 0) selected_equipment = watering_devices[static_cast<std::size_t>(index)];
-    } else if (!watering_devices.empty()) selected_equipment = watering_devices.front();
+    const auto equipment_selection = select_single_use_equipment(
+        this, state_.model.greenhouse_, "Watering_equipment", "Выбор системы полива");
+    if (equipment_selection.cancelled) return;
+    Single_use_equipment* selected_equipment = equipment_selection.equipment;
     try {
         if (selected_equipment && (selected_equipment->get_is_broken() || selected_equipment->get_repair_in_progress()))
             throw Invalid_argument_exception("watering_equipment", "Выбранная система полива неисправна или находится на ремонте.");
@@ -561,26 +586,10 @@ void MainWindow::on_fertilize_clicked() {
     if (!state_.model.current_selected_bed_) return;
     if (!ensure_bed_agronomist_available(state_.model.current_selected_bed_)) return;
     if (state_.model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
-    Single_use_equipment* selected_equipment = nullptr;
-    QStringList equipment_names;
-    std::vector<Single_use_equipment*> fertilizer_devices;
-    for (std::size_t i = 0; state_.model.greenhouse_ && i < state_.model.greenhouse_->get_equipment_count(); ++i) {
-        Equipment* equipment = state_.model.greenhouse_->get_equipment(i);
-        if (equipment && equipment->get_type() == "Fertilizer_equipment") {
-            if (auto* device = dynamic_cast<Single_use_equipment*>(equipment)) {
-                fertilizer_devices.push_back(device);
-                equipment_names << QString::fromStdString(device->get_name());
-            }
-        }
-    }
-    if (fertilizer_devices.size() > 1) {
-        bool chosen = false;
-        const QString name = QInputDialog::getItem(this, "Выбор дозатора удобрений",
-            "Какое оборудование использовать для выбранной грядки?", equipment_names, 0, false, &chosen);
-        if (!chosen) return;
-        const int index = equipment_names.indexOf(name);
-        if (index >= 0) selected_equipment = fertilizer_devices[static_cast<std::size_t>(index)];
-    } else if (!fertilizer_devices.empty()) selected_equipment = fertilizer_devices.front();
+    const auto equipment_selection = select_single_use_equipment(
+        this, state_.model.greenhouse_, "Fertilizer_equipment", "Выбор дозатора удобрений");
+    if (equipment_selection.cancelled) return;
+    Single_use_equipment* selected_equipment = equipment_selection.equipment;
     constexpr double fertilizer_per_plant_kg = 0.10;
     std::size_t fertilizable_plants = 0;
     for (std::size_t i = 0; i < state_.model.current_selected_bed_->get_plant_count(); ++i) {

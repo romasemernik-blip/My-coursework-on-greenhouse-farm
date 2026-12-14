@@ -143,8 +143,9 @@ void MainWindow::on_create_greenhouse_clicked() {
         return;
     }
     const auto write_file = [&dir](const QString& file_name, const QByteArray& data) {
-        QSaveFile file(QDir(dir).filePath(file_name));
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Text) || file.write(data) != data.size() || !file.commit()) {
+        if (QSaveFile file(QDir(dir).filePath(file_name));
+            !file.open(QIODevice::WriteOnly | QIODevice::Text) ||
+            file.write(data) != data.size() || !file.commit()) {
             file.cancelWriting();
             return false;
         }
@@ -194,8 +195,9 @@ void MainWindow::on_create_greenhouse_clicked() {
         QMessageBox::warning(this, "Ошибка", "Не удалось добавить теплицу в реестр.");
         return;
     }
-    const std::size_t new_greenhouse_index = state_.model.greenhouse_manager_.all().size() - 1;
-    if (current_operator.empty() || !state_.model.greenhouse_manager_.assign_owner(new_greenhouse_index, current_operator)) {
+    if (const auto new_greenhouse_index = state_.model.greenhouse_manager_.all().size() - 1;
+        current_operator.empty() ||
+        !state_.model.greenhouse_manager_.assign_owner(new_greenhouse_index, current_operator)) {
         QMessageBox::warning(this, "Ошибка назначения владельца", "Не удалось закрепить новую теплицу за текущим оператором.");
         return;
     }
@@ -218,7 +220,7 @@ void MainWindowCore::delete_greenhouse_from_catalog(
         QMessageBox::information(this, "Каталог теплиц", "Сначала выберите теплицу.");
         return;
     }
-    const std::size_t index = static_cast<std::size_t>(item->data(Qt::UserRole).toULongLong());
+    const auto index = static_cast<std::size_t>(item->data(Qt::UserRole).toULongLong());
     const auto& entries = state_.model.greenhouse_manager_.all();
     if (index >= entries.size()) return;
     if (index == state_.model.greenhouse_manager_.active_index()) {
@@ -226,10 +228,12 @@ void MainWindowCore::delete_greenhouse_from_catalog(
         return;
     }
     const QString name = QString::fromStdString(entries[index].name);
-    const auto answer = QMessageBox::question(this, "Удалить из каталога",
-        "Убрать теплицу «" + name + "» из списка переключения?\nФайлы и папка на диске останутся без изменений.",
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (answer != QMessageBox::Yes) return;
+    if (const auto answer = QMessageBox::question(this, "Удалить из каталога",
+            "Убрать теплицу «" + name + "» из списка переключения?\nФайлы и папка на диске останутся без изменений.",
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        answer != QMessageBox::Yes) {
+        return;
+    }
     const bool removed = state_.model.greenhouse_manager_.remove_greenhouse(index);
     const bool saved = removed && state_.model.greenhouse_manager_.save_manifest(
         state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
@@ -253,7 +257,7 @@ void MainWindowCore::select_greenhouse_from_catalog(
         QMessageBox::information(this, "Каталог теплиц", "Сначала выберите теплицу.");
         return;
     }
-    const std::size_t index = static_cast<std::size_t>(item->data(Qt::UserRole).toULongLong());
+    const auto index = static_cast<std::size_t>(item->data(Qt::UserRole).toULongLong());
     const auto entries = state_.model.greenhouse_manager_.all();
     if (index >= entries.size()) return;
     const QString directory = QString::fromStdString(entries[index].data_directory);

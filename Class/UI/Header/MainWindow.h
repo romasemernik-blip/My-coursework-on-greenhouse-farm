@@ -131,6 +131,18 @@ struct MainWindowWidgetState : MainWindowPrimaryWidgets,
                                MainWindowFilterWidgets,
                                MainWindowDataWidgets {};
 
+struct ScheduleOperationConfig {
+    QString operation_type;
+    QString operation_name;
+    int bed_index = -1;
+    int equipment_index = -1;
+    double effect = 0.0;
+    double interval = 24.0;
+    double first_run_delay = 0.0;
+    double energy_cost = 0.0;
+    int priority = 0;
+};
+
 struct MainWindowScheduleRecord {
     std::string name;
     std::string type;
@@ -182,9 +194,7 @@ protected:
     template <typename LoadFolder, typename SelectOperator>
     void select_greenhouse_from_catalog(const QListWidget* list, QDialog* dialog,
         LoadFolder&& load_folder, SelectOperator&& select_operator);
-    void save_schedule_operation(const QString& operation_type, const QString& operation_name,
-        int bed_index, int equipment_index, double effect, double interval,
-        double first_run_delay, double energy_cost, int priority);
+    void save_schedule_operation(const ScheduleOperationConfig& operation);
     void handle_tree_item_clicked(QTreeWidgetItem* item, int column);
     void handle_plant_context_action(int plant_index, const QString& action);
     void handle_plant_lifecycle_action(int plant_index, Plant& plant, const QString& action);

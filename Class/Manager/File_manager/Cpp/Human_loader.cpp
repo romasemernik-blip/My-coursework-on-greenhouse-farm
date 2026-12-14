@@ -75,6 +75,35 @@ std::unique_ptr<Human> create_human(const Human_record& record) {
     }
     throw Invalid_argument_exception("role", "Неизвестная роль сотрудника: " + record.role);
 }
+void append_human_record(const std::string& path, std::size_t line_number,
+                         Collection<std::unique_ptr<Human>>& result,
+                         const Human_record& record) {
+    if (record.role.empty() || record.first_name.empty() ||
+        record.last_name.empty() || record.birth_year == 0) {
+        throw File_format_exception(path, line_number,
+            "В записи сотрудника отсутствуют обязательные поля.");
+    }
+    if (record.role == "Agronomist" && record.first_value == 0) {
+        throw File_format_exception(path, line_number,
+            "Не указан год начала работы агронома.");
+    }
+    if (record.role == "Operator" && record.shift.empty()) {
+        throw File_format_exception(path, line_number, "Не указана смена оператора.");
+    }
+    try {
+        result.push_back(create_human(record));
+    } catch (const Greenhouse_exception& error) {
+        throw File_format_exception(path, line_number,
+            std::string("Error creating human: ") + error.what());
+    } catch (const std::invalid_argument& error) {
+        throw File_format_exception(path, line_number,
+            std::string("Invalid human data: ") + error.what());
+    } catch (const std::out_of_range& error) {
+        throw File_format_exception(path, line_number,
+            std::string("Human data is out of range: ") + error.what());
+    }
+}
+
 void process_human_line(std::string_view line, const std::string& path,
                         std::size_t line_number,
                         Collection<std::unique_ptr<Human>>& result,
@@ -86,27 +115,11 @@ void process_human_line(std::string_view line, const std::string& path,
         return;
     }
     if (line == "[/HUMAN]") {
-        if (!inside_human) throw File_format_exception(path, line_number, "Закрывающая секция без открывающей.");
-        inside_human = false;
-        if (record.role.empty() || record.first_name.empty() || record.last_name.empty() || record.birth_year == 0)
-            throw File_format_exception(path, line_number, "В записи сотрудника отсутствуют обязательные поля.");
-        if (record.role == "Agronomist" && record.first_value == 0)
-            throw File_format_exception(path, line_number, "Не указан год начала работы агронома.");
-        if (record.role == "Operator" && record.shift.empty())
-            throw File_format_exception(path, line_number, "Не указана смена оператора.");
-        try {
-            auto human = create_human(record);
-            if (human) result.push_back(std::move(human));
-        } catch (const Greenhouse_exception& error) {
-            throw File_format_exception(path, line_number,
-                std::string("Error creating human: ") + error.what());
-        } catch (const std::invalid_argument& error) {
-            throw File_format_exception(path, line_number,
-                std::string("Invalid human data: ") + error.what());
-        } catch (const std::out_of_range& error) {
-            throw File_format_exception(path, line_number,
-                std::string("Human data is out of range: ") + error.what());
+        if (!inside_human) {
+            throw File_format_exception(path, line_number, "Закрывающая секция без открывающей.");
         }
+        inside_human = false;
+        append_human_record(path, line_number, result, record);
         return;
     }
     if (!inside_human) throw File_format_exception(path, line_number, "Данные вне секции сотрудника.");

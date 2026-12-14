@@ -103,46 +103,100 @@ void apply_plant_field(Plant_record& plant, std::string_view key, std::string_vi
     else if (key == "stage_prog") plant.stage_progress = parse_finite_double(value);
     else if (key == "stage_dur") plant.stage_duration = parse_finite_double(value);
 }
+void begin_bed_record(const std::string& path, std::size_t line_number,
+                      std::unique_ptr<Bed>& current_bed, bool& reading_plant) {
+    if (current_bed) {
+        throw File_format_exception(path, line_number, "Вложенная запись грядки.");
+    }
+    current_bed = std::make_unique<Bed>();
+    reading_plant = false;
+}
+
+void finish_bed_record(const std::string& path, std::size_t line_number,
+                       Collection<std::unique_ptr<Bed>>& result,
+                       std::unique_ptr<Bed>& current_bed, bool reading_plant) {
+    if (!current_bed || reading_plant) {
+        throw File_format_exception(path, line_number,
+            "Закрывающая секция грядки без корректной открывающей секции.");
+    }
+    result.push_back(std::move(current_bed));
+}
+
+void begin_plant_record(const std::string& path, std::size_t line_number,
+                        const std::unique_ptr<Bed>& current_bed,
+                        Plant_record& plant_record, bool& reading_plant) {
+    if (!current_bed || reading_plant) {
+        throw File_format_exception(path, line_number, "Некорректное начало записи растения.");
+    }
+    plant_record.reset();
+    reading_plant = true;
+}
+
+void finish_plant_record(const std::string& path, std::size_t line_number,
+                         const std::unique_ptr<Bed>& current_bed,
+                         Plant_record& plant_record, bool& reading_plant) {
+    if (!current_bed || !reading_plant) {
+        throw File_format_exception(path, line_number,
+            "Закрывающая секция растения без открывающей.");
+    }
+    if (plant_record.id.empty() || plant_record.type.empty()) {
+        throw File_format_exception(path, line_number,
+            "У растения отсутствует идентификатор или тип.");
+    }
+    current_bed->add_plant(plant_record.create());
+    reading_plant = false;
+}
+
+bool process_bed_marker(std::string_view line, const std::string& path,
+                        std::size_t line_number,
+                        Collection<std::unique_ptr<Bed>>& result,
+                        std::unique_ptr<Bed>& current_bed,
+                        Plant_record& plant_record, bool& reading_plant) {
+    if (line == "[BED]") {
+        begin_bed_record(path, line_number, current_bed, reading_plant);
+        return true;
+    }
+    if (line == "[/BED]") {
+        finish_bed_record(path, line_number, result, current_bed, reading_plant);
+        return true;
+    }
+    if (line == "[PLANT]") {
+        begin_plant_record(path, line_number, current_bed, plant_record, reading_plant);
+        return true;
+    }
+    if (line == "[/PLANT]") {
+        finish_plant_record(path, line_number, current_bed, plant_record, reading_plant);
+        return true;
+    }
+    return false;
+}
+
 void process_bed_line(std::string_view line, const std::string& path,
                       std::size_t line_number,
                       Collection<std::unique_ptr<Bed>>& result,
                       std::unique_ptr<Bed>& current_bed,
                       Plant_record& plant_record, bool& reading_plant) {
-    if (line == "[BED]") {
-        if (current_bed) throw File_format_exception(path, line_number, "Вложенная запись грядки.");
-        current_bed = std::make_unique<Bed>();
-        reading_plant = false;
+    if (process_bed_marker(line, path, line_number, result, current_bed,
+                          plant_record, reading_plant)) {
         return;
     }
-    if (line == "[/BED]") {
-        if (!current_bed || reading_plant) throw File_format_exception(path, line_number, "Закрывающая секция грядки без корректной открывающей секции.");
-        if (current_bed) result.push_back(std::move(current_bed));
-        reading_plant = false;
-        return;
-    }
-    if (line == "[PLANT]") {
-        if (!current_bed || reading_plant) throw File_format_exception(path, line_number, "Некорректное начало записи растения.");
-        plant_record.reset();
-        reading_plant = true;
-        return;
-    }
-    if (line == "[/PLANT]") {
-        if (!current_bed || !reading_plant) throw File_format_exception(path, line_number, "Закрывающая секция растения без открывающей.");
-        if (plant_record.id.empty() || plant_record.type.empty())
-            throw File_format_exception(path, line_number, "У растения отсутствует идентификатор или тип.");
-        if (current_bed) current_bed->add_plant(plant_record.create());
-        reading_plant = false;
-        return;
+    if (!current_bed) {
+        throw File_format_exception(path, line_number, "Данные вне секции грядки.");
     }
 
-    if (!current_bed) throw File_format_exception(path, line_number, "Данные вне секции грядки.");
     const auto separator = line.find('=');
-    if (separator == std::string::npos) throw File_format_exception(path, line_number, "Некорректная строка: отсутствует знак '='.");
+    if (separator == std::string::npos) {
+        throw File_format_exception(path, line_number,
+            "Некорректная строка: отсутствует знак '='.");
+    }
     const auto key = line.substr(0, separator);
     const auto value = line.substr(separator + 1);
     try {
-        if (reading_plant) apply_plant_field(plant_record, key, value);
-        else if (current_bed) apply_bed_field(*current_bed, key, value);
+        if (reading_plant) {
+            apply_plant_field(plant_record, key, value);
+        } else {
+            apply_bed_field(*current_bed, key, value);
+        }
     } catch (const Greenhouse_exception& error) {
         throw File_format_exception(path, line_number,
             "invalid value for key " + std::string(key) + ": " + error.what());

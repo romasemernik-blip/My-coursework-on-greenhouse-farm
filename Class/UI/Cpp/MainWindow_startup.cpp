@@ -71,12 +71,28 @@
 #include <QStringList>
 #include <QTextStream>
 #include <utility>
+#include <string_view>
 
 namespace {
+static bool is_valid_password_text(const QString& password) {
+    if (password.size() < 8 || password.size() > 50) return false;
+    constexpr char allowed_symbols[] = "!@#$%^&*()_+=.,:;?-";
+    for (const QChar character : password) {
+        const ushort code = character.unicode();
+        const bool latin_letter = (code >= 'A' && code <= 'Z') ||
+                                  (code >= 'a' && code <= 'z');
+        const bool digit = code >= '0' && code <= '9';
+        const bool punctuation = code <= 0x7f &&
+            std::string_view(allowed_symbols).find(static_cast<char>(code)) != std::string_view::npos;
+        if (!latin_letter && !digit && !punctuation) return false;
+    }
+    return true;
+}
+
 bool validate_text_file(const QString& path, const QStringList& required_tokens,
                         bool allow_empty, QString* error) {
-    const QFileInfo info(path);
-    if (!info.exists() || !info.isFile() || !info.isReadable()) {
+    if (const QFileInfo info(path);
+        !info.exists() || !info.isFile() || !info.isReadable()) {
         if (error) *error = "Файл отсутствует или недоступен для чтения: " + path;
         return false;
     }
@@ -103,13 +119,74 @@ bool validate_text_file(const QString& path, const QStringList& required_tokens,
     return true;
 }
 
+bool set_validation_error(QString* error, const QString& message) {
+    if (error) *error = message;
+    return false;
+}
+
+bool validate_section_line(const QString& line, const QString& path,
+                           const QString& open_marker, const QString& close_marker,
+                           int line_number, bool beds_file,
+                           bool& inside_record, bool& inside_plant,
+                           QString* error) {
+    if (line.isEmpty() || line.startsWith('#')) return true;
+
+    if (line == open_marker) {
+        if (inside_record) {
+            return set_validation_error(error,
+                QString("Вложенная секция %1 в строке %2 файла %3.")
+                    .arg(open_marker).arg(line_number).arg(path));
+        }
+        inside_record = true;
+        return true;
+    }
+    if (line == close_marker) {
+        if (!inside_record || inside_plant) {
+            return set_validation_error(error,
+                QString("Лишняя или преждевременная закрывающая секция в строке %1 файла %2.")
+                    .arg(line_number).arg(path));
+        }
+        inside_record = false;
+        return true;
+    }
+    if (line == "[PLANT]") {
+        if (!beds_file || !inside_record || inside_plant) {
+            return set_validation_error(error,
+                QString("Недопустимая секция растения в строке %1 файла %2.")
+                    .arg(line_number).arg(path));
+        }
+        inside_plant = true;
+        return true;
+    }
+    if (line == "[/PLANT]") {
+        if (!inside_plant) {
+            return set_validation_error(error,
+                QString("Лишняя закрывающая секция растения в строке %1 файла %2.")
+                    .arg(line_number).arg(path));
+        }
+        inside_plant = false;
+        return true;
+    }
+    if (line.startsWith('[') || line.endsWith(']')) {
+        return set_validation_error(error,
+            QString("Неизвестная секция %1 в строке %2 файла %3.")
+                .arg(line).arg(line_number).arg(path));
+    }
+    if (!inside_record || !line.contains('=')) {
+        return set_validation_error(error,
+            QString("Некорректная запись в строке %1 файла %2: ожидалось поле key=value внутри записи.")
+                .arg(line_number).arg(path));
+    }
+    return true;
+}
+
 bool validate_section_file(const QString& path, const QString& open_marker,
                            const QString& close_marker, QString* error) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        if (error) *error = "Не удалось проверить структуру файла: " + path;
-        return false;
+        return set_validation_error(error, "Не удалось проверить структуру файла: " + path);
     }
+
     const bool beds_file = open_marker == "[BED]";
     bool inside_record = false;
     bool inside_plant = false;
@@ -118,42 +195,13 @@ bool validate_section_file(const QString& path, const QString& open_marker,
     while (!input.atEnd()) {
         const QString line = input.readLine().trimmed();
         ++line_number;
-        if (line.isEmpty() || line.startsWith('#')) continue;
-        if (line == open_marker) {
-            if (inside_record) {
-                if (error) *error = QString("Вложенная секция %1 в строке %2 файла %3.").arg(open_marker).arg(line_number).arg(path);
-                return false;
-            }
-            inside_record = true;
-        } else if (line == close_marker) {
-            if (!inside_record || inside_plant) {
-                if (error) *error = QString("Лишняя или преждевременная закрывающая секция в строке %1 файла %2.").arg(line_number).arg(path);
-                return false;
-            }
-            inside_record = false;
-        } else if (line == "[PLANT]") {
-            if (!beds_file || !inside_record || inside_plant) {
-                if (error) *error = QString("Недопустимая секция растения в строке %1 файла %2.").arg(line_number).arg(path);
-                return false;
-            }
-            inside_plant = true;
-        } else if (line == "[/PLANT]") {
-            if (!inside_plant) {
-                if (error) *error = QString("Лишняя закрывающая секция растения в строке %1 файла %2.").arg(line_number).arg(path);
-                return false;
-            }
-            inside_plant = false;
-        } else if (line.startsWith('[') || line.endsWith(']')) {
-            if (error) *error = QString("Неизвестная секция %1 в строке %2 файла %3.").arg(line).arg(line_number).arg(path);
-            return false;
-        } else if (!inside_record || !line.contains('=')) {
-            if (error) *error = QString("Некорректная запись в строке %1 файла %2: ожидалось поле key=value внутри записи.").arg(line_number).arg(path);
+        if (!validate_section_line(line, path, open_marker, close_marker,
+                line_number, beds_file, inside_record, inside_plant, error)) {
             return false;
         }
     }
     if (inside_record || inside_plant) {
-        if (error) *error = "Не закрыта секция в файле: " + path;
-        return false;
+        return set_validation_error(error, "Не закрыта секция в файле: " + path);
     }
     return true;
 }
@@ -192,8 +240,10 @@ bool validate_source_folder(QWidget* parent, const QString& directory) {
     QStringList problems;
     for (const QString& name : required_files) {
         QString error;
-        const QString path = QDir(directory).filePath(name);
-        if (!validate_text_file(path, {}, true, &error)) problems << error;
+        if (const QString path = QDir(directory).filePath(name);
+            !validate_text_file(path, {}, true, &error)) {
+            problems << error;
+        }
     }
     QString progress_error;
     if (!validate_text_file(QDir(directory).filePath("progress.txt"),
@@ -212,13 +262,13 @@ bool validate_source_folder(QWidget* parent, const QString& directory) {
     if (!validate_numeric_fields(QDir(directory).filePath("progress.txt"),
             {"total_hours", "speed", "length", "width", "height", "max_energy", "current_energy", "capacity"}, &structure_error))
         problems << structure_error;
-    const QString schedule_path = QDir(directory).filePath("schedule.txt");
-    if (QFileInfo::exists(schedule_path)) {
+    if (const QString schedule_path = QDir(directory).filePath("schedule.txt");
+        QFileInfo::exists(schedule_path)) {
         QString error;
         if (!validate_text_file(schedule_path, {"GREENHOUSE_SCHEDULE_V1"}, false, &error)) problems << error;
     }
-    const QString config_path = QDir(directory).filePath("greenhouse.txt");
-    if (QFileInfo::exists(config_path)) {
+    if (const QString config_path = QDir(directory).filePath("greenhouse.txt");
+        QFileInfo::exists(config_path)) {
         QString error;
         if (!validate_text_file(config_path, {"length=", "width=", "height=", "max_energy="}, false, &error)) problems << error;
         else if (!validate_numeric_fields(config_path, {"length", "width", "height", "max_energy"}, &error)) problems << error;
@@ -292,8 +342,8 @@ bool ensure_shared_human_file(QWidget* parent, const MainWindowState& state,
 }
 
 void activate_greenhouse_directory(MainWindowState& state, const QString& directory) {
-    const std::string path = directory.toUtf8().toStdString();
-    if (!state.model.greenhouse_manager_.contains_directory(path)) {
+    if (const std::string path = directory.toUtf8().toStdString();
+        !state.model.greenhouse_manager_.contains_directory(path)) {
         const QString default_name = QFileInfo(directory).fileName().isEmpty()
             ? QString("Теплица") : QFileInfo(directory).fileName();
         state.model.greenhouse_manager_.add_greenhouse(default_name.toUtf8().toStdString(), path);
@@ -452,8 +502,8 @@ MainWindowCore::MainWindowCore(QWidget *parent) : QMainWindow(parent) {
     QDir().mkpath(plants_directory);
     state_.paths.farm_humans_path_ = QDir(people_directory).filePath("humans.txt");
     state_.paths.farm_plants_path_ = QDir(plants_directory).filePath("plant_types.txt");
-    const QString shipped_plants = QDir(QCoreApplication::applicationDirPath()).filePath("project_data/plants/plant_types.txt");
-    if (!QFileInfo::exists(state_.paths.farm_plants_path_) && QFileInfo::exists(shipped_plants)) {
+    if (const QString shipped_plants = QDir(QCoreApplication::applicationDirPath()).filePath("project_data/plants/plant_types.txt");
+        !QFileInfo::exists(state_.paths.farm_plants_path_) && QFileInfo::exists(shipped_plants)) {
         QFile::copy(shipped_plants, state_.paths.farm_plants_path_);
     }
     state_.paths.farm_state_path_ = QDir(state_.paths.farm_data_directory_).filePath("farm_state.txt");
@@ -564,12 +614,9 @@ bool MainWindow::create_initial_farm_without_files() {
     first.setValidator(&cyrillic_validator); last.setValidator(&cyrillic_validator); middle.setValidator(&cyrillic_validator); greenhouse_name.setValidator(&cyrillic_validator);
     login.setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), &login));
     login.setMaxLength(20);
-    const QRegularExpression password_pattern("^[A-Za-z0-9!@#$%^&*()_+=.,:;?-]{8,50}$");
-    password.setValidator(make_parent_owned<QRegularExpressionValidator>(password_pattern, &password));
     password.setEchoMode(QLineEdit::Password);
     password.setMaxLength(50);
     password.setPlaceholderText("8–50 символов: латиница, цифры, !@#$%^&*()_+=.,:;?-");
-    password_confirm.setValidator(make_parent_owned<QRegularExpressionValidator>(password_pattern, &password_confirm));
     password_confirm.setEchoMode(QLineEdit::Password);
     password_confirm.setMaxLength(50);
     QSpinBox birth;
@@ -608,7 +655,7 @@ bool MainWindow::create_initial_farm_without_files() {
     }
 
     if (first.text().trimmed().isEmpty() || last.text().trimmed().isEmpty() || login.text().trimmed().isEmpty() ||
-        !password_pattern.match(password.text()).hasMatch() || password.text() != password_confirm.text() || greenhouse_name.text().trimmed().isEmpty()) {
+        !is_valid_password_text(password.text()) || password.text() != password_confirm.text() || greenhouse_name.text().trimmed().isEmpty()) {
         QMessageBox::warning(this, "Недопустимый тип аргумента", "Пароль должен содержать 8–50 символов: латинские буквы, цифры или !@#$%^&*()_+=.,:;?-. Пробелы и другие символы не допускаются. Проверьте остальные поля.");
         continue;
     }
@@ -721,8 +768,8 @@ bool MainWindow::create_initial_farm_without_files() {
             throw File_open_exception(state_.paths.greenhouse_registry_path_.toUtf8().toStdString(), "writing greenhouse registry");
 
         state_.model.current_operator_name_ = QString::fromStdString(verified_operator);
-        const std::size_t active_greenhouse = state_.model.greenhouse_manager_.active_index();
-        if (active_greenhouse < state_.model.greenhouse_manager_.all().size()) {
+        if (const auto active_greenhouse = state_.model.greenhouse_manager_.active_index();
+            active_greenhouse < state_.model.greenhouse_manager_.all().size()) {
             state_.model.greenhouse_manager_.assign_owner(active_greenhouse, verified_operator);
             if (!state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString()))
                 throw File_open_exception(state_.paths.greenhouse_registry_path_.toUtf8().toStdString(), "updating greenhouse registry");

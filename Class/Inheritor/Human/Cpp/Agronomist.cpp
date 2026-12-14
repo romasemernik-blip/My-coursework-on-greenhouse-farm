@@ -17,8 +17,8 @@ int current_year_value() {
     return local.tm_year + 1900;
 }
 void validate_agronomist_dates(std::size_t birth, int start, int experience) {
-    const int current = current_year_value();
-    if (start < static_cast<int>(birth) + 18 || start > current)
+    if (const int current = current_year_value();
+        start < static_cast<int>(birth) + 18 || start > current)
         throw Invalid_argument_exception("start_year", "Год начала работы должен быть не раньше 18-летия и не позже текущего года.");
     if (experience < 0 || experience > 100)
         throw Invalid_argument_exception("experience_years", "Стаж должен быть от 0 до 100 лет.");

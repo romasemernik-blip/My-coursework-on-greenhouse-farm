@@ -112,7 +112,8 @@ protected:
         const double available_w = std::max(100.0, width()-2*margin);
         const double available_h = std::max(100.0, height()-70.0);
         const double scale = std::min(available_w/greenhouse->get_length(), available_h/greenhouse->get_width());
-        const double w = greenhouse->get_length()*scale, h = greenhouse->get_width()*scale;
+        const double w = greenhouse->get_length() * scale;
+        const double h = greenhouse->get_width() * scale;
         const QRectF area((width()-w)/2.0, 30.0+(available_h-h)/2.0, w, h);
         QLinearGradient floor_gradient(area.topLeft(), area.bottomRight());
         floor_gradient.setColorAt(0.0, QColor("#f0f7ed"));
@@ -178,14 +179,15 @@ protected:
         for (std::size_t i = 0; i < greenhouse->get_bed_count(); ++i) {
             const Bed* bed = greenhouse->get_bed(i);
             if (!bed) continue;
-            const QRectF bed_rect(area.left() + bed->get_position_x() * scale,
-                area.top() + bed->get_position_y() * scale,
-                bed->get_length() * scale, bed->get_width() * scale);
-            if (!bed_rect.contains(point)) continue;
-            if (bed_action_) bed_action_(static_cast<int>(i), event->button() == Qt::RightButton);
-            update();
-            event->accept();
-            return;
+            if (const QRectF bed_rect(area.left() + bed->get_position_x() * scale,
+                    area.top() + bed->get_position_y() * scale,
+                    bed->get_length() * scale, bed->get_width() * scale);
+                bed_rect.contains(point)) {
+                if (bed_action_) bed_action_(static_cast<int>(i), event->button() == Qt::RightButton);
+                update();
+                event->accept();
+                return;
+            }
         }
         QWidget::mousePressEvent(event);
     }
@@ -346,8 +348,8 @@ void MainWindowCore::create_warehouse() {
             break;
         }
     }
-    const auto* op = dynamic_cast<const Operator*>(current);
-    if (op == nullptr || op->get_access_level() < 5) {
+    if (const auto* op = dynamic_cast<const Operator*>(current);
+        op == nullptr || op->get_access_level() < 5) {
         Warehouse_permission_exception error;
         handle_exception(error, "Создание склада");
         return;
@@ -578,9 +580,8 @@ void MainWindowCore::setup_ui() {
             state_.model.current_selected_bed_ = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
             if (context_menu) {
                 QMenu menu(state_.widgets.greenhouse_area_map_);
-                QAction* change = menu.addAction("Сменить ответственного агронома");
-                QAction* chosen = menu.exec(QCursor::pos());
-                if (chosen == change) {
+                const QAction* change = menu.addAction("Сменить ответственного агронома");
+                if (const QAction* chosen = menu.exec(QCursor::pos()); chosen == change) {
                     // setup_ui() принадлежит MainWindowCore, а обработчик — MainWindow.
                     // Вызываем слот через meta-object, чтобы не обращаться к методу
                     // производного класса из базового.
@@ -745,7 +746,7 @@ void MainWindowCore::setup_ui() {
         "QListWidget{background:#f4f6f4;border:1px solid #dce3dd;border-radius:10px;padding:5px;}"
         "QListWidget::item{border:0;background:transparent;padding:2px;}"
         "QListWidget::item:selected{background:transparent;border:0;}");
-    connect(state_.widgets.equipment_list_widget_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
+    connect(state_.widgets.equipment_list_widget_, &QListWidget::itemClicked, this, [this](const QListWidgetItem* item) {
         show_equipment_details(this, state_, item);
     });
     connect(state_.widgets.equipment_filter_, &QLineEdit::textChanged, this, [this](const QString& text) {

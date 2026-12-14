@@ -67,8 +67,28 @@
 #include <algorithm>
 #include <random>
 #include <stdexcept>
+#include <string_view>
 #include <QStringList>
 #include <QTextStream>
+
+static bool is_valid_password_text(const QString& password) {
+    if (password.size() < 8 || password.size() > 50) {
+        return false;
+    }
+    constexpr char allowed_symbols[] = "!@#$%^&*()_+=.,:;?-";
+    for (const QChar character : password) {
+        const ushort code = character.unicode();
+        const bool latin_letter = (code >= 'A' && code <= 'Z') ||
+                                  (code >= 'a' && code <= 'z');
+        const bool digit = code >= '0' && code <= '9';
+        const bool punctuation = code <= 0x7f &&
+            std::string_view(allowed_symbols).find(static_cast<char>(code)) != std::string_view::npos;
+        if (!latin_letter && !digit && !punctuation) {
+            return false;
+        }
+    }
+    return true;
+}
 
 void MainWindow::on_add_human_clicked() {
     bool current_user_is_admin = false;
@@ -130,10 +150,7 @@ void MainWindow::on_add_human_clicked() {
     auto* confirm_password_edit = make_parent_owned<QLineEdit>(&dialog);
     confirm_password_edit->setEchoMode(QLineEdit::Password);
     login_edit->setMaxLength(20);
-    const QRegularExpression password_pattern("^[A-Za-z0-9!@#$%^&*()_+=.,:;?-]{8,50}$");
-    password_edit->setValidator(make_parent_owned<QRegularExpressionValidator>(password_pattern, password_edit));
     password_edit->setMaxLength(50);
-    confirm_password_edit->setValidator(make_parent_owned<QRegularExpressionValidator>(password_pattern, confirm_password_edit));
     confirm_password_edit->setMaxLength(50);
     login_edit->setPlaceholderText("Логин оператора (до 20 символов)");
     password_edit->setPlaceholderText("От 8 до 50 символов");
@@ -181,14 +198,14 @@ void MainWindow::on_add_human_clicked() {
     form->addRow(buttons);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog,
-        [&dialog, first_name, last_name, role_box, login_edit, password_edit, confirm_password_edit, birth_year, start_year, experience, password_pattern]() {
+        [&dialog, first_name, last_name, role_box, login_edit, password_edit, confirm_password_edit, birth_year, start_year, experience]() {
         if (first_name->text().trimmed().isEmpty() || last_name->text().trimmed().isEmpty()) {
             QMessageBox::warning(&dialog, "Не заполнены данные", "Имя и фамилия обязательны.");
             return;
         }
         if (role_box->currentData().toString() == "Operator" &&
             (!QRegularExpression("^[A-Za-z0-9_.-]{3,20}$").match(login_edit->text().trimmed()).hasMatch() ||
-             login_edit->text().trimmed().isEmpty() || !password_pattern.match(password_edit->text()).hasMatch() ||
+             login_edit->text().trimmed().isEmpty() || !is_valid_password_text(password_edit->text()) ||
              password_edit->text() != confirm_password_edit->text())) {
             QMessageBox::warning(&dialog, "Данные учётной записи", "Логин — 3–20 допустимых символов; пароль — 8–50 символов (латиница, цифры, !@#$%^&*()_+=.,:;?-). Пробелы не допускаются.");
             return;
@@ -323,8 +340,6 @@ void MainWindow::on_edit_human_clicked(int human_index) {
         account_password = make_parent_owned<QLineEdit>(&dialog); account_password->setEchoMode(QLineEdit::Password);
         account_login->setPlaceholderText("Оставьте пустым, чтобы не менять логин");
         account_login->setMaxLength(20); account_password->setMaxLength(50);
-        const QRegularExpression account_password_pattern("^[A-Za-z0-9!@#$%^&*()_+=.,:;?-]{8,50}$");
-        account_password->setValidator(make_parent_owned<QRegularExpressionValidator>(account_password_pattern, account_password));
         account_password->setPlaceholderText("8–50 символов: латиница, цифры и !@#$%^&*()_+=.,:;?-");
         account_login->setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), account_login));
         form->addRow("Новый логин:", account_login);
@@ -384,6 +399,10 @@ void MainWindow::on_edit_human_clicked(int human_index) {
         }
         const std::string new_login = account_login ? account_login->text().trimmed().toUtf8().toStdString() : std::string();
         const std::string new_password = account_password ? account_password->text().toUtf8().toStdString() : std::string();
+        if (!new_password.empty() && !is_valid_password_text(QString::fromUtf8(new_password.data(), static_cast<int>(new_password.size())))) {
+            QMessageBox::warning(this, "Некорректный пароль", "Пароль должен содержать 8–50 символов: латинские буквы, цифры и допустимые знаки пунктуации.");
+            return;
+        }
         if (authorization.has_account(old_full_name) &&
             (old_full_name != new_full_name || !new_login.empty() || !new_password.empty())) {
             if (std::string auth_error; !authorization.rename_account(old_full_name, new_full_name,

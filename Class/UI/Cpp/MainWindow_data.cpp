@@ -117,8 +117,8 @@ void verify_current_save_set(const MainWindowState& state) {
             throw File_open_exception(check.first.toUtf8().toStdString(), error.toUtf8().toStdString());
     }
     const QString auth_path = QDir(state.paths.farm_data_directory_).filePath("auth.txt");
-    const QFileInfo auth_info(auth_path);
-    if (!auth_info.exists() || !auth_info.isFile() || !auth_info.isReadable() || auth_info.size() == 0)
+    if (const QFileInfo auth_info(auth_path);
+        !auth_info.exists() || !auth_info.isFile() || !auth_info.isReadable() || auth_info.size() == 0)
         throw File_open_exception(auth_path.toUtf8().toStdString(), "authorization file is missing, empty, or unreadable");
 
     Greenhouse_manager registry_check;
@@ -363,7 +363,7 @@ void MainWindow::on_export_storage_clicked() {
     try {
         const bool crops_only = sender() && sender()->objectName() == "btn_export_crops";
         if (crops_only) {
-            static const std::set<std::string> resources = {
+            static const std::set<std::string, std::less<>> resources = {
                 "Удобрение", "Удобрение для растений", "Концентрат для дозатора",
                 "Вода", "Вода для систем полива", "Раствор pH", "Запчасти",
                 "Семена", "Топливо", "Электроэнергия"
@@ -455,10 +455,15 @@ void MainWindowCore::create_resource_order() {
     }
     const QString resource = resource_box->currentData().toString();
     const QString destination = warehouse_box->currentData().toString();
-    Storage* destination_storage = &state_.model.storage_;
+    const Storage* destination_storage = &state_.model.storage_;
     if (destination != "Основной склад") {
-        for (auto& warehouse : state_.model.additional_warehouses_)
-            if (warehouse.name == destination) { destination_storage = &warehouse.storage; break; }
+        const auto warehouse = std::find_if(
+            state_.model.additional_warehouses_.cbegin(),
+            state_.model.additional_warehouses_.cend(),
+            [&destination](const MainWindowWarehouse& item) { return item.name == destination; });
+        if (warehouse != state_.model.additional_warehouses_.cend()) {
+            destination_storage = &warehouse->storage;
+        }
     }
     const double quantity = amount->value();
     double reserved = 0.0;

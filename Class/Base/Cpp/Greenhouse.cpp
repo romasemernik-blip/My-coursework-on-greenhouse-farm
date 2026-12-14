@@ -18,6 +18,16 @@ bool beds_overlap(double x, double y, double length, double width, const Bed& ex
     return !separated;
 }
 
+bool is_bed_position_free(const Collection<std::unique_ptr<Bed>>& beds,
+                          double x, double y, double bed_length, double bed_width) {
+    for (const auto& existing : beds) {
+        if (existing && beds_overlap(x, y, bed_length, bed_width, *existing)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool find_free_bed_position(const Collection<std::unique_ptr<Bed>>& beds,
                             double greenhouse_length, double greenhouse_width,
                             double bed_length, double bed_width,
@@ -30,14 +40,7 @@ bool find_free_bed_position(const Collection<std::unique_ptr<Bed>>& beds,
         for (std::size_t x_step = 0; x_step <= x_steps; ++x_step) {
             const double x = static_cast<double>(x_step) * bed_placement_step;
             if (x + bed_length > greenhouse_length + geometry_epsilon) break;
-            bool occupied = false;
-            for (const auto& existing : beds) {
-                if (existing && beds_overlap(x, y, bed_length, bed_width, *existing)) {
-                    occupied = true;
-                    break;
-                }
-            }
-            if (!occupied) {
+            if (is_bed_position_free(beds, x, y, bed_length, bed_width)) {
                 result_x = x;
                 result_y = y;
                 return true;

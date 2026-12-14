@@ -70,10 +70,10 @@
 #include <stdexcept>
 #include <QStringList>
 #include <QTextStream>
+#include <string_view>
 #include <functional>
 #include <utility>
 #include <vector>
-#include <string_view>
 
 namespace {
 using Plant_state_snapshot = std::vector<std::pair<bool, bool>>;
@@ -359,8 +359,9 @@ void RuntimeTickProcessor::tick() {
     if (expire_agronomist_rests()) ui_.refresh_humans_view();
     const double previous_time = state_.model.time_manager_.get_total_hours();
     state_.model.time_manager_.tick(1.0);
-    const double simulated_hours = state_.model.time_manager_.get_total_hours() - previous_time;
-    if (simulated_hours > 0.0) {
+    if (const double simulated_hours =
+            state_.model.time_manager_.get_total_hours() - previous_time;
+        simulated_hours > 0.0) {
         advance_agronomist_experience(simulated_hours);
         ui_.schedule_auto_save();
         update_daily_weather(state_, simulated_hours,
@@ -432,7 +433,7 @@ private:
     bool show_operator_login_dialog(bool bootstrap, const QString& title, QString& login, QString& password) const;
     bool authenticate_operator_credentials(bool bootstrap, const Human* bootstrap_admin,
         const QString& login, const QString& password, std::string* operator_name) const;
-    const Human* find_operator(const std::string& operator_name) const;
+    const Human* find_operator(std::string_view operator_name) const;
     bool ensure_greenhouse_access(const Human* selected_person, const std::string& operator_name);
     void set_authenticated_operator(const Human* selected_person, const std::string& operator_name);
     MainWindowState& state_;
@@ -445,8 +446,10 @@ const Human* OperatorLoginWorkflow::find_bootstrap_admin(bool& account_exists, c
     account_exists = false;
     for (const auto& person : state_.model.humans_) {
         if (!person || person->get_role() != "Operator") continue;
-        const auto* operator_person = dynamic_cast<const Operator*>(person.get());
-        if (!operator_person || operator_person->get_access_level() < 5) continue;
+        if (const auto* operator_person = dynamic_cast<const Operator*>(person.get());
+            !operator_person || operator_person->get_access_level() < 5) {
+            continue;
+        }
         if (!bootstrap_admin) bootstrap_admin = person.get();
         if (authorization.has_account(person->get_full_name())) account_exists = true;
     }
@@ -522,7 +525,7 @@ bool OperatorLoginWorkflow::authenticate_operator_credentials(bool bootstrap, co
                                                 password.toUtf8().toStdString(), operator_name);
 }
 
-const Human* OperatorLoginWorkflow::find_operator(const std::string& operator_name) const {
+const Human* OperatorLoginWorkflow::find_operator(std::string_view operator_name) const {
     for (const auto& person : state_.model.humans_) {
         if (person && person->get_role() == "Operator" && person->get_full_name() == operator_name) {
             return person.get();
@@ -534,16 +537,16 @@ const Human* OperatorLoginWorkflow::find_operator(const std::string& operator_na
 bool OperatorLoginWorkflow::ensure_greenhouse_access(const Human* selected_person, const std::string& operator_name) {
     const std::size_t active_index = state_.model.greenhouse_manager_.active_index();
     if (active_index >= state_.model.greenhouse_manager_.all().size()) return true;
-    const std::string_view owner = state_.model.greenhouse_manager_.owner_at(active_index);
-    if (!owner.empty()) {
+    if (const std::string_view owner = state_.model.greenhouse_manager_.owner_at(active_index);
+        !owner.empty()) {
         if (owner == operator_name) return true;
         QMessageBox::warning(parent_, "Доступ к теплице запрещён",
             "Эта теплица закреплена за оператором «" + QString::fromUtf8(owner.data(), static_cast<int>(owner.size())) +
             "». Войти в неё под другим оператором нельзя.");
         return false;
     }
-    const auto* operator_person = dynamic_cast<const Operator*>(selected_person);
-    if (!operator_person || operator_person->get_access_level() < 5) {
+    if (const auto* operator_person = dynamic_cast<const Operator*>(selected_person);
+        !operator_person || operator_person->get_access_level() < 5) {
         QMessageBox::warning(parent_, "Доступ к теплице запрещён",
             "У этой теплицы ещё не назначен владелец. Закрепить её за собой может только администратор.");
         return false;
@@ -576,8 +579,10 @@ bool OperatorLoginWorkflow::run(bool is_startup) {
     for (int attempt = 0; ; ++attempt) {
         QString login;
         QString password;
-        const QString attempt_title = attempt == 0 ? title : title + QString(" — попытка %1").arg(attempt + 1);
-        if (!show_operator_login_dialog(bootstrap, attempt_title, login, password)) return false;
+        if (const QString attempt_title = attempt == 0 ? title : title + QString(" — попытка %1").arg(attempt + 1);
+            !show_operator_login_dialog(bootstrap, attempt_title, login, password)) {
+            return false;
+        }
         if (login.isEmpty()) continue;
         if (!QRegularExpression("^[A-Za-z0-9_.-]{3,20}$").match(login).hasMatch()) {
             QMessageBox::warning(parent_, "Ошибка входа", "Логин должен содержать 3–20 допустимых символов.");
@@ -634,8 +639,8 @@ void MainWindowCore::register_agronomist_action(const std::string& full_name) {
         return now - time > 60000;
     }), actions.end());
     actions.push_back(now);
-    constexpr std::size_t maximum_actions_in_window = 8;
-    if (actions.size() >= maximum_actions_in_window) {
+    if (constexpr std::size_t maximum_actions_in_window = 8;
+        actions.size() >= maximum_actions_in_window) {
         state_.runtime.agronomist_rest_until_[full_name] = now + 180000;
         actions.clear();
         log("Агроном " + QString::fromStdString(full_name) + " выполнил слишком много действий подряд. Назначен отдых на 3 минуты.");

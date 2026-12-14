@@ -114,34 +114,34 @@ void populate_equipment_options(const Greenhouse& greenhouse, QComboBox* equipme
 }
 }
 
-void MainWindowCore::save_schedule_operation(const QString& operation_type,
-        const QString& operation_name, int bed_index, int equipment_index,
-        double effect, double interval, double first_run_delay,
-        double energy_cost, int priority) {
+void MainWindowCore::save_schedule_operation(const ScheduleOperationConfig& operation) {
     try {
-        auto action = build_schedule_action(operation_type, operation_name,
-            bed_index, equipment_index, effect, energy_cost);
+        auto action = build_schedule_action(operation.operation_type, operation.operation_name,
+            operation.bed_index, operation.equipment_index, operation.effect, operation.energy_cost);
         Auto_operation_options options;
-        options.interval = interval;
-        options.priority_level = priority;
+        options.interval = operation.interval;
+        options.priority_level = operation.priority;
         options.action = std::move(action);
-        options.first_run_delay = first_run_delay;
-        options.operation_type = operation_type.toUtf8().toStdString();
-        options.bed_index = bed_index;
-        options.equipment_index = equipment_index;
-        options.effect = effect;
-        auto operation = std::make_unique<Auto_operation>(
-            operation_name.toUtf8().toStdString(), energy_cost, nullptr, nullptr, std::move(options));
-        state_.model.schedule_.add_operation(std::move(operation));
+        options.first_run_delay = operation.first_run_delay;
+        options.operation_type = operation.operation_type.toUtf8().toStdString();
+        options.bed_index = operation.bed_index;
+        options.equipment_index = operation.equipment_index;
+        options.effect = operation.effect;
+        auto created_operation = std::make_unique<Auto_operation>(
+            operation.operation_name.toUtf8().toStdString(), operation.energy_cost,
+            nullptr, nullptr, std::move(options));
+        state_.model.schedule_.add_operation(std::move(created_operation));
         save_schedule_data();
-        log_business_action(QString("Создана автоматическая операция «%1»").arg(operation_name), "Администратор");
+        log_business_action(QString("Создана автоматическая операция «%1»").arg(operation.operation_name), "Администратор");
         log(QString("Создана автооперация '%1': первый запуск через %2 ч, повтор каждые %3 ч.")
-            .arg(operation_name).arg(first_run_delay, 0, 'f', 2).arg(interval, 0, 'f', 2));
+            .arg(operation.operation_name)
+            .arg(operation.first_run_delay, 0, 'f', 2)
+            .arg(operation.interval, 0, 'f', 2));
         if (state_.model.sys_log_) {
-            state_.model.sys_log_->log("Создана автооперация: " + operation_name.toUtf8().toStdString() +
-                "; тип: " + operation_type.toUtf8().toStdString() +
-                "; первый запуск через " + std::to_string(first_run_delay) +
-                " ч; интервал " + std::to_string(interval) + " ч.");
+            state_.model.sys_log_->log("Создана автооперация: " + operation.operation_name.toUtf8().toStdString() +
+                "; тип: " + operation.operation_type.toUtf8().toStdString() +
+                "; первый запуск через " + std::to_string(operation.first_run_delay) +
+                " ч; интервал " + std::to_string(operation.interval) + " ч.");
         }
         refresh_schedule_view();
     } catch (const Greenhouse_exception& error) {
@@ -235,7 +235,7 @@ void MainWindow::on_add_schedule_operation_clicked() {
         const double load_factor = 1.0 + plants * 0.01;
         energy_spin->setValue(equipment ? equipment->get_energy_requirement() * load_factor : 0.0);
     };
-    const auto update_equipment_options = [this, type_box, equipment_box, effect_spin, form, update_energy_estimate]() {
+    const auto update_equipment_options = [&, this]() {
         populate_equipment_options(*state_.model.greenhouse_, equipment_box, type_box, effect_spin, form);
         update_energy_estimate();
     };
@@ -282,8 +282,10 @@ void MainWindow::on_add_schedule_operation_clicked() {
         return;
     }
 
-    save_schedule_operation(operation_type, name_edit->text().trimmed(), bed_index,
-        equipment_index, effect_spin->value(), interval_spin->value(),
-        first_run_spin->value(), energy_spin->value(), priority_spin->value());
+    const ScheduleOperationConfig operation{
+        operation_type, name_edit->text().trimmed(), bed_index, equipment_index,
+        effect_spin->value(), interval_spin->value(), first_run_spin->value(),
+        energy_spin->value(), priority_spin->value()};
+    save_schedule_operation(operation);
 }
 

@@ -64,6 +64,160 @@ QString create_salt() {
     return QString::number(generator->generate64(), 16) +
            QString::number(generator->generate64(), 16);
 }
+
+bool read_existing_account_data(const QString& file_path, std::string_view operator_name,
+                                std::string_view login, QByteArray* old_data,
+                                std::string* error) {
+    QFile existing(file_path);
+    if (!existing.exists()) return true;
+    if (!existing.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        assign_error(error, "Не удалось прочитать файл учётных записей.");
+        return false;
+    }
+    if (has_conflicting_account(existing, operator_name, login, error)) return false;
+    existing.close();
+
+    QFile previous(file_path);
+    if (!previous.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        assign_error(error, "Не удалось повторно прочитать файл учётных записей.");
+        return false;
+    }
+    *old_data = previous.readAll();
+    if (previous.error() != QFileDevice::NoError) {
+        assign_error(error, "Не удалось сохранить прежние учётные записи.");
+        return false;
+    }
+    return true;
+}
+
+bool build_account_record(std::string_view operator_name, std::string_view login,
+                          std::string_view password, const Password_hasher& hasher,
+                          QByteArray* record, std::string* error) {
+    const QString salt = create_salt();
+    const std::string password_value(password);
+    const std::string salt_value = salt.toStdString();
+    const std::string encoded = hasher.hash_password(password_value, salt_value);
+    if (encoded.empty()) {
+        assign_error(error, "Не удалось вычислить хеш пароля. Проверьте поддержку SHA-256 в сборке Qt.");
+        return false;
+    }
+    if (!hasher.verify_password(password_value, salt_value, encoded)) {
+        assign_error(error, "Контрольная проверка вычисленного хеша не пройдена. Учётная запись не сохранена.");
+        return false;
+    }
+    *record = QString::fromUtf8(operator_name.data(), static_cast<int>(operator_name.size())).toUtf8()
+        + '|' + QString::fromUtf8(login.data(), static_cast<int>(login.size())).toUtf8()
+        + '|' + salt.toUtf8() + '|' + QByteArray::fromStdString(encoded) + '\n';
+    return true;
+}
+
+bool write_account_record(const QString& file_path, const QByteArray& old_data,
+                          const QByteArray& record, std::string* error) {
+    QSaveFile file(file_path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        assign_error(error, "Не удалось безопасно открыть файл учётных записей для записи.");
+        return false;
+    }
+    if (!old_data.isEmpty() &&
+        (file.write(old_data) != old_data.size() ||
+         (!old_data.endsWith('\n') && file.write("\n") != 1))) {
+        file.cancelWriting();
+        assign_error(error, "Не удалось сохранить прежние учётные записи.");
+        return false;
+    }
+    if (file.write(record) != record.size()) {
+        file.cancelWriting();
+        if (error) *error = std::string("Не удалось записать учётную запись: ") + file.errorString().toStdString();
+        return false;
+    }
+    if (!file.commit()) {
+        if (error) *error = std::string("Не удалось завершить сохранение учётной записи: ") + file.errorString().toStdString();
+        return false;
+    }
+    return true;
+}
+
+bool update_account_lines(QTextStream& input, std::string_view operator_name,
+                          const QString& login, std::string_view password,
+                          const Password_hasher& hasher, QStringList* lines,
+                          bool* found, std::string* error) {
+    const QString expected_operator = QString::fromUtf8(
+        operator_name.data(), static_cast<int>(operator_name.size()));
+    const std::string password_value(password);
+    while (!input.atEnd()) {
+        QString line = input.readLine();
+        const QStringList fields = line.split('|');
+        if (fields.size() != 4) {
+            lines->append(line);
+            continue;
+        }
+        if (fields[0] == expected_operator) {
+            const QString salt = create_salt();
+            const std::string salt_value = salt.toStdString();
+            const std::string hash = hasher.hash_password(password_value, salt_value);
+            if (hash.empty() || !hasher.verify_password(password_value, salt_value, hash)) {
+                assign_error(error, "Не удалось сформировать контрольный хеш нового пароля.");
+                return false;
+            }
+            line = fields[0] + '|' + login + '|' + salt +
+                '|' + QString::fromUtf8(hash.data(), static_cast<int>(hash.size()));
+            *found = true;
+        } else if (fields[1] == login) {
+            assign_error(error, "Этот логин уже занят другим сотрудником.");
+            return false;
+        }
+        lines->append(line);
+    }
+    return true;
+}
+
+bool update_renamed_account_line(const QString& source_line,
+                                 const QString& old_name, const QString& new_name,
+                                 std::string_view login, std::string_view password,
+                                 bool update_credentials, const Password_hasher& hasher,
+                                 QString* output_line, bool* is_target,
+                                 std::string* error) {
+    const QStringList fields = source_line.split('|');
+    *is_target = false;
+    if (fields.size() != 4) {
+        *output_line = source_line;
+        return true;
+    }
+    if (fields[0] == new_name && fields[0] != old_name) {
+        assign_error(error, "Оператор с таким ФИО уже существует в учётных записях.");
+        return false;
+    }
+    if (fields[0] != old_name) {
+        const QString requested_login = QString::fromUtf8(login.data(), static_cast<int>(login.size()));
+        if (update_credentials && fields[1] == requested_login) {
+            assign_error(error, "Этот логин уже занят другим сотрудником.");
+            return false;
+        }
+        *output_line = source_line;
+        return true;
+    }
+
+    QString updated_login = fields[1];
+    QString salt = fields[2];
+    QString hash = fields[3];
+    if (update_credentials) {
+        updated_login = QString::fromUtf8(login.data(), static_cast<int>(login.size()));
+        salt = create_salt();
+        const std::string password_value(password);
+        const std::string salt_value = salt.toStdString();
+        const std::string encoded_hash = hasher.hash_password(password_value, salt_value);
+        if (encoded_hash.empty() ||
+            !hasher.verify_password(password_value, salt_value, encoded_hash)) {
+            assign_error(error, "Не удалось сформировать контрольный хеш нового пароля.");
+            return false;
+        }
+        hash = QString::fromUtf8(encoded_hash.data(), static_cast<int>(encoded_hash.size()));
+    }
+    *output_line = new_name + '|' + updated_login + '|' + salt + '|' + hash;
+    *is_target = true;
+    return true;
+}
+
 }
 
 Authorization_manager::Authorization_manager(std::string path)
@@ -88,134 +242,66 @@ bool Authorization_manager::create_account(std::string_view operator_name,
         assign_error(error, "Не удалось определить сотрудника для учётной записи.");
         return false;
     }
-    if (!validate_credentials(login, password, error)) {
-        return false;
-    }
-    if (!ensure_credentials_directory(credentials_file_, error)) {
-        return false;
-    }
-
-    const QString file_path = QString::fromUtf8(credentials_file_.data(),
-                                                static_cast<int>(credentials_file_.size()));
-    QFile existing(file_path);
-    if (existing.exists()) {
-        if (!existing.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            assign_error(error, "Не удалось прочитать файл учётных записей.");
-            return false;
-        }
-        if (has_conflicting_account(existing, operator_name, login, error)) {
-            return false;
-        }
-        existing.close();
-    }
-
-    const QString salt = create_salt();
-    const std::string password_value(password);
-    const std::string encoded = password_hasher_->hash_password(password_value, salt.toStdString());
-    if (encoded.empty()) {
-        assign_error(error, "Не удалось вычислить хеш пароля. Проверьте поддержку SHA-256 в сборке Qt.");
-        return false;
-    }
-    if (!password_hasher_->verify_password(password_value, salt.toStdString(), encoded)) {
-        assign_error(error, "Контрольная проверка вычисленного хеша не пройдена. Учётная запись не сохранена.");
+    if (!validate_credentials(login, password, error) ||
+        !ensure_credentials_directory(credentials_file_, error)) {
         return false;
     }
 
-    QSaveFile file(file_path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        assign_error(error, "Не удалось безопасно открыть файл учётных записей для записи.");
+    const QString file_path = QString::fromUtf8(
+        credentials_file_.data(), static_cast<int>(credentials_file_.size()));
+    QByteArray old_data;
+    if (!read_existing_account_data(file_path, operator_name, login, &old_data, error)) {
         return false;
-    }
-    if (existing.exists()) {
-        QFile previous(file_path);
-        if (!previous.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            file.cancelWriting();
-            assign_error(error, "Не удалось повторно прочитать файл учётных записей.");
-            return false;
-        }
-        const QByteArray old_data = previous.readAll();
-        if (previous.error() != QFileDevice::NoError || file.write(old_data) != old_data.size()) {
-            file.cancelWriting();
-            assign_error(error, "Не удалось сохранить прежние учётные записи.");
-            return false;
-        }
-        if (!old_data.isEmpty() && !old_data.endsWith('\n')) {
-            if (file.write("\n") != 1) {
-                file.cancelWriting();
-                assign_error(error, "Не удалось подготовить новую запись учётной записи.");
-                return false;
-            }
-        }
     }
 
-    const QByteArray record = QString::fromUtf8(operator_name.data(), static_cast<int>(operator_name.size())).toUtf8()
-        + '|' + QString::fromUtf8(login.data(), static_cast<int>(login.size())).toUtf8()
-        + '|' + salt.toUtf8() + '|' + QByteArray::fromStdString(encoded) + '\n';
-    if (file.write(record) != record.size()) {
-        file.cancelWriting();
-        if (error) *error = std::string("Не удалось записать учётную запись: ") + file.errorString().toStdString();
+    QByteArray record;
+    if (!build_account_record(operator_name, login, password, *password_hasher_, &record, error)) {
         return false;
     }
-    if (!file.commit()) {
-        if (error) *error = std::string("Не удалось завершить сохранение учётной записи: ") + file.errorString().toStdString();
-        return false;
-    }
-    return true;
+    return write_account_record(file_path, old_data, record, error);
 }
 
 bool Authorization_manager::update_account(std::string_view operator_name,
         std::string_view login, std::string_view password, std::string* error) const {
+    if (error) error->clear();
     const QString qlogin = QString::fromUtf8(login.data(), static_cast<int>(login.size()));
-    const QString password_text = QString::fromUtf8(password.data(), static_cast<int>(password.size()));
-    if (operator_name.empty() ||
-        !QRegularExpression("^[A-Za-z0-9!@#$%^&*()_+=.,:;?-]{8,50}$").match(password_text).hasMatch() ||
-        !QRegularExpression("^[A-Za-z0-9_.-]{3,20}$").match(qlogin).hasMatch()) {
-        if (error) *error = "Логин: 3–20 символов. Пароль: 8–50 символов; латинские буквы, цифры и знаки !@#$%^&*()_+-=.,:;?. Без пробелов.";
+    if (operator_name.empty() || !validate_credentials(login, password, error)) {
         return false;
     }
-    QFile file(QString::fromUtf8(credentials_file_.data(), static_cast<int>(credentials_file_.size())));
+
+    QFile file(QString::fromUtf8(
+        credentials_file_.data(), static_cast<int>(credentials_file_.size())));
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        if (error) *error = "Не удалось прочитать файл учётных записей.";
+        assign_error(error, "Не удалось прочитать файл учётных записей.");
         return false;
     }
-    QStringList lines; bool found = false;
-    QTextStream in(&file);
-    while (!in.atEnd()) {
-        QString line = in.readLine();
-        if (const QStringList fields = line.split('|');
-            fields.size() == 4 && fields[0] == QString::fromUtf8(operator_name.data(), static_cast<int>(operator_name.size()))) {
-            const QString salt = create_salt();
-            const std::string password_value(password);
-            const std::string hash = password_hasher_->hash_password(password_value, salt.toStdString());
-            if (hash.empty() || !password_hasher_->verify_password(password_value, salt.toStdString(), hash)) {
-                if (error) *error = "Не удалось сформировать контрольный хеш нового пароля.";
-                return false;
-            }
-            line = fields[0] + '|' + qlogin + '|' + salt + '|' + QString::fromUtf8(hash.data(), static_cast<int>(hash.size()));
-            found = true;
-        } else if (fields.size() == 4 && fields[1] == qlogin) {
-            if (error) *error = "Этот логин уже занят другим сотрудником.";
-            return false;
-        }
-        lines << line;
+
+    QStringList lines;
+    bool found = false;
+    QTextStream input(&file);
+    if (!update_account_lines(input, operator_name, qlogin, password,
+                              *password_hasher_, &lines, &found, error)) {
+        return false;
     }
+    const QString file_name = file.fileName();
     file.close();
     if (!found) {
-        if (error) {
-            *error = "Учётная запись сотрудника не найдена.";
-        }
+        assign_error(error, "Учётная запись сотрудника не найдена.");
         return false;
     }
-    QSaveFile replacement(file.fileName());
+
+    QSaveFile replacement(file_name);
     if (!replacement.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        if (error) *error = std::string("Не удалось открыть файл для безопасного обновления: ") + replacement.errorString().toStdString();
+        if (error) *error = std::string("Не удалось открыть файл для безопасного обновления: ") +
+            replacement.errorString().toStdString();
         return false;
     }
-    QTextStream out(&replacement);
-    for (const QString& line : lines) out << line << '\n';
-    out.flush();
-    if (out.status() != QTextStream::Ok || !replacement.commit()) {
-        if (error) *error = std::string("Не удалось сохранить изменения учётной записи: ") + replacement.errorString().toStdString();
+    QTextStream output(&replacement);
+    for (const QString& line : lines) output << line << '\n';
+    output.flush();
+    if (output.status() != QTextStream::Ok || !replacement.commit()) {
+        if (error) *error = std::string("Не удалось сохранить изменения учётной записи: ") +
+            replacement.errorString().toStdString();
         return false;
     }
     return true;
@@ -225,60 +311,49 @@ bool Authorization_manager::rename_account(std::string_view old_operator_name,
         std::string_view new_operator_name, std::string_view login,
         std::string_view password, std::string* error) const {
     if (error) error->clear();
-    const QString old_name = QString::fromUtf8(old_operator_name.data(), static_cast<int>(old_operator_name.size()));
-    const QString new_name = QString::fromUtf8(new_operator_name.data(), static_cast<int>(new_operator_name.size()));
+    const QString old_name = QString::fromUtf8(
+        old_operator_name.data(), static_cast<int>(old_operator_name.size()));
+    const QString new_name = QString::fromUtf8(
+        new_operator_name.data(), static_cast<int>(new_operator_name.size()));
     if (old_name.trimmed().isEmpty() || new_name.trimmed().isEmpty()) {
         assign_error(error, "ФИО оператора не может быть пустым.");
         return false;
     }
+
     const bool update_credentials = !login.empty() || !password.empty();
     if (update_credentials && !validate_credentials(login, password, error)) return false;
-    QFile source(QString::fromUtf8(credentials_file_.data(), static_cast<int>(credentials_file_.size())));
+
+    QFile source(QString::fromUtf8(
+        credentials_file_.data(), static_cast<int>(credentials_file_.size())));
     if (!source.open(QIODevice::ReadOnly | QIODevice::Text)) {
         assign_error(error, "Не удалось прочитать файл учётных записей.");
         return false;
     }
+
     QStringList lines;
     bool found = false;
     QTextStream input(&source);
     while (!input.atEnd()) {
-        QString line = input.readLine();
-        const QStringList fields = line.split('|');
-        if (fields.size() != 4) { lines << line; continue; }
-        if (fields[0] == new_name && fields[0] != old_name) {
-            assign_error(error, "Оператор с таким ФИО уже существует в учётных записях.");
+        const QString source_line = input.readLine();
+        QString updated_line;
+        bool is_target = false;
+        if (!update_renamed_account_line(source_line, old_name, new_name, login,
+                password, update_credentials, *password_hasher_,
+                &updated_line, &is_target, error)) {
             return false;
         }
-        if (fields[0] != old_name) {
-            if (update_credentials && fields[1] == QString::fromUtf8(login.data(), static_cast<int>(login.size()))) {
-                assign_error(error, "Этот логин уже занят другим сотрудником.");
-                return false;
-            }
-            lines << line;
-            continue;
-        }
-        QString updated_login = fields[1];
-        QString salt = fields[2];
-        QString hash = fields[3];
-        if (update_credentials) {
-            updated_login = QString::fromUtf8(login.data(), static_cast<int>(login.size()));
-            salt = create_salt();
-            const std::string password_value(password);
-            hash = QString::fromStdString(password_hasher_->hash_password(password_value, salt.toStdString()));
-            if (hash.isEmpty() || !password_hasher_->verify_password(password_value, salt.toStdString(), hash.toStdString())) {
-                assign_error(error, "Не удалось сформировать контрольный хеш нового пароля.");
-                return false;
-            }
-        }
-        lines << (new_name + '|' + updated_login + '|' + salt + '|' + hash);
-        found = true;
+        lines.append(updated_line);
+        found = found || is_target;
     }
+
+    const QString file_name = source.fileName();
     source.close();
     if (!found) {
         assign_error(error, "Учётная запись оператора не найдена.");
         return false;
     }
-    QSaveFile replacement(source.fileName());
+
+    QSaveFile replacement(file_name);
     if (!replacement.open(QIODevice::WriteOnly | QIODevice::Text)) {
         assign_error(error, "Не удалось безопасно открыть файл учётных записей для записи.");
         return false;

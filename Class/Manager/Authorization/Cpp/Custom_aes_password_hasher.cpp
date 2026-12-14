@@ -45,9 +45,12 @@ QByteArray pbkdf2Sha256(const QByteArray& password, const QByteArray& salt,
         for (int i = 1; i < iterations; ++i) {
             u = hmacSha256(password, u);
             for (int j = 0; j < accumulated.size(); ++j) {
-                accumulated[j] = static_cast<char>(
-                    static_cast<unsigned char>(accumulated.at(j)) ^
+                const auto left = static_cast<std::byte>(
+                    static_cast<unsigned char>(accumulated.at(j)));
+                const auto right = static_cast<std::byte>(
                     static_cast<unsigned char>(u.at(j)));
+                accumulated[j] = static_cast<char>(
+                    std::to_integer<unsigned char>(left ^ right));
             }
         }
         const int remaining = outputSize - static_cast<int>(output.size());
@@ -245,12 +248,15 @@ bool Custom_aes_password_hasher::verify_password(const std::string& password,
             return false;
         }
 
-        unsigned char difference = 0;
+        std::byte difference{0};
         for (int index = 0; index < expected.size(); ++index) {
-            difference |= static_cast<unsigned char>(expected.at(index)) ^
-                          static_cast<unsigned char>(actual.at(index));
+            const auto expected_byte = static_cast<std::byte>(
+                static_cast<unsigned char>(expected.at(index)));
+            const auto actual_byte = static_cast<std::byte>(
+                static_cast<unsigned char>(actual.at(index)));
+            difference |= expected_byte ^ actual_byte;
         }
-        return difference == 0;
+        return difference == std::byte{0};
     }
 
     // Совместимость с ранее созданными учётными записями. После смены пароля
