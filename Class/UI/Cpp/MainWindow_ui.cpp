@@ -1,91 +1,33 @@
-#include "Class/UI/Header/Qt_owned_factory.h"
-#include "Class/UI/Header/MainWindow.h"
-#include "Class/Manager/File_manager/Header/Storage_loader.h"
-#include "Class/Manager/File_manager/Header/Human_loader.h"
-#include "Class/Exception/Header/All_exception.h"
-#include "Class/Inheritor/Weather/Header/Clear.h"
-#include "Class/Inheritor/Weather/Header/Rain.h"
-#include "Class/Inheritor/Weather/Header/Storm.h"
-#include "Class/Inheritor/Weather/Header/Snow.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Humidity_sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Solar_panel.h"
-#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h"
-#include "Class/Inheritor/Equipment/Header/Single_use_Equipment.h"
-#include "Class/Inheritor/Operation/Header/Auto_Operation.h"
-#include "Class/Inheritor/Human/Header/Agronomist.h"
-#include "Class/Inheritor/Human/Header/Operator.h"
-#include "Class/Manager/Authorization/Header/Authorization_manager.h"
-#include "Class/Manager/Visual_loader/Header/Visual_asset_loader.h"
-#include "Class/Manager/Planting/Header/Planting_service.h"
-#include "Class/Manager/Equipment_service/Header/Equipment_repair_service.h"
-#include "Class/Manager/Bed_care/Header/Bed_care_service.h"
-#include "Class/Manager/Bed_management/Header/Bed_management_service.h"
-#include "Class/Manager/Simulation/Header/Simulation_service.h"
-#include "Class/Manager/Factory/Header/Equipment_factory.h"
-#include "Class/Manager/Factory/Header/Human_factory.h"
+#include "Class/UI/Header/MainWindow_ui_dependencies.h"
 
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QPushButton>
-#include <QComboBox>
-#include <QMap>
-#include <QFileDialog>
-#include <QMessageBox>
-#include <QSplitter>
-#include <QInputDialog>
-#include <QDialog>
-#include <QDialogButtonBox>
-#include <QFormLayout>
-#include <QLineEdit>
-#include <QRegularExpression>
-#include <QRegularExpressionValidator>
-#include <QSpinBox>
-#include <QDoubleSpinBox>
-#include <QDate>
-#include <QFileInfo>
-#include <QFile>
-#include <QLabel>
-#include <QFrame>
-#include <QPainter>
-#include <QLinearGradient>
-#include <QPixmap>
-#include <QMenu>
-#include <QMetaObject>
-#include <QCursor>
-#include <QMouseEvent>
-#include <functional>
-#include <utility>
-#include <QTableWidgetItem>
-#include <QListView>
-#include <QSize>
-#include <QHeaderView>
-#include <QScrollBar>
-#include <QTimer>
-#include <QCloseEvent>
-#include <cmath>
-#include <QDateTime>
-#include <QCoreApplication>
-#include <QStandardPaths>
-#include <QDir>
-#include <QDebug>
-#include <QColor>
-#include <QFont>
-#include <fstream>
-#include <filesystem>
-#include <algorithm>
-#include <random>
-#include <stdexcept>
-#include <QStringList>
-#include <QTextStream>
 
 
 namespace {
+void filter_list_widget(QListWidget* list, const QString& filter) {
+    if (!list) return;
+    const QString needle = filter.trimmed();
+    for (int index = 0; index < list->count(); ++index) {
+        QListWidgetItem* item = list->item(index);
+        item->setHidden(!item->text().contains(needle, Qt::CaseInsensitive));
+    }
+}
+
+void filter_table_widget(QTableWidget* table, const QString& filter, int searchable_column = -1) {
+    if (!table) return;
+    const QString needle = filter.trimmed();
+    for (int row = 0; row < table->rowCount(); ++row) {
+        QString row_text;
+        const int first_column = searchable_column >= 0 ? searchable_column : 0;
+        const int last_column = searchable_column >= 0 ? searchable_column + 1 : table->columnCount();
+        for (int column = first_column; column < last_column; ++column) {
+            if (const auto* item = table->item(row, column)) {
+                row_text += item->text() + QLatin1Char(' ');
+            }
+        }
+        table->setRowHidden(row, !row_text.contains(needle, Qt::CaseInsensitive));
+    }
+}
+
 class GreenhouseOverviewMap final : public QWidget {
 public:
     explicit GreenhouseOverviewMap(std::function<const Greenhouse*()> greenhouse_getter,
@@ -115,12 +57,7 @@ protected:
         const double w = greenhouse->get_length() * scale;
         const double h = greenhouse->get_width() * scale;
         const QRectF area((width()-w)/2.0, 30.0+(available_h-h)/2.0, w, h);
-        QLinearGradient floor_gradient(area.topLeft(), area.bottomRight());
-        floor_gradient.setColorAt(0.0, QColor("#f0f7ed"));
-        floor_gradient.setColorAt(1.0, QColor("#dcebdc"));
-        painter.setPen(QPen(QColor("#78917d"), 2));
-        painter.setBrush(floor_gradient);
-        painter.drawRoundedRect(area, 10, 10);
+        greenhouse_map_painter::draw_floor(painter, area);
         painter.setPen(QPen(QColor("#d0dbd0"), 1, Qt::DotLine));
         for (std::size_t step = 1; static_cast<double>(step) * 0.5 < greenhouse->get_length(); ++step) {
             const double x = static_cast<double>(step) * 0.5;
@@ -138,24 +75,7 @@ protected:
             if (!bed) continue;
             QRectF r(area.left()+bed->get_position_x()*scale, area.top()+bed->get_position_y()*scale,
                      bed->get_length()*scale, bed->get_width()*scale);
-            QLinearGradient soil_gradient(r.topLeft(), r.bottomLeft());
-            soil_gradient.setColorAt(0.0, QColor("#b8895c"));
-            soil_gradient.setColorAt(1.0, QColor("#805b3d"));
-            painter.setBrush(soil_gradient);
-            const bool is_selected = bed == selected;
-            painter.setPen(QPen(is_selected ? QColor("#ffe66d") : QColor("#684a32"), is_selected ? 4 : 2));
-            painter.drawRoundedRect(r, 7, 7);
-            painter.save();
-            painter.setClipRect(r.adjusted(5,5,-5,-5));
-            painter.setPen(QPen(QColor(255,235,205,55), 1));
-            const int stripe_count = std::max(0, static_cast<int>((r.height() - 8.0) / 13.0) + 1);
-            for (int stripe_index = 0; stripe_index < stripe_count; ++stripe_index) {
-                const double stripe = r.top() + 8.0 + static_cast<double>(stripe_index) * 13.0;
-                painter.drawLine(QPointF(r.left() + 4, stripe), QPointF(r.right() - 4, stripe));
-            }
-            painter.restore();
-            painter.setPen(Qt::white);
-            painter.drawText(r, Qt::AlignCenter, QString::number(static_cast<qulonglong>(i+1)));
+            greenhouse_map_painter::draw_bed(painter, r, i, bed == selected);
         }
         painter.setPen(QColor("#35483a"));
         painter.drawText(QRectF(area.left(), area.bottom()+5, area.width(), 18), Qt::AlignCenter,
@@ -663,11 +583,8 @@ void MainWindowCore::setup_ui() {
     plant_info_layout->addLayout(plant_actions);
     plant_tab_layout->addWidget(plant_catalog_panel, 2);
     plant_tab_layout->addWidget(plant_info_panel, 3);
-    connect(state_.widgets.plant_filter_, &QLineEdit::textChanged, this, [this](const QString& text) {
-        const QString needle = text.trimmed();
-        for (int i = 0; i < state_.widgets.plant_catalog_widget_->count(); ++i)
-            state_.widgets.plant_catalog_widget_->item(i)->setHidden(!state_.widgets.plant_catalog_widget_->item(i)->text().contains(needle, Qt::CaseInsensitive));
-    });
+    connect(state_.widgets.plant_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_list_widget(state_.widgets.plant_catalog_widget_, text); });
     state_.widgets.tab_widget_->addTab(plant_tab, "Растения");
     connect(state_.widgets.plant_catalog_widget_, &QListWidget::currentRowChanged,
             this, &MainWindowCore::show_selected_plant);
@@ -704,11 +621,8 @@ void MainWindowCore::setup_ui() {
     storage_layout->addWidget(state_.widgets.warehouses_tabs_, 1);
     storage_layout->addWidget(btn_add_warehouse);
     connect(btn_add_warehouse, &QPushButton::clicked, this, &MainWindowCore::create_warehouse);
-    connect(state_.widgets.storage_filter_, &QLineEdit::textChanged, this, [this](const QString& text) {
-        const QString needle = text.trimmed();
-        for (int i = 0; i < state_.widgets.storage_list_widget_->count(); ++i)
-            state_.widgets.storage_list_widget_->item(i)->setHidden(!state_.widgets.storage_list_widget_->item(i)->text().contains(needle, Qt::CaseInsensitive));
-    });
+    connect(state_.widgets.storage_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_list_widget(state_.widgets.storage_list_widget_, text); });
     state_.widgets.tab_widget_->addTab(storage_tab, "Склад");
 
     auto* orders_tab = make_parent_owned<QWidget>();
@@ -725,11 +639,8 @@ void MainWindowCore::setup_ui() {
     orders_layout->addWidget(state_.widgets.procurement_list_widget_, 1);
     orders_layout->addWidget(btn_order_resources);
     connect(btn_order_resources, &QPushButton::clicked, this, [this]() { create_resource_order(); });
-    connect(state_.widgets.orders_filter_, &QLineEdit::textChanged, this, [this](const QString& text) {
-        const QString needle = text.trimmed();
-        for (int i = 0; i < state_.widgets.procurement_list_widget_->count(); ++i)
-            state_.widgets.procurement_list_widget_->item(i)->setHidden(!state_.widgets.procurement_list_widget_->item(i)->text().contains(needle, Qt::CaseInsensitive));
-    });
+    connect(state_.widgets.orders_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_list_widget(state_.widgets.procurement_list_widget_, text); });
     state_.widgets.tab_widget_->addTab(orders_tab, "Заказы");
 
     auto* equip_tab = make_parent_owned<QWidget>();
@@ -749,11 +660,8 @@ void MainWindowCore::setup_ui() {
     connect(state_.widgets.equipment_list_widget_, &QListWidget::itemClicked, this, [this](const QListWidgetItem* item) {
         show_equipment_details(this, state_, item);
     });
-    connect(state_.widgets.equipment_filter_, &QLineEdit::textChanged, this, [this](const QString& text) {
-        const QString needle = text.trimmed();
-        for (int i = 0; i < state_.widgets.equipment_list_widget_->count(); ++i)
-            state_.widgets.equipment_list_widget_->item(i)->setHidden(!state_.widgets.equipment_list_widget_->item(i)->text().contains(needle, Qt::CaseInsensitive));
-    });
+    connect(state_.widgets.equipment_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_list_widget(state_.widgets.equipment_list_widget_, text); });
     auto* equip_btns = make_parent_owned<QHBoxLayout>();
     auto* btn_add_lamp = make_parent_owned<QPushButton>("Добавить оборудование", this);
     btn_add_lamp->setObjectName("btn_add_equipment");
@@ -790,10 +698,8 @@ void MainWindowCore::setup_ui() {
     state_.widgets.operators_table_widget_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     state_.widgets.operators_table_widget_->setSelectionBehavior(QAbstractItemView::SelectRows);
     state_.widgets.operators_table_widget_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    connect(state_.widgets.operators_filter_, &QLineEdit::textChanged, this, [this](const QString& text) {
-        for (int r = 0; r < state_.widgets.operators_table_widget_->rowCount(); ++r)
-            state_.widgets.operators_table_widget_->setRowHidden(r, !state_.widgets.operators_table_widget_->item(r,0)->text().contains(text.trimmed(), Qt::CaseInsensitive));
-    });
+    connect(state_.widgets.operators_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_table_widget(state_.widgets.operators_table_widget_, text, 0); });
     auto* agronomists_title = make_parent_owned<QLabel>("Агрономы", humans_tab);
     agronomists_title->setStyleSheet("font-size: 13pt; font-weight: 700; color: #294d37; padding-top: 6px;");
     state_.widgets.agronomists_filter_ = make_parent_owned<QLineEdit>(humans_tab);
@@ -819,14 +725,8 @@ void MainWindowCore::setup_ui() {
     state_.widgets.agronomists_table_widget_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     state_.widgets.agronomists_table_widget_->setSelectionBehavior(QAbstractItemView::SelectRows);
     state_.widgets.agronomists_table_widget_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    connect(state_.widgets.agronomists_filter_, &QLineEdit::textChanged, this, [this](const QString& text) {
-        for (int r = 0; r < state_.widgets.agronomists_table_widget_->rowCount(); ++r) {
-            QString row_text;
-            for (int c = 0; c < state_.widgets.agronomists_table_widget_->columnCount(); ++c)
-                if (state_.widgets.agronomists_table_widget_->item(r,c)) row_text += state_.widgets.agronomists_table_widget_->item(r,c)->text() + " ";
-            state_.widgets.agronomists_table_widget_->setRowHidden(r, !row_text.contains(text.trimmed(), Qt::CaseInsensitive));
-        }
-    });
+    connect(state_.widgets.agronomists_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_table_widget(state_.widgets.agronomists_table_widget_, text); });
     auto* btn_hire = make_parent_owned<QPushButton>("＋ Нанять сотрудника", this);
     btn_hire->setObjectName("btn_add_human");
     humans_layout->addWidget(operators_title);
@@ -843,15 +743,8 @@ void MainWindowCore::setup_ui() {
     state_.widgets.schedule_filter_ = make_parent_owned<QLineEdit>(schedule_tab);
     state_.widgets.schedule_filter_->setPlaceholderText("Фильтр операций по названию, типу, грядке или состоянию…");
     state_.widgets.schedule_table_widget_ = make_parent_owned<QTableWidget>(schedule_tab);
-    connect(state_.widgets.schedule_filter_, &QLineEdit::textChanged, this, [this](const QString& text) {
-        const QString needle = text.trimmed();
-        for (int r = 0; r < state_.widgets.schedule_table_widget_->rowCount(); ++r) {
-            QString row_text;
-            for (int c = 0; c < state_.widgets.schedule_table_widget_->columnCount(); ++c)
-                if (state_.widgets.schedule_table_widget_->item(r,c)) row_text += state_.widgets.schedule_table_widget_->item(r,c)->text() + " ";
-            state_.widgets.schedule_table_widget_->setRowHidden(r, !row_text.contains(needle, Qt::CaseInsensitive));
-        }
-    });
+    connect(state_.widgets.schedule_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_table_widget(state_.widgets.schedule_table_widget_, text); });
     state_.widgets.schedule_table_widget_->setColumnCount(8);
     state_.widgets.schedule_table_widget_->setHorizontalHeaderLabels({"Название", "Тип", "Грядка", "Оборудование", "Первый запуск, ч", "Период, ч", "Приоритет", "Состояние"});
     state_.widgets.schedule_table_widget_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);

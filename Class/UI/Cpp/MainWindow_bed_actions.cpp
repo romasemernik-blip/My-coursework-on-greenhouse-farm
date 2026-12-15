@@ -1,82 +1,5 @@
-#include "Class/UI/Header/Qt_owned_factory.h"
-#include "Class/UI/Header/MainWindow.h"
-#include "Class/Manager/File_manager/Header/Storage_loader.h"
-#include "Class/Manager/File_manager/Header/Human_loader.h"
-#include "Class/Exception/Header/All_exception.h"
-#include "Class/Inheritor/Weather/Header/Clear.h"
-#include "Class/Inheritor/Weather/Header/Rain.h"
-#include "Class/Inheritor/Weather/Header/Storm.h"
-#include "Class/Inheritor/Weather/Header/Snow.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
-#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Soil_conditioner_equipment.h"
-#include "Class/Inheritor/Operation/Header/Auto_Operation.h"
-#include "Class/Inheritor/Human/Header/Agronomist.h"
-#include "Class/Inheritor/Human/Header/Operator.h"
-#include "Class/Manager/Authorization/Header/Authorization_manager.h"
-#include "Class/Manager/Visual_loader/Header/Visual_asset_loader.h"
-#include "Class/Manager/Planting/Header/Planting_service.h"
-#include "Class/Manager/Equipment_service/Header/Equipment_repair_service.h"
-#include "Class/Manager/Bed_care/Header/Bed_care_service.h"
-#include "Class/Manager/Bed_management/Header/Bed_management_service.h"
-#include "Class/Manager/Simulation/Header/Simulation_service.h"
-#include "Class/Manager/Factory/Header/Equipment_factory.h"
-#include "Class/Manager/Factory/Header/Human_factory.h"
+#include "Class/UI/Header/MainWindow_ui_dependencies.h"
 
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QPushButton>
-#include <QComboBox>
-#include <QMap>
-#include <QFileDialog>
-#include <QMessageBox>
-#include <QSplitter>
-#include <QInputDialog>
-#include <QDialog>
-#include <QDialogButtonBox>
-#include <QFormLayout>
-#include <QLineEdit>
-#include <QRegularExpression>
-#include <QRegularExpressionValidator>
-#include <QSpinBox>
-#include <QDoubleSpinBox>
-#include <QDate>
-#include <QFileInfo>
-#include <QFile>
-#include <QLabel>
-#include <QPixmap>
-#include <QMenu>
-#include <QTableWidgetItem>
-#include <QHeaderView>
-#include <QTimer>
-#include <QCloseEvent>
-#include <cmath>
-#include <QDateTime>
-#include <QCoreApplication>
-#include <QStandardPaths>
-#include <QDir>
-#include <QDebug>
-#include <QColor>
-#include <QFont>
-#include <fstream>
-#include <filesystem>
-#include <algorithm>
-#include <random>
-#include <stdexcept>
-#include <QStringList>
-#include <QTextStream>
-#include <QPainter>
-#include <QMouseEvent>
-#include <QSizeF>
-#include <QList>
-#include <QGroupBox>
-#include <QFrame>
-#include <QLinearGradient>
 
 
 namespace {
@@ -109,12 +32,7 @@ protected:
         painter.setRenderHint(QPainter::Antialiasing, true);
         const QRectF area = map_area();
         painter.fillRect(rect(), QColor("#f2f6f1"));
-        QLinearGradient floor_gradient(area.topLeft(), area.bottomRight());
-        floor_gradient.setColorAt(0.0, QColor("#f0f7ed"));
-        floor_gradient.setColorAt(1.0, QColor("#dcebdc"));
-        painter.setPen(QPen(QColor("#78917d"), 2));
-        painter.setBrush(floor_gradient);
-        painter.drawRoundedRect(area, 10, 10);
+        greenhouse_map_painter::draw_floor(painter, area);
         const double scale = scale_factor();
         painter.setPen(QPen(QColor("#d0dbd0"), 1, Qt::DotLine));
         for (std::size_t step = 1; static_cast<double>(step) * 0.5 < greenhouse_.get_length(); ++step) {
@@ -131,23 +49,7 @@ protected:
             const Bed* bed = greenhouse_.get_bed(i);
             QRectF r(area.left()+bed->get_position_x()*scale, area.top()+bed->get_position_y()*scale,
                      bed->get_length()*scale, bed->get_width()*scale);
-            QLinearGradient soil_gradient(r.topLeft(), r.bottomLeft());
-            soil_gradient.setColorAt(0.0, QColor("#b8895c"));
-            soil_gradient.setColorAt(1.0, QColor("#805b3d"));
-            painter.setBrush(soil_gradient);
-            painter.setPen(QPen(i == static_cast<std::size_t>(highlighted_bed_) ? QColor("#ffe66d") : QColor("#684a32"), i == static_cast<std::size_t>(highlighted_bed_) ? 4 : 2));
-            painter.drawRoundedRect(r, 7, 7);
-            painter.save();
-            painter.setClipRect(r.adjusted(5, 5, -5, -5));
-            painter.setPen(QPen(QColor(255, 235, 205, 55), 1));
-            const int stripe_count = std::max(0, static_cast<int>((r.height() - 8.0) / 13.0) + 1);
-            for (int stripe_index = 0; stripe_index < stripe_count; ++stripe_index) {
-                const double stripe = r.top() + 8.0 + static_cast<double>(stripe_index) * 13.0;
-                painter.drawLine(QPointF(r.left() + 4, stripe), QPointF(r.right() - 4, stripe));
-            }
-            painter.restore();
-            painter.setPen(Qt::white);
-            painter.drawText(r, Qt::AlignCenter, QString::number(static_cast<qulonglong>(i+1)));
+            greenhouse_map_painter::draw_bed(painter, r, i, i == static_cast<std::size_t>(highlighted_bed_));
         }
         if (has_selection()) {
             const bool valid = placement_valid(selected_x_, selected_y_);
@@ -173,29 +75,11 @@ protected:
         if (event->button() != Qt::LeftButton) return;
         const QRectF area = map_area();
         if (!interactive_) {
-            if (!area.contains(event->pos())) return;
-            const double scale = scale_factor();
-            for (std::size_t i = 0; i < greenhouse_.get_bed_count(); ++i) {
-                const Bed* bed = greenhouse_.get_bed(i);
-                const QRectF bed_rect(area.left()+bed->get_position_x()*scale, area.top()+bed->get_position_y()*scale,
-                    bed->get_length()*scale, bed->get_width()*scale);
-                if (bed_rect.contains(event->pos())) {
-                    highlighted_bed_ = static_cast<int>(i);
-                    update();
-                    if (bed_selection_callback_) bed_selection_callback_(highlighted_bed_);
-                    event->accept();
-                    return;
-                }
-            }
+            if (area.contains(event->pos())) select_bed_at(event->pos(), area);
             return;
         }
         if (!area.contains(event->pos())) return;
-        dragging_ = true;
-        const double scale = scale_factor();
-        anchor_x_ = std::round(((event->pos().x()-area.left())/scale)*2.0)/2.0;
-        anchor_y_ = std::round(((event->pos().y()-area.top())/scale)*2.0)/2.0;
-        update_drag_selection(event->pos());
-        grabMouse();
+        begin_drag(event->pos(), area);
         event->accept();
     }
     void mouseMoveEvent(QMouseEvent* event) override {
@@ -209,6 +93,31 @@ protected:
         event->accept();
     }
 private:
+    void select_bed_at(const QPoint& point, const QRectF& area) {
+        const double scale = scale_factor();
+        for (std::size_t index = 0; index < greenhouse_.get_bed_count(); ++index) {
+            const Bed* bed = greenhouse_.get_bed(index);
+            if (!bed) continue;
+            const QRectF bed_rect(area.left() + bed->get_position_x() * scale,
+                area.top() + bed->get_position_y() * scale,
+                bed->get_length() * scale, bed->get_width() * scale);
+            if (!bed_rect.contains(point)) continue;
+            highlighted_bed_ = static_cast<int>(index);
+            update();
+            if (bed_selection_callback_) bed_selection_callback_(highlighted_bed_);
+            return;
+        }
+    }
+
+    void begin_drag(const QPoint& point, const QRectF& area) {
+        dragging_ = true;
+        const double scale = scale_factor();
+        anchor_x_ = std::round(((point.x() - area.left()) / scale) * 2.0) / 2.0;
+        anchor_y_ = std::round(((point.y() - area.top()) / scale) * 2.0) / 2.0;
+        update_drag_selection(point);
+        grabMouse();
+    }
+
     void update_drag_selection(const QPoint& point) {
         const QRectF area = map_area();
         const double scale = scale_factor();

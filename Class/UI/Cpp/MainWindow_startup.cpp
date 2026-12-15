@@ -1,3 +1,4 @@
+#include "Class/UI/Header/MainWindow_validation.h"
 #include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
@@ -74,20 +75,7 @@
 #include <string_view>
 
 namespace {
-static bool is_valid_password_text(const QString& password) {
-    if (password.size() < 8 || password.size() > 50) return false;
-    constexpr char allowed_symbols[] = "!@#$%^&*()_+=.,:;?-";
-    for (const QChar character : password) {
-        const ushort code = character.unicode();
-        const bool latin_letter = (code >= 'A' && code <= 'Z') ||
-                                  (code >= 'a' && code <= 'z');
-        const bool digit = code >= '0' && code <= '9';
-        const bool punctuation = code <= 0x7f &&
-            std::string_view(allowed_symbols).find(static_cast<char>(code)) != std::string_view::npos;
-        if (!latin_letter && !digit && !punctuation) return false;
-    }
-    return true;
-}
+
 
 bool validate_text_file(const QString& path, const QStringList& required_tokens,
                         bool allow_empty, QString* error) {
@@ -655,7 +643,7 @@ bool MainWindow::create_initial_farm_without_files() {
     }
 
     if (first.text().trimmed().isEmpty() || last.text().trimmed().isEmpty() || login.text().trimmed().isEmpty() ||
-        !is_valid_password_text(password.text()) || password.text() != password_confirm.text() || greenhouse_name.text().trimmed().isEmpty()) {
+        !main_window_validation::is_valid_password_text(password.text()) || password.text() != password_confirm.text() || greenhouse_name.text().trimmed().isEmpty()) {
         QMessageBox::warning(this, "Недопустимый тип аргумента", "Пароль должен содержать 8–50 символов: латинские буквы, цифры или !@#$%^&*()_+=.,:;?-. Пробелы и другие символы не допускаются. Проверьте остальные поля.");
         continue;
     }

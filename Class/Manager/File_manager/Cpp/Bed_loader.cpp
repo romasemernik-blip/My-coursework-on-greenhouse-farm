@@ -1,36 +1,13 @@
 #include "Class/Manager/File_manager/Header/Path_utils.h"
 #include "Class/Manager/File_manager/Header/Bed_loader.h"
+#include "Class/Manager/File_manager/Header/Text_parse_utils.h"
 #include "Class/Exception/Header/All_exception.h"
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
-#include <cmath>
 #include <string_view>
 
 namespace {
-double parse_finite_double(std::string_view value) {
-    std::size_t consumed = 0;
-    const double parsed = std::stod(std::string(value), &consumed);
-    if (consumed != value.size() || !std::isfinite(parsed))
-        throw std::invalid_argument("Некорректное числовое значение.");
-    return parsed;
-}
-int parse_integer(std::string_view value) {
-    std::size_t consumed = 0;
-    const int parsed = std::stoi(std::string(value), &consumed);
-    if (consumed != value.size()) throw std::invalid_argument("Некорректное целое число.");
-    return parsed;
-}
-void trim(std::string& value) {
-    const auto first = value.find_first_not_of(" \t\r\n");
-    if (first == std::string::npos) {
-        value.clear();
-        return;
-    }
-    const auto last = value.find_last_not_of(" \t\r\n");
-    value = value.substr(first, last - first + 1);
-}
-
 struct Plant_record {
     std::string id;
     std::string type;
@@ -71,37 +48,37 @@ struct Plant_record {
 };
 
 void apply_bed_field(Bed& bed, std::string_view key, std::string_view value) {
-    if (key == "row") bed.set_numb_row(parse_integer(value));
-    else if (key == "crop_row") bed.set_numb_crop_row(parse_integer(value));
-    else if (key == "length") bed.set_length(parse_finite_double(value));
-    else if (key == "width") bed.set_width(parse_finite_double(value));
-    else if (key == "pos_x") bed.set_position(parse_finite_double(value), bed.has_position() ? bed.get_position_y() : 0.0);
-    else if (key == "pos_y") bed.set_position(bed.has_position() ? bed.get_position_x() : 0.0, parse_finite_double(value));
-    else if (key == "light_intensity") bed.set_light_intensity(parse_finite_double(value));
-    else if (key == "lighting_on") bed.set_lighting_on(parse_integer(value) != 0);
+    if (key == "row") bed.set_numb_row(file_text::parse_integer(value));
+    else if (key == "crop_row") bed.set_numb_crop_row(file_text::parse_integer(value));
+    else if (key == "length") bed.set_length(file_text::parse_finite_double(value));
+    else if (key == "width") bed.set_width(file_text::parse_finite_double(value));
+    else if (key == "pos_x") bed.set_position(file_text::parse_finite_double(value), bed.has_position() ? bed.get_position_y() : 0.0);
+    else if (key == "pos_y") bed.set_position(bed.has_position() ? bed.get_position_x() : 0.0, file_text::parse_finite_double(value));
+    else if (key == "light_intensity") bed.set_light_intensity(file_text::parse_finite_double(value));
+    else if (key == "lighting_on") bed.set_lighting_on(file_text::parse_integer(value) != 0);
     else if (key == "agronomist") bed.set_agronomist_name(value);
-    else if (key == "ph") bed.set_soil_ph(parse_finite_double(value));
-    else if (key == "moisture") bed.set_moisture(parse_finite_double(value));
-    else if (key == "readiness") bed.set_readiness(parse_finite_double(value));
+    else if (key == "ph") bed.set_soil_ph(file_text::parse_finite_double(value));
+    else if (key == "moisture") bed.set_moisture(file_text::parse_finite_double(value));
+    else if (key == "readiness") bed.set_readiness(file_text::parse_finite_double(value));
 }
 
 void apply_plant_field(Plant_record& plant, std::string_view key, std::string_view value) {
     if (key == "id") plant.id = std::string(value);
     else if (key == "type") plant.type = std::string(value);
     else if (key == "visual_id") plant.visual_id = std::string(value);
-    else if (key == "optimal_light") plant.optimal_light = parse_finite_double(value);
-    else if (key == "height") plant.height = parse_finite_double(value);
-    else if (key == "occupied_area") static_cast<void>(parse_finite_double(value));
-    else if (key == "water_req") plant.water_requirement = parse_finite_double(value);
-    else if (key == "opt_temp") plant.temperature = parse_finite_double(value);
-    else if (key == "opt_hum") plant.humidity = parse_finite_double(value);
-    else if (key == "opt_ph") plant.ph = parse_finite_double(value);
-    else if (key == "opt_co2") plant.co2 = parse_finite_double(value);
-    else if (key == "bed_slot") plant.bed_slot = parse_integer(value);
-    else if (key == "growth_speed") plant.growth_speed = parse_finite_double(value);
-    else if (key == "stage") plant.stage = parse_integer(value);
-    else if (key == "stage_prog") plant.stage_progress = parse_finite_double(value);
-    else if (key == "stage_dur") plant.stage_duration = parse_finite_double(value);
+    else if (key == "optimal_light") plant.optimal_light = file_text::parse_finite_double(value);
+    else if (key == "height") plant.height = file_text::parse_finite_double(value);
+    else if (key == "occupied_area") static_cast<void>(file_text::parse_finite_double(value));
+    else if (key == "water_req") plant.water_requirement = file_text::parse_finite_double(value);
+    else if (key == "opt_temp") plant.temperature = file_text::parse_finite_double(value);
+    else if (key == "opt_hum") plant.humidity = file_text::parse_finite_double(value);
+    else if (key == "opt_ph") plant.ph = file_text::parse_finite_double(value);
+    else if (key == "opt_co2") plant.co2 = file_text::parse_finite_double(value);
+    else if (key == "bed_slot") plant.bed_slot = file_text::parse_integer(value);
+    else if (key == "growth_speed") plant.growth_speed = file_text::parse_finite_double(value);
+    else if (key == "stage") plant.stage = file_text::parse_integer(value);
+    else if (key == "stage_prog") plant.stage_progress = file_text::parse_finite_double(value);
+    else if (key == "stage_dur") plant.stage_duration = file_text::parse_finite_double(value);
 }
 void begin_bed_record(const std::string& path, std::size_t line_number,
                       std::unique_ptr<Bed>& current_bed, bool& reading_plant) {
@@ -123,7 +100,7 @@ void finish_bed_record(const std::string& path, std::size_t line_number,
 }
 
 void begin_plant_record(const std::string& path, std::size_t line_number,
-                        const std::unique_ptr<Bed>& current_bed,
+                        const Bed* current_bed,
                         Plant_record& plant_record, bool& reading_plant) {
     if (!current_bed || reading_plant) {
         throw File_format_exception(path, line_number, "Некорректное начало записи растения.");
@@ -133,8 +110,8 @@ void begin_plant_record(const std::string& path, std::size_t line_number,
 }
 
 void finish_plant_record(const std::string& path, std::size_t line_number,
-                         const std::unique_ptr<Bed>& current_bed,
-                         Plant_record& plant_record, bool& reading_plant) {
+                         Bed* current_bed,
+                         const Plant_record& plant_record, bool& reading_plant) {
     if (!current_bed || !reading_plant) {
         throw File_format_exception(path, line_number,
             "Закрывающая секция растения без открывающей.");
@@ -161,11 +138,11 @@ bool process_bed_marker(std::string_view line, const std::string& path,
         return true;
     }
     if (line == "[PLANT]") {
-        begin_plant_record(path, line_number, current_bed, plant_record, reading_plant);
+        begin_plant_record(path, line_number, current_bed.get(), plant_record, reading_plant);
         return true;
     }
     if (line == "[/PLANT]") {
-        finish_plant_record(path, line_number, current_bed, plant_record, reading_plant);
+        finish_plant_record(path, line_number, current_bed.get(), plant_record, reading_plant);
         return true;
     }
     return false;
@@ -279,7 +256,7 @@ Collection<std::unique_ptr<Bed>> Bed_loader::load(const std::string& path) {
 
     while (std::getline(file, line)) {
         ++line_number;
-        trim(line);
+        file_text::trim(line);
         if (line.empty() || line.front() == '#') continue;
         process_bed_line(line, path, line_number, result, current_bed,
                          plant_record, reading_plant);

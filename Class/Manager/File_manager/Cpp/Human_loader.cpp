@@ -1,35 +1,15 @@
 #include "Class/Manager/File_manager/Header/Path_utils.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
+#include "Class/Manager/File_manager/Header/Text_parse_utils.h"
 #include "Class/Exception/Header/All_exception.h"
 #include "Class/Inheritor/Human/Header/Agronomist.h"
 #include "Class/Inheritor/Human/Header/Operator.h"
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
-#include <cmath>
 #include <string_view>
 
 namespace {
-double parse_finite_double(std::string_view value) {
-    std::size_t consumed = 0;
-    const double parsed = std::stod(std::string(value), &consumed);
-    if (consumed != value.size() || !std::isfinite(parsed))
-        throw std::invalid_argument("Некорректное числовое значение.");
-    return parsed;
-}
-int parse_integer(std::string_view value) {
-    std::size_t consumed = 0;
-    const int parsed = std::stoi(std::string(value), &consumed);
-    if (consumed != value.size()) throw std::invalid_argument("Некорректное целое число.");
-    return parsed;
-}
-unsigned long parse_unsigned(std::string_view value) {
-    if (value.empty() || value.front() == '-') throw std::invalid_argument("Некорректный год.");
-    std::size_t consumed = 0;
-    const auto parsed = std::stoul(std::string(value), &consumed);
-    if (consumed != value.size()) throw std::invalid_argument("Некорректный год.");
-    return parsed;
-}
 struct Human_record {
     std::string role;
     std::string first_name;
@@ -52,11 +32,11 @@ void apply_human_field(Human_record& record,
     else if (key == "first") record.first_name = std::string(value);
     else if (key == "last") record.last_name = std::string(value);
     else if (key == "middle") record.middle_name = std::string(value);
-    else if (key == "birth") record.birth_year = parse_unsigned(value);
+    else if (key == "birth") record.birth_year = file_text::parse_unsigned(value);
     else if (key == "gender") record.gender = std::string(value);
-    else if (key == "start_year" || key == "access") record.first_value = parse_integer(value);
-    else if (key == "exp") record.second_value = parse_integer(value);
-    else if (key == "worked_hours") record.worked_hours = parse_finite_double(value);
+    else if (key == "start_year" || key == "access") record.first_value = file_text::parse_integer(value);
+    else if (key == "exp") record.second_value = file_text::parse_integer(value);
+    else if (key == "worked_hours") record.worked_hours = file_text::parse_finite_double(value);
     else if (key == "shift") record.shift = std::string(value);
 }
 
@@ -140,76 +120,70 @@ void process_human_line(std::string_view line, const std::string& path,
 
 }
 
-void Human_loader::save(const std::string& path, const Collection<std::unique_ptr<Human>>& humans) {
+namespace {
+template <typename HumanRange>
+void save_human_records(const std::string& path, const HumanRange& humans,
+                        bool reject_null_records) {
     std::ofstream file(path_from_utf8(path));
-    if (!file.is_open()) throw File_open_exception(path, "writing");
+    if (!file.is_open()) {
+        throw File_open_exception(path, "writing");
+    }
 
-    for (const auto& h_ptr : humans) {
-        const Human* h = h_ptr.get();
-        if (!h) throw Invalid_argument_exception("human", "Обнаружена пустая запись сотрудника.");
-        file << "[HUMAN]\n";
-        file << "role=" << h->get_role() << "\n";
-        file << "first=" << h->get_first_name() << "\n";
-        file << "last=" << h->get_last_name() << "\n";
-        file << "middle=" << h->get_middle_name() << "\n";
-        file << "birth=" << h->get_birth_date() << "\n";
-        file << "gender=" << h->get_gender() << "\n";
+    for (const auto& human_ptr : humans) {
+        const Human* human = human_ptr.get();
+        if (!human) {
+            if (reject_null_records) {
+                throw Invalid_argument_exception("human", "Обнаружена пустая запись сотрудника.");
+            }
+            continue;
+        }
 
-        if (h->get_role() == "Agronomist") {
-            auto agr = dynamic_cast<const Agronomist*>(h);
-            if (!agr) throw Invalid_argument_exception("human", "Несоответствие типа записи агронома.");
-            file << "start_year=" << agr->get_start_year() << "\n";
-            file << "exp=" << agr->get_experience_years() << "\n";
-            file << "worked_hours=" << agr->get_worked_hours() << "\n";
-        } else if (h->get_role() == "Operator") {
-            auto op = dynamic_cast<const Operator*>(h);
-            if (!op) throw Invalid_argument_exception("human", "Несоответствие типа записи оператора.");
-            file << "shift=" << op->get_shift() << "\n";
-            file << "access=" << op->get_access_level() << "\n";
+        file << "[HUMAN]\n"
+             << "role=" << human->get_role() << "\n"
+             << "first=" << human->get_first_name() << "\n"
+             << "last=" << human->get_last_name() << "\n"
+             << "middle=" << human->get_middle_name() << "\n"
+             << "birth=" << human->get_birth_date() << "\n"
+             << "gender=" << human->get_gender() << "\n";
+
+        if (human->get_role() == "Agronomist") {
+            const auto* agronomist = dynamic_cast<const Agronomist*>(human);
+            if (!agronomist) {
+                throw Invalid_argument_exception("human", "Несоответствие типа записи агронома.");
+            }
+            file << "start_year=" << agronomist->get_start_year() << "\n"
+                 << "exp=" << agronomist->get_experience_years() << "\n"
+                 << "worked_hours=" << agronomist->get_worked_hours() << "\n";
+        } else if (human->get_role() == "Operator") {
+            const auto* op = dynamic_cast<const Operator*>(human);
+            if (!op) {
+                throw Invalid_argument_exception("human", "Несоответствие типа записи оператора.");
+            }
+            file << "shift=" << op->get_shift() << "\n"
+                 << "access=" << op->get_access_level() << "\n";
         }
         file << "[/HUMAN]\n\n";
     }
+
     file.flush();
-    if (!file) throw File_open_exception(path, "flushing");
+    if (!file) {
+        throw File_open_exception(path, "flushing");
+    }
     file.close();
-    if (file.fail()) throw File_open_exception(path, "closing");
+    if (file.fail()) {
+        throw File_open_exception(path, "closing");
+    }
+}
+} // namespace
+
+void Human_loader::save(const std::string& path,
+                        const Collection<std::unique_ptr<Human>>& humans) {
+    save_human_records(path, humans, true);
 }
 
-
-void Human_loader::save(const std::string& path, const std::vector<std::unique_ptr<Human>>& humans) {
-    std::ofstream file(path_from_utf8(path));
-    if (!file.is_open()) throw File_open_exception(path, "writing");
-
-    for (const auto& h_ptr : humans) {
-        const Human* h = h_ptr.get();
-        if (!h) continue;
-        file << "[HUMAN]\n";
-        file << "role=" << h->get_role() << "\n";
-        file << "first=" << h->get_first_name() << "\n";
-        file << "last=" << h->get_last_name() << "\n";
-        file << "middle=" << h->get_middle_name() << "\n";
-        file << "birth=" << h->get_birth_date() << "\n";
-        file << "gender=" << h->get_gender() << "\n";
-        if (h->get_role() == "Agronomist") {
-            auto agr = dynamic_cast<const Agronomist*>(h);
-            if (agr) {
-                file << "start_year=" << agr->get_start_year() << "\n";
-                file << "exp=" << agr->get_experience_years() << "\n";
-            file << "worked_hours=" << agr->get_worked_hours() << "\n";
-            }
-        } else if (h->get_role() == "Operator") {
-            auto op = dynamic_cast<const Operator*>(h);
-            if (op) {
-                file << "shift=" << op->get_shift() << "\n";
-                file << "access=" << op->get_access_level() << "\n";
-            }
-        }
-        file << "[/HUMAN]\n\n";
-    }
-    file.flush();
-    if (!file) throw File_open_exception(path, "flushing");
-    file.close();
-    if (file.fail()) throw File_open_exception(path, "closing");
+void Human_loader::save(const std::string& path,
+                        const std::vector<std::unique_ptr<Human>>& humans) {
+    save_human_records(path, humans, false);
 }
 
 Collection<std::unique_ptr<Human>> Human_loader::load(const std::string& path) {

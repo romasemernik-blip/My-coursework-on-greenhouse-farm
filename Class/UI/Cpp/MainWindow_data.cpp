@@ -77,8 +77,8 @@
 
 namespace {
 bool verify_saved_file(const QString& path, const QList<QByteArray>& required_tokens, QString* error) {
-    const QFileInfo info(path);
-    if (!info.exists() || !info.isFile() || !info.isReadable() || info.size() < 0) {
+    if (const QFileInfo info(path);
+        !info.exists() || !info.isFile() || !info.isReadable() || info.size() < 0) {
         if (error) *error = "Файл после сохранения отсутствует или недоступен: " + path;
         return false;
     }
@@ -112,9 +112,10 @@ void verify_current_save_set(const MainWindowState& state) {
         {state.paths.farm_humans_path_, {"[HUMAN]", "[/HUMAN]"}},
         {state.paths.farm_state_path_, {"capacity=", "total_hours=", "speed="}}
     };
-    for (const auto& check : checks) {
-        if (!verify_saved_file(check.first, check.second, &error))
-            throw File_open_exception(check.first.toUtf8().toStdString(), error.toUtf8().toStdString());
+    for (const auto& [file_path, required_tokens] : checks) {
+        if (!verify_saved_file(file_path, required_tokens, &error)) {
+            throw File_open_exception(file_path.toUtf8().toStdString(), error.toUtf8().toStdString());
+        }
     }
     const QString auth_path = QDir(state.paths.farm_data_directory_).filePath("auth.txt");
     if (const QFileInfo auth_info(auth_path);
@@ -136,8 +137,8 @@ void verify_current_save_set(const MainWindowState& state) {
 void MainWindowCore::save_current_data(bool show_message) {
     if (state_.paths.current_save_folder_.isEmpty() || !state_.model.greenhouse_) return;
     try {
-        const QFileInfo directory_info(state_.paths.current_save_folder_);
-        if (!directory_info.exists() || !directory_info.isDir() || !directory_info.isWritable())
+        if (const QFileInfo directory_info(state_.paths.current_save_folder_);
+            !directory_info.exists() || !directory_info.isDir() || !directory_info.isWritable())
             throw File_open_exception(state_.paths.current_save_folder_.toUtf8().toStdString(), "save directory is missing or not writable");
         state_.model.file_manager_.save_all(state_.paths.current_save_folder_.toUtf8().toStdString(), *state_.model.greenhouse_, state_.model.storage_, state_.model.time_manager_);
         Human_loader::save(state_.paths.farm_humans_path_.toUtf8().toStdString(), state_.model.humans_);

@@ -155,10 +155,10 @@ void MainWindow::on_create_greenhouse_clicked() {
         "[TIME]\ntotal_hours=0\nspeed=1\n\n[GREENHOUSE]\nname=%1\nlength=%2\nwidth=%3\nheight=%4\nmax_energy=%5\ncurrent_energy=%5\n\n[STORAGE]\ncapacity=500\n")
         .arg(name).arg(length_spin->value(), 0, 'f', 1).arg(width_spin->value(), 0, 'f', 1)
         .arg(height_spin->value(), 0, 'f', 1).arg(energy_spin->value(), 0, 'f', 1);
-    const QString config = QString("name=%1\nlength=%2\nwidth=%3\nheight=%4\nmax_energy=%5\n")
-        .arg(name).arg(length_spin->value(), 0, 'f', 1).arg(width_spin->value(), 0, 'f', 1)
-        .arg(height_spin->value(), 0, 'f', 1).arg(energy_spin->value(), 0, 'f', 1);
-    if (!write_file("beds.txt", QByteArray{}) || !write_file("equipment.txt", QByteArray{}) ||
+    if (const QString config = QString("name=%1\nlength=%2\nwidth=%3\nheight=%4\nmax_energy=%5\n")
+            .arg(name).arg(length_spin->value(), 0, 'f', 1).arg(width_spin->value(), 0, 'f', 1)
+            .arg(height_spin->value(), 0, 'f', 1).arg(energy_spin->value(), 0, 'f', 1);
+        !write_file("beds.txt", QByteArray{}) || !write_file("equipment.txt", QByteArray{}) ||
         !write_file("progress.txt", progress.toUtf8()) ||
         !write_file("schedule.txt", "GREENHOUSE_SCHEDULE_V1\n") ||
         !write_file("greenhouse.txt", config.toUtf8()) ||

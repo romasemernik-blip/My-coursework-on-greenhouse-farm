@@ -1,3 +1,4 @@
+#include "Class/UI/Header/MainWindow_validation.h"
 #include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
@@ -71,24 +72,7 @@
 #include <QStringList>
 #include <QTextStream>
 
-static bool is_valid_password_text(const QString& password) {
-    if (password.size() < 8 || password.size() > 50) {
-        return false;
-    }
-    constexpr char allowed_symbols[] = "!@#$%^&*()_+=.,:;?-";
-    for (const QChar character : password) {
-        const ushort code = character.unicode();
-        const bool latin_letter = (code >= 'A' && code <= 'Z') ||
-                                  (code >= 'a' && code <= 'z');
-        const bool digit = code >= '0' && code <= '9';
-        const bool punctuation = code <= 0x7f &&
-            std::string_view(allowed_symbols).find(static_cast<char>(code)) != std::string_view::npos;
-        if (!latin_letter && !digit && !punctuation) {
-            return false;
-        }
-    }
-    return true;
-}
+
 
 void MainWindow::on_add_human_clicked() {
     bool current_user_is_admin = false;
@@ -205,7 +189,7 @@ void MainWindow::on_add_human_clicked() {
         }
         if (role_box->currentData().toString() == "Operator" &&
             (!QRegularExpression("^[A-Za-z0-9_.-]{3,20}$").match(login_edit->text().trimmed()).hasMatch() ||
-             login_edit->text().trimmed().isEmpty() || !is_valid_password_text(password_edit->text()) ||
+             login_edit->text().trimmed().isEmpty() || !main_window_validation::is_valid_password_text(password_edit->text()) ||
              password_edit->text() != confirm_password_edit->text())) {
             QMessageBox::warning(&dialog, "Данные учётной записи", "Логин — 3–20 допустимых символов; пароль — 8–50 символов (латиница, цифры, !@#$%^&*()_+=.,:;?-). Пробелы не допускаются.");
             return;
@@ -399,7 +383,7 @@ void MainWindow::on_edit_human_clicked(int human_index) {
         }
         const std::string new_login = account_login ? account_login->text().trimmed().toUtf8().toStdString() : std::string();
         const std::string new_password = account_password ? account_password->text().toUtf8().toStdString() : std::string();
-        if (!new_password.empty() && !is_valid_password_text(QString::fromUtf8(new_password.data(), static_cast<int>(new_password.size())))) {
+        if (!new_password.empty() && !main_window_validation::is_valid_password_text(QString::fromUtf8(new_password.data(), static_cast<int>(new_password.size())))) {
             QMessageBox::warning(this, "Некорректный пароль", "Пароль должен содержать 8–50 символов: латинские буквы, цифры и допустимые знаки пунктуации.");
             return;
         }

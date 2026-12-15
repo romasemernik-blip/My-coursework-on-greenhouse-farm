@@ -4,6 +4,7 @@
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Humidity_sensor.h"
 #include "Class/Inheritor/Equipment/Header/Permanent_Equipment.h"
 #include <cmath>
+#include <algorithm>
 #include <cstddef>
 
 namespace {
@@ -20,12 +21,10 @@ bool beds_overlap(double x, double y, double length, double width, const Bed& ex
 
 bool is_bed_position_free(const Collection<std::unique_ptr<Bed>>& beds,
                           double x, double y, double bed_length, double bed_width) {
-    for (const auto& existing : beds) {
-        if (existing && beds_overlap(x, y, bed_length, bed_width, *existing)) {
-            return false;
-        }
-    }
-    return true;
+    return std::none_of(beds.begin(), beds.end(),
+        [x, y, bed_length, bed_width](const std::unique_ptr<Bed>& existing) {
+            return existing && beds_overlap(x, y, bed_length, bed_width, *existing);
+        });
 }
 
 bool find_free_bed_position(const Collection<std::unique_ptr<Bed>>& beds,
