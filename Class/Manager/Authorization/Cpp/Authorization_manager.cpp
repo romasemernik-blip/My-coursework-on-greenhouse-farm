@@ -137,13 +137,18 @@ bool write_account_record(const QString& file_path, const QByteArray& old_data,
     return true;
 }
 
-bool update_account_lines(QTextStream& input, std::string_view operator_name,
-                          const QString& login, std::string_view password,
-                          const Password_hasher& hasher, QStringList* lines,
-                          bool* found, std::string* error) {
+struct Account_update_request {
+    std::string_view operator_name;
+    const QString& login;
+    std::string_view password;
+    const Password_hasher& hasher;
+};
+
+bool update_account_lines(QTextStream& input, const Account_update_request& request,
+                          QStringList* lines, bool* found, std::string* error) {
     const QString expected_operator = QString::fromUtf8(
-        operator_name.data(), static_cast<int>(operator_name.size()));
-    const std::string password_value(password);
+        request.operator_name.data(), static_cast<int>(request.operator_name.size()));
+    const std::string password_value(request.password);
     while (!input.atEnd()) {
         QString line = input.readLine();
         const QStringList fields = line.split('|');
@@ -154,15 +159,15 @@ bool update_account_lines(QTextStream& input, std::string_view operator_name,
         if (fields[0] == expected_operator) {
             const QString salt = create_salt();
             const std::string salt_value = salt.toStdString();
-            const std::string hash = hasher.hash_password(password_value, salt_value);
-            if (hash.empty() || !hasher.verify_password(password_value, salt_value, hash)) {
+            const std::string hash = request.hasher.hash_password(password_value, salt_value);
+            if (hash.empty() || !request.hasher.verify_password(password_value, salt_value, hash)) {
                 assign_error(error, "Не удалось сформировать контрольный хеш нового пароля.");
                 return false;
             }
-            line = fields[0] + '|' + login + '|' + salt +
+            line = fields[0] + '|' + request.login + '|' + salt +
                 '|' + QString::fromUtf8(hash.data(), static_cast<int>(hash.size()));
             *found = true;
-        } else if (fields[1] == login) {
+        } else if (fields[1] == request.login) {
             assign_error(error, "Этот логин уже занят другим сотрудником.");
             return false;
         }
@@ -171,10 +176,17 @@ bool update_account_lines(QTextStream& input, std::string_view operator_name,
     return true;
 }
 
+struct Rename_account_request {
+    const QString& old_name;
+    const QString& new_name;
+    std::string_view login;
+    std::string_view password;
+    bool update_credentials;
+    const Password_hasher& hasher;
+};
+
 bool update_renamed_account_line(const QString& source_line,
-                                 const QString& old_name, const QString& new_name,
-                                 std::string_view login, std::string_view password,
-                                 bool update_credentials, const Password_hasher& hasher,
+                                 const Rename_account_request& request,
                                  QString* output_line, bool* is_target,
                                  std::string* error) {
     const QStringList fields = source_line.split('|');
@@ -183,13 +195,14 @@ bool update_renamed_account_line(const QString& source_line,
         *output_line = source_line;
         return true;
     }
-    if (fields[0] == new_name && fields[0] != old_name) {
+    if (fields[0] == request.new_name && fields[0] != request.old_name) {
         assign_error(error, "Оператор с таким ФИО уже существует в учётных записях.");
         return false;
     }
-    if (fields[0] != old_name) {
-        const QString requested_login = QString::fromUtf8(login.data(), static_cast<int>(login.size()));
-        if (update_credentials && fields[1] == requested_login) {
+    if (fields[0] != request.old_name) {
+        if (const QString requested_login = QString::fromUtf8(
+                request.login.data(), static_cast<int>(request.login.size()));
+            request.update_credentials && fields[1] == requested_login) {
             assign_error(error, "Этот логин уже занят другим сотрудником.");
             return false;
         }
@@ -200,20 +213,20 @@ bool update_renamed_account_line(const QString& source_line,
     QString updated_login = fields[1];
     QString salt = fields[2];
     QString hash = fields[3];
-    if (update_credentials) {
-        updated_login = QString::fromUtf8(login.data(), static_cast<int>(login.size()));
+    if (request.update_credentials) {
+        updated_login = QString::fromUtf8(request.login.data(), static_cast<int>(request.login.size()));
         salt = create_salt();
-        const std::string password_value(password);
+        const std::string password_value(request.password);
         const std::string salt_value = salt.toStdString();
-        const std::string encoded_hash = hasher.hash_password(password_value, salt_value);
+        const std::string encoded_hash = request.hasher.hash_password(password_value, salt_value);
         if (encoded_hash.empty() ||
-            !hasher.verify_password(password_value, salt_value, encoded_hash)) {
+            !request.hasher.verify_password(password_value, salt_value, encoded_hash)) {
             assign_error(error, "Не удалось сформировать контрольный хеш нового пароля.");
             return false;
         }
         hash = QString::fromUtf8(encoded_hash.data(), static_cast<int>(encoded_hash.size()));
     }
-    *output_line = new_name + '|' + updated_login + '|' + salt + '|' + hash;
+    *output_line = request.new_name + '|' + updated_login + '|' + salt + '|' + hash;
     *is_target = true;
     return true;
 }
@@ -278,9 +291,9 @@ bool Authorization_manager::update_account(std::string_view operator_name,
 
     QStringList lines;
     bool found = false;
-    QTextStream input(&file);
-    if (!update_account_lines(input, operator_name, qlogin, password,
-                              *password_hasher_, &lines, &found, error)) {
+    if (QTextStream input(&file); !update_account_lines(input,
+            Account_update_request{operator_name, qlogin, password, *password_hasher_},
+            &lines, &found, error)) {
         return false;
     }
     const QString file_name = file.fileName();
@@ -337,8 +350,9 @@ bool Authorization_manager::rename_account(std::string_view old_operator_name,
         const QString source_line = input.readLine();
         QString updated_line;
         bool is_target = false;
-        if (!update_renamed_account_line(source_line, old_name, new_name, login,
-                password, update_credentials, *password_hasher_,
+        if (!update_renamed_account_line(source_line,
+                Rename_account_request{old_name, new_name, login, password,
+                                       update_credentials, *password_hasher_},
                 &updated_line, &is_target, error)) {
             return false;
         }
@@ -418,8 +432,8 @@ bool Authorization_manager::remove_account(std::string_view operator_name, std::
     QTextStream input(&file);
     while (!input.atEnd()) {
         const QString line = input.readLine();
-        const QStringList fields = line.split('|');
-        if (fields.size() == 4 && fields[0] == target) { removed = true; continue; }
+        if (const QStringList fields = line.split('|');
+            fields.size() == 4 && fields[0] == target) { removed = true; continue; }
         retained << line;
     }
     file.close();

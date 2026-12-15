@@ -37,8 +37,11 @@ std::vector<Plant*> Planting_service::plant(Bed& bed, const Plant_type_data& typ
     // переполнение size_t при очень большом значении preferred_slot.
     const std::size_t start_slot = preferred_slot % capacity;
     for (std::size_t offset = 0; offset < capacity && chosen_slots.size() < count; ++offset) {
-        const std::size_t slot = (start_slot + offset) % capacity;
-        if (!occupied[slot]) { occupied[slot] = true; chosen_slots.push_back(slot); }
+        const auto slot = (start_slot + offset) % capacity;
+        const auto slot_state = occupied.begin() + static_cast<std::ptrdiff_t>(slot);
+        if (*slot_state) continue;
+        *slot_state = true;
+        chosen_slots.push_back(slot);
     }
     if (chosen_slots.size() != count)
         throw Invalid_argument_exception("capacity", "Не удалось найти выбранное количество свободных мест");

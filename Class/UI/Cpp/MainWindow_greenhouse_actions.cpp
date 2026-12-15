@@ -235,9 +235,9 @@ void MainWindowCore::delete_greenhouse_from_catalog(
         return;
     }
     const bool removed = state_.model.greenhouse_manager_.remove_greenhouse(index);
-    const bool saved = removed && state_.model.greenhouse_manager_.save_manifest(
-        state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
-    if (!saved) {
+    if (const bool saved = removed && state_.model.greenhouse_manager_.save_manifest(
+            state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+        !saved) {
         QMessageBox::warning(this, "Ошибка", "Не удалось обновить каталог теплиц.");
         return;
     }

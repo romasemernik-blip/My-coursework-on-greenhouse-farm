@@ -42,6 +42,7 @@ set(SOURCES
     # Base
     Class/Base/Cpp/Bed.cpp
     Class/Base/Cpp/Bed_inventory.cpp
+    Class/Base/Cpp/Bed_environment.cpp
     Class/Base/Cpp/Plant_traits.cpp
     Class/Base/Cpp/Plant_identity.cpp
     Class/Base/Cpp/Equipment.cpp
@@ -54,7 +55,7 @@ set(SOURCES
     Class/Base/Cpp/Schedule.cpp
     Class/Base/Cpp/Storage.cpp
     Class/Manager/Authorization/Cpp/Authorization_manager.cpp
-    Class/Manager/Authorization/Cpp/Custom_aes_password_hasher.cpp
+    Class/Manager/Authorization/Cpp/Pbkdf2_password_hasher.cpp
     Class/Manager/Persistence/Cpp/Auto_save_manager.cpp
     Class/Manager/Planting/Cpp/Planting_service.cpp
     Class/Manager/Equipment_service/Cpp/Equipment_repair_service.cpp
@@ -125,10 +126,10 @@ set(SOURCES
 set(HEADERS
     Class/UI/Header/MainWindow.h
     Class/Base/Header/Plant_environment.h
+    Class/Base/Header/Bed_environment.h
     Class/Base/Header/Greenhouse_properties.h
     Class/UI/Header/EnvironmentIndicatorsWidget.h
-    Class/Manager/Authorization/Header/Custom_aes_file_encryptor.h
-    Class/Manager/Authorization/Header/Custom_aes_password_hasher.h
+    Class/Manager/Authorization/Header/Pbkdf2_password_hasher.h
 )
 
 add_executable(GreenhouseSimulator ${SOURCES} ${HEADERS}

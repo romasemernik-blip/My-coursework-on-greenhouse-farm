@@ -112,36 +112,41 @@ bool set_validation_error(QString* error, const QString& message) {
     return false;
 }
 
-bool validate_section_line(const QString& line, const QString& path,
-                           const QString& open_marker, const QString& close_marker,
-                           int line_number, bool beds_file,
-                           bool& inside_record, bool& inside_plant,
-                           QString* error) {
+struct Section_validation_context {
+    QString path;
+    QString open_marker;
+    QString close_marker;
+    int line_number = 0;
+    bool beds_file = false;
+};
+
+bool validate_section_line(const QString& line, const Section_validation_context& context,
+                           bool& inside_record, bool& inside_plant, QString* error) {
     if (line.isEmpty() || line.startsWith('#')) return true;
 
-    if (line == open_marker) {
+    if (line == context.open_marker) {
         if (inside_record) {
             return set_validation_error(error,
                 QString("Вложенная секция %1 в строке %2 файла %3.")
-                    .arg(open_marker).arg(line_number).arg(path));
+                    .arg(context.open_marker).arg(context.line_number).arg(context.path));
         }
         inside_record = true;
         return true;
     }
-    if (line == close_marker) {
+    if (line == context.close_marker) {
         if (!inside_record || inside_plant) {
             return set_validation_error(error,
                 QString("Лишняя или преждевременная закрывающая секция в строке %1 файла %2.")
-                    .arg(line_number).arg(path));
+                    .arg(context.line_number).arg(context.path));
         }
         inside_record = false;
         return true;
     }
     if (line == "[PLANT]") {
-        if (!beds_file || !inside_record || inside_plant) {
+        if (!context.beds_file || !inside_record || inside_plant) {
             return set_validation_error(error,
                 QString("Недопустимая секция растения в строке %1 файла %2.")
-                    .arg(line_number).arg(path));
+                    .arg(context.line_number).arg(context.path));
         }
         inside_plant = true;
         return true;
@@ -150,7 +155,7 @@ bool validate_section_line(const QString& line, const QString& path,
         if (!inside_plant) {
             return set_validation_error(error,
                 QString("Лишняя закрывающая секция растения в строке %1 файла %2.")
-                    .arg(line_number).arg(path));
+                    .arg(context.line_number).arg(context.path));
         }
         inside_plant = false;
         return true;
@@ -158,12 +163,12 @@ bool validate_section_line(const QString& line, const QString& path,
     if (line.startsWith('[') || line.endsWith(']')) {
         return set_validation_error(error,
             QString("Неизвестная секция %1 в строке %2 файла %3.")
-                .arg(line).arg(line_number).arg(path));
+                .arg(line).arg(context.line_number).arg(context.path));
     }
     if (!inside_record || !line.contains('=')) {
         return set_validation_error(error,
             QString("Некорректная запись в строке %1 файла %2: ожидалось поле key=value внутри записи.")
-                .arg(line_number).arg(path));
+                .arg(context.line_number).arg(context.path));
     }
     return true;
 }
@@ -183,8 +188,9 @@ bool validate_section_file(const QString& path, const QString& open_marker,
     while (!input.atEnd()) {
         const QString line = input.readLine().trimmed();
         ++line_number;
-        if (!validate_section_line(line, path, open_marker, close_marker,
-                line_number, beds_file, inside_record, inside_plant, error)) {
+        const Section_validation_context context{path, open_marker, close_marker,
+                                                  line_number, beds_file};
+        if (!validate_section_line(line, context, inside_record, inside_plant, error)) {
             return false;
         }
     }
@@ -744,8 +750,7 @@ bool MainWindow::create_initial_farm_without_files() {
         state_.model.storage_.set_capacity(capacity.value());
         save_current_data(false);
         save_farm_shared_state();
-        QString save_validation_error;
-        if (!validate_text_file(QDir(dir).filePath("progress.txt"),
+        if (QString save_validation_error; !validate_text_file(QDir(dir).filePath("progress.txt"),
                 {"[TIME]", "[GREENHOUSE]", "[STORAGE]", "capacity="}, false, &save_validation_error) ||
             !validate_text_file(QDir(dir).filePath("schedule.txt"), {"GREENHOUSE_SCHEDULE_V1"}, false, &save_validation_error) ||
             !validate_text_file(state_.paths.farm_humans_path_, {"[HUMAN]", "[/HUMAN]"}, false, &save_validation_error) ||
@@ -880,10 +885,6 @@ bool MainWindow::load_source_folder(const QString& dir) {
     } catch (const std::exception& error) {
         restore_shared_paths();
         handle_exception(error, "Загрузка исходных данных из " + dir);
-        return false;
-    } catch (...) {
-        restore_shared_paths();
-        QMessageBox::critical(this, "Ошибка загрузки", "Произошла неизвестная ошибка при загрузке данных.");
         return false;
     }
 }

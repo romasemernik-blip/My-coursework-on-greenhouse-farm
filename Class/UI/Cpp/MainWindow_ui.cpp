@@ -3,7 +3,7 @@
 
 
 namespace {
-void filter_list_widget(QListWidget* list, const QString& filter) {
+void filter_list_widget(const QListWidget* list, const QString& filter) {
     if (!list) return;
     const QString needle = filter.trimmed();
     for (int index = 0; index < list->count(); ++index) {
@@ -335,7 +335,7 @@ void MainWindowCore::create_warehouse() {
 namespace {
 void show_equipment_details(QWidget* parent, const MainWindowState& state, const QListWidgetItem* item) {
         if (!item || !state.model.greenhouse_) return;
-        const std::size_t index = static_cast<std::size_t>(item->data(Qt::UserRole + 3).toULongLong());
+        const auto index = static_cast<std::size_t>(item->data(Qt::UserRole + 3).toULongLong());
         if (index >= state.model.greenhouse_->get_equipment_count()) return;
         const Equipment* equipment = state.model.greenhouse_->get_equipment(index);
         if (!equipment) return;

@@ -544,12 +544,19 @@ void append_plant_catalog_entry(MainWindowState& state, const Plant& plant,
     const QString type_name = QString::fromStdString(plant.get_type());
     const bool is_dead = plant.get_is_dead();
     const bool is_mature = plant.get_is_mature();
-    const QString state_text = is_dead ? QString("сгнило")
-        : is_mature ? QString("взрослое растение — можно собрать")
-        : QString("до созревания %1 ч.").arg(
+    QString state_text;
+    QString status_label;
+    if (is_dead) {
+        state_text = "сгнило";
+        status_label = "НУЖНО УДАЛИТЬ";
+    } else if (is_mature) {
+        state_text = "взрослое растение — можно собрать";
+        status_label = "ГОТОВО К СБОРУ";
+    } else {
+        state_text = QString("до созревания %1 ч.").arg(
             static_cast<int>(std::ceil(plant.get_hours_until_mature())));
-    const QString status_label = is_dead ? QString("НУЖНО УДАЛИТЬ")
-        : is_mature ? QString("ГОТОВО К СБОРУ") : QString("РАСТЁТ");
+        status_label = "РАСТЁТ";
+    }
 
     const QString card_text = QString("%1\nГрядка %2 · растение %3\n%4\nЗдоровье: %5%")
         .arg(type_name).arg(bed_index + 1).arg(plant_index + 1).arg(status_label)
@@ -570,8 +577,9 @@ void append_plant_catalog_entry(MainWindowState& state, const Plant& plant,
         .arg(type_name, state_text).arg(plant.get_current_health(), 0, 'f', 1));
 
     const QString visual_id = QString::fromStdString(plant.get_visual_id());
-    const QString image_suffix = is_dead ? QString("_died.jpg")
-        : is_mature ? QString("_adult.jpg") : QString("_begin.jpg");
+    QString image_suffix = "_begin.jpg";
+    if (is_dead) image_suffix = "_died.jpg";
+    else if (is_mature) image_suffix = "_adult.jpg";
     const QString relative_path = "visuals/plants/" + visual_id + "/" + visual_id + image_suffix;
     QString image_path = QDir(state.paths.current_save_folder_).filePath(relative_path);
     if (!QFileInfo::exists(image_path)) {
@@ -686,7 +694,7 @@ void configure_human_table(QTableWidget* table, bool is_operator, const QString&
 }
 
 
-void apply_list_filter(QListWidget* list, const QString& needle) {
+void apply_list_filter(const QListWidget* list, const QString& needle) {
     if (!list) return;
     for (int index = 0; index < list->count(); ++index) {
         if (QListWidgetItem* item = list->item(index)) {
@@ -696,8 +704,7 @@ void apply_list_filter(QListWidget* list, const QString& needle) {
 }
 
 void refresh_primary_storage_widgets(MainWindowState& state) {
-    auto* list = state.widgets.storage_list_widget_;
-    if (list) {
+    if (auto* list = state.widgets.storage_list_widget_; list) {
         const int previous_scroll = list->verticalScrollBar()->value();
         list->clear();
         for (const auto& [resource, amount] : state.model.storage_.get_contents()) {

@@ -98,10 +98,10 @@ private:
         for (std::size_t index = 0; index < greenhouse_.get_bed_count(); ++index) {
             const Bed* bed = greenhouse_.get_bed(index);
             if (!bed) continue;
-            const QRectF bed_rect(area.left() + bed->get_position_x() * scale,
-                area.top() + bed->get_position_y() * scale,
-                bed->get_length() * scale, bed->get_width() * scale);
-            if (!bed_rect.contains(point)) continue;
+            if (const QRectF bed_rect(area.left() + bed->get_position_x() * scale,
+                    area.top() + bed->get_position_y() * scale,
+                    bed->get_length() * scale, bed->get_width() * scale);
+                !bed_rect.contains(point)) continue;
             highlighted_bed_ = static_cast<int>(index);
             update();
             if (bed_selection_callback_) bed_selection_callback_(highlighted_bed_);

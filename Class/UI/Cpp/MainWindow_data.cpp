@@ -362,8 +362,8 @@ void MainWindowCore::save_farm_shared_state() const {
 
 void MainWindow::on_export_storage_clicked() {
     try {
-        const bool crops_only = sender() && sender()->objectName() == "btn_export_crops";
-        if (crops_only) {
+        if (const bool crops_only = sender() && sender()->objectName() == "btn_export_crops";
+            crops_only) {
             static const std::set<std::string, std::less<>> resources = {
                 "Удобрение", "Удобрение для растений", "Концентрат для дозатора",
                 "Вода", "Вода для систем полива", "Раствор pH", "Запчасти",

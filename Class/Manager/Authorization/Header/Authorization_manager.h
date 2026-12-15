@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 #include "Class/Manager/Authorization/Header/Password_hasher.h"
-#include "Class/Manager/Authorization/Header/Custom_aes_password_hasher.h"
+#include "Class/Manager/Authorization/Header/Pbkdf2_password_hasher.h"
 
 class Authorization_manager {
 public:
@@ -26,5 +26,5 @@ public:
                                std::string* operator_name) const;
 private:
     std::string credentials_file_;
-    std::shared_ptr<const Password_hasher> password_hasher_ = std::make_shared<Custom_aes_password_hasher>();
+    std::shared_ptr<const Password_hasher> password_hasher_ = std::make_shared<Pbkdf2_password_hasher>();
 };

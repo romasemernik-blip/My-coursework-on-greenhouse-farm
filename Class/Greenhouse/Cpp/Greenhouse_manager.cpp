@@ -194,7 +194,7 @@ bool Greenhouse_manager::load_manifest(const std::string& path) {
     const bool version_one = magic == "GREENHOUSE_REGISTRY_V1";
     if (!version_one && magic != "GREENHOUSE_REGISTRY_V2") return false;
 
-    std::size_t active = static_cast<std::size_t>(-1);
+    auto active = static_cast<std::size_t>(-1);
     if (!(input >> active)) return false;
     input.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
