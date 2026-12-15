@@ -313,7 +313,7 @@ void MainWindow::on_remove_bed_clicked() {
     try {
         Bed_management_service bed_service;
         const std::size_t index_to_remove = static_cast<std::size_t>(selected_bed_index);
-        const Bed* bed_to_remove = state_.model.greenhouse_->get_bed(index_to_remove);
+        const auto* bed_to_remove = state_.model.greenhouse_->get_bed(index_to_remove);
         if (!bed_to_remove) return;
 
         // Растительная масса перерабатывается в компост: 0,10 кг на каждое растение.

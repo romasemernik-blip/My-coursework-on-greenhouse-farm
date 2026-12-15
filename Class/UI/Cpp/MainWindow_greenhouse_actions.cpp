@@ -75,8 +75,8 @@ namespace {
 bool write_empty_greenhouse_files(const QString& directory, const QString& name,
                                   double length, double width, double height, double energy) {
     const auto write_file = [&directory](const QString& file_name, const QByteArray& data) {
-        QSaveFile file(QDir(directory).filePath(file_name));
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Text) ||
+        if (QSaveFile file(QDir(directory).filePath(file_name));
+            !file.open(QIODevice::WriteOnly | QIODevice::Text) ||
             file.write(data) != data.size() || !file.commit()) {
             file.cancelWriting();
             return false;

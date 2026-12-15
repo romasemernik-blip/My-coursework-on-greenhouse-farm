@@ -395,8 +395,10 @@ void MainWindow::on_game_tick() {
         handle_exception(error, "Обновление симуляции");
     } catch (const std::filesystem::filesystem_error& error) {
         handle_exception(error, "Ошибка файловой системы в игровом цикле");
-    } catch (const std::runtime_error& error) {
-        handle_exception(error, "Непредвиденная ошибка игрового цикла");
+    } catch (const std::invalid_argument& error) {
+        handle_exception(error, "Некорректные данные игрового цикла");
+    } catch (const std::out_of_range& error) {
+        handle_exception(error, "Числовое значение вне допустимого диапазона игрового цикла");
     }
 }
 

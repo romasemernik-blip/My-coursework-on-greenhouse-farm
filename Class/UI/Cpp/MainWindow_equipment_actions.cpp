@@ -66,15 +66,15 @@
 #include <fstream>
 #include <filesystem>
 #include <algorithm>
-#include <functional>
 #include <random>
 #include <stdexcept>
 #include <QStringList>
 #include <QTextStream>
 
 namespace {
+template <typename IsBusy>
 QStringList eligible_repair_agronomists(const std::vector<std::unique_ptr<Human>>& humans,
-        const Equipment& equipment, const std::function<bool(const std::string&)>& is_busy) {
+        const Equipment& equipment, IsBusy&& is_busy) {
     QStringList names;
     const auto& assigned = equipment.get_repair_agronomists();
     for (const auto& person : humans) {

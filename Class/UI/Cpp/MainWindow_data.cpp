@@ -135,9 +135,10 @@ void verify_current_save_set(const MainWindowState& state) {
 }
 
 namespace {
-void persist_current_data(MainWindowState& state,
-                          const std::function<void()>& save_shared_state,
-                          const std::function<void()>& save_schedule) {
+template <typename SaveSharedState, typename SaveSchedule>
+void persist_current_data(const MainWindowState& state,
+                          SaveSharedState&& save_shared_state,
+                          SaveSchedule&& save_schedule) {
     const QString& folder = state.paths.current_save_folder_;
     if (const QFileInfo directory_info(folder);
         !directory_info.exists() || !directory_info.isDir() || !directory_info.isWritable()) {
@@ -151,7 +152,7 @@ void persist_current_data(MainWindowState& state,
     verify_current_save_set(state);
 }
 
-void report_save_error(QWidget* parent, MainWindowState& state, const QString& message,
+void report_save_error(QWidget* parent, const MainWindowState& state, const QString& message,
                        const QString& log_message, const QString& panel_message,
                        bool show_message, const QString& dialog_title) {
     if (state.model.sys_log_) state.model.sys_log_->log(log_message.toUtf8().toStdString());
@@ -181,11 +182,16 @@ void MainWindowCore::save_current_data(bool show_message) {
             QString("ОШИБКА ФАЙЛОВОЙ СИСТЕМЫ: %1").arg(QString::fromUtf8(error.what())),
             QString("Ошибка пути автосохранения: %1").arg(QString::fromUtf8(error.what())),
             show_message, "Ошибка пути сохранения");
-    } catch (const std::runtime_error& error) {
+    } catch (const std::invalid_argument& error) {
         report_save_error(this, state_, QString::fromUtf8(error.what()),
-            QString("ОШИБКА АВТОСОХРАНЕНИЯ: %1").arg(QString::fromUtf8(error.what())),
-            QString("Ошибка автосохранения: %1").arg(QString::fromUtf8(error.what())),
-            show_message, "Ошибка автосохранения");
+            QString("НЕКОРРЕКТНЫЕ ДАННЫЕ АВТОСОХРАНЕНИЯ: %1").arg(QString::fromUtf8(error.what())),
+            QString("Некорректные данные автосохранения: %1").arg(QString::fromUtf8(error.what())),
+            show_message, "Некорректные данные сохранения");
+    } catch (const std::out_of_range& error) {
+        report_save_error(this, state_, QString::fromUtf8(error.what()),
+            QString("ЧИСЛОВОЕ ЗНАЧЕНИЕ ВНЕ ДИАПАЗОНА: %1").arg(QString::fromUtf8(error.what())),
+            QString("Числовое значение вне диапазона: %1").arg(QString::fromUtf8(error.what())),
+            show_message, "Ошибка диапазона сохранения");
     }
 }
 

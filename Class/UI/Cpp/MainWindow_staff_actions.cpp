@@ -84,46 +84,55 @@ bool is_current_operator_admin(const std::vector<std::unique_ptr<Human>>& humans
     return op && op->get_access_level() >= 5;
 }
 
-bool validate_operator_form(QWidget* parent, QLineEdit* login, QLineEdit* password,
-                            QLineEdit* confirmation) {
+struct EmployeeFormFields {
+    const QLineEdit* first;
+    const QLineEdit* last;
+    const QComboBox* role;
+    const QLineEdit* login;
+    const QLineEdit* password;
+    const QLineEdit* confirmation;
+    const QSpinBox* birth;
+    const QSpinBox* start;
+    const QSpinBox* experience;
+};
+
+bool validate_operator_form(QWidget* parent, const QLineEdit* login,
+                             const QLineEdit* password, const QLineEdit* confirmation) {
     const QString login_text = login->text().trimmed();
     const bool valid_login = QRegularExpression("^[A-Za-z0-9_.-]{3,20}$").match(login_text).hasMatch();
-    const bool valid_password = main_window_validation::is_valid_password_text(password->text());
-    if (valid_login && valid_password && password->text() == confirmation->text()) return true;
+    if (const bool valid_password = main_window_validation::is_valid_password_text(password->text());
+        valid_login && valid_password && password->text() == confirmation->text()) return true;
     QMessageBox::warning(parent, "Данные учётной записи",
         "Логин — 3–20 допустимых символов; пароль — 8–50 символов (латиница, цифры, !@#$%^&*()_+=.,:;?-). Пробелы не допускаются.");
     return false;
 }
 
-bool validate_birth_year(QWidget* parent, QSpinBox* birth) {
+bool validate_birth_year(QWidget* parent, const QSpinBox* birth) {
     if (birth->value() >= 1950 && birth->value() <= QDate::currentDate().year() - 18) return true;
     QMessageBox::warning(parent, "Неверный год рождения",
         QString("Введите год от 1950 до %1.").arg(QDate::currentDate().year() - 18));
-    birth->setFocus();
     return false;
 }
 
-bool validate_agronomist_years(QWidget* parent, QSpinBox* birth, QSpinBox* start, QSpinBox* experience) {
-    const bool valid = start->value() >= birth->value() + 18 &&
+bool validate_agronomist_years(QWidget* parent, const QSpinBox* birth,
+                                const QSpinBox* start, const QSpinBox* experience) {
+    if (const bool valid = start->value() >= birth->value() + 18 &&
         start->value() <= QDate::currentDate().year() && experience->value() >= 0 &&
-        experience->value() <= QDate::currentDate().year() - start->value();
-    if (valid) return true;
+        experience->value() <= QDate::currentDate().year() - start->value(); valid) return true;
     QMessageBox::warning(parent, "Некорректные данные агронома", "Проверьте год начала работы и стаж в годах.");
     return false;
 }
 
-bool validate_new_employee_form(QDialog* dialog, QLineEdit* first, QLineEdit* last,
-        QComboBox* role, QLineEdit* login, QLineEdit* password, QLineEdit* confirmation,
-        QSpinBox* birth, QSpinBox* start, QSpinBox* experience) {
-    if (first->text().trimmed().isEmpty() || last->text().trimmed().isEmpty()) {
+bool validate_new_employee_form(QDialog* dialog, const EmployeeFormFields& fields) {
+    if (fields.first->text().trimmed().isEmpty() || fields.last->text().trimmed().isEmpty()) {
         QMessageBox::warning(dialog, "Не заполнены данные", "Имя и фамилия обязательны.");
         return false;
     }
-    if (role->currentData().toString() == "Operator" &&
-        !validate_operator_form(dialog, login, password, confirmation)) return false;
-    if (!validate_birth_year(dialog, birth)) return false;
-    if (role->currentData().toString() == "Agronomist" &&
-        !validate_agronomist_years(dialog, birth, start, experience)) return false;
+    if (fields.role->currentData().toString() == "Operator" &&
+        !validate_operator_form(dialog, fields.login, fields.password, fields.confirmation)) return false;
+    if (!validate_birth_year(dialog, fields.birth)) return false;
+    if (fields.role->currentData().toString() == "Agronomist" &&
+        !validate_agronomist_years(dialog, fields.birth, fields.start, fields.experience)) return false;
     return true;
 }
 
@@ -152,7 +161,8 @@ bool agronomist_has_active_repair(const Greenhouse_manager& manager, const std::
     return false;
 }
 
-void clear_agronomist_bed_assignments(Greenhouse_manager& manager, const std::string& employee_name) {
+void clear_agronomist_bed_assignments(Greenhouse_manager& manager, std::string_view employee_name_view) {
+    const std::string employee_name(employee_name_view);
     for (std::size_t greenhouse_index = 0; greenhouse_index < manager.all().size(); ++greenhouse_index) {
         Greenhouse* greenhouse = manager.model_at(greenhouse_index);
         if (!greenhouse) continue;
@@ -168,6 +178,43 @@ void cancel_agronomist_orders(MainWindowState& state, const std::string& employe
     orders.erase(std::remove_if(orders.begin(), orders.end(), [&employee_name](const auto& order) {
         return order.agronomist == employee_name;
     }), orders.end());
+}
+
+bool validate_employee_removal(QWidget* parent, MainWindowState& state, Human* person,
+                               QString& full_name) {
+    if (!person) return false;
+    full_name = QString::fromStdString(person->get_full_name());
+    if (full_name == state.model.current_operator_name_) {
+        QMessageBox::warning(parent, "Нельзя удалить себя",
+            "Нельзя удалить учётную запись администратора, под которой выполнен вход.");
+        return false;
+    }
+    QString owned_greenhouse;
+    if (employee_owns_greenhouse(state.model.greenhouse_manager_, full_name, &owned_greenhouse)) {
+        QMessageBox::warning(parent, "Оператор владеет теплицей",
+            "Нельзя удалить оператора, за которым закреплена теплица «" + owned_greenhouse +
+            "». Владелец теплицы не меняется.");
+        return false;
+    }
+    if (person->get_role() == "Agronomist" &&
+        agronomist_has_active_repair(state.model.greenhouse_manager_, person->get_full_name())) {
+        QMessageBox::warning(parent, "Сотрудник занят",
+            "Нельзя удалить агронома во время ремонта оборудования. Дождитесь завершения ремонта.");
+        return false;
+    }
+    return QMessageBox::question(parent, "Удаление сотрудника",
+        QString("Удалить сотрудника «%1»? Это действие нельзя отменить.").arg(full_name),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+}
+
+bool has_duplicate_employee_name(const std::vector<std::unique_ptr<Human>>& humans,
+                                 int current_index, const QString& proposed_name) {
+    for (std::size_t index = 0; index < humans.size(); ++index) {
+        if (static_cast<int>(index) == current_index || !humans[index]) continue;
+        if (QString::fromStdString(humans[index]->get_full_name())
+                .compare(proposed_name, Qt::CaseInsensitive) == 0) return true;
+    }
+    return false;
 }
 
 }
@@ -276,9 +323,9 @@ void MainWindow::on_add_human_clicked() {
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog,
         [&dialog, first_name, last_name, role_box, login_edit, password_edit,
          confirm_password_edit, birth_year, start_year, experience]() {
-            if (validate_new_employee_form(&dialog, first_name, last_name, role_box,
-                    login_edit, password_edit, confirm_password_edit, birth_year,
-                    start_year, experience)) dialog.accept();
+            const EmployeeFormFields fields{first_name, last_name, role_box, login_edit,
+                password_edit, confirm_password_edit, birth_year, start_year, experience};
+            if (validate_new_employee_form(&dialog, fields)) dialog.accept();
         });
 
     if (dialog.exec() != QDialog::Accepted) return;
@@ -339,9 +386,8 @@ void MainWindow::on_add_human_clicked() {
 }
 
 void MainWindow::on_edit_human_clicked(int human_index) {
-    const bool is_admin = is_current_operator_admin(
-        state_.model.humans_, state_.model.current_operator_name_);
-    if (!is_admin) {
+    if (const bool is_admin = is_current_operator_admin(
+            state_.model.humans_, state_.model.current_operator_name_); !is_admin) {
         QMessageBox::warning(this, "Недостаточно прав", "Редактировать персонал может только администратор с высшим уровнем доступа (5).");
         return;
     }
@@ -417,12 +463,9 @@ void MainWindow::on_edit_human_clicked(int human_index) {
     const std::string old_full_name = person->get_full_name();
     const QString proposed_full_name = (first->text().trimmed() + " " + last->text().trimmed() +
         (middle->text().trimmed().isEmpty() ? QString() : " " + middle->text().trimmed())).simplified();
-    for (std::size_t other_index = 0; other_index < state_.model.humans_.size(); ++other_index) {
-        if (static_cast<int>(other_index) == human_index || !state_.model.humans_[other_index]) continue;
-        if (QString::fromStdString(state_.model.humans_[other_index]->get_full_name()).compare(proposed_full_name, Qt::CaseInsensitive) == 0) {
-            QMessageBox::warning(this, "Сотрудник уже существует", "Сотрудник с таким ФИО уже есть в списке.");
-            return;
-        }
+    if (has_duplicate_employee_name(state_.model.humans_, human_index, proposed_full_name)) {
+        QMessageBox::warning(this, "Сотрудник уже существует", "Сотрудник с таким ФИО уже есть в списке.");
+        return;
     }
     if (operator_person && QString::fromStdString(old_full_name) == state_.model.current_operator_name_ && access && access->value() < 5) {
         QMessageBox::warning(this, "Ограничение прав", "Нельзя понизить уровень доступа текущего главного оператора ниже 5.");
@@ -501,36 +544,15 @@ void MainWindow::on_edit_human_clicked(int human_index) {
 
 
 void MainWindow::on_remove_human_clicked(int human_index) {
-    const bool is_admin = is_current_operator_admin(
-        state_.model.humans_, state_.model.current_operator_name_);
-    if (!is_admin) {
+    if (const bool is_admin = is_current_operator_admin(
+            state_.model.humans_, state_.model.current_operator_name_); !is_admin) {
         QMessageBox::warning(this, "Недостаточно прав", "Удалять сотрудников может только администратор (уровень доступа 5).");
         return;
     }
     if (human_index < 0 || static_cast<std::size_t>(human_index) >= state_.model.humans_.size()) return;
     Human* person = state_.model.humans_[static_cast<std::size_t>(human_index)].get();
-    if (!person) return;
-    const QString full_name = QString::fromStdString(person->get_full_name());
-    if (full_name == state_.model.current_operator_name_) {
-        QMessageBox::warning(this, "Нельзя удалить себя", "Нельзя удалить учётную запись администратора, под которой выполнен вход.");
-        return;
-    }
-    QString owned_greenhouse;
-    if (employee_owns_greenhouse(state_.model.greenhouse_manager_, full_name, &owned_greenhouse)) {
-        QMessageBox::warning(this, "Оператор владеет теплицей",
-            "Нельзя удалить оператора, за которым закреплена теплица «" + owned_greenhouse +
-            "». Владелец теплицы не меняется.");
-        return;
-    }
-    if (person->get_role() == "Agronomist" &&
-        agronomist_has_active_repair(state_.model.greenhouse_manager_, person->get_full_name())) {
-        QMessageBox::warning(this, "Сотрудник занят",
-            "Нельзя удалить агронома во время ремонта оборудования. Дождитесь завершения ремонта.");
-        return;
-    }
-    if (QMessageBox::question(this, "Удаление сотрудника",
-        QString("Удалить сотрудника «%1»? Это действие нельзя отменить.").arg(full_name),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+    QString full_name;
+    if (!validate_employee_removal(this, state_, person, full_name)) return;
     try {
         if (dynamic_cast<Operator*>(person)) {
             Authorization_manager authorization(QDir(state_.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());

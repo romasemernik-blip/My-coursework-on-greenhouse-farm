@@ -34,12 +34,20 @@ std::vector<Plant*> Planting_service::plant(Bed& bed, const Plant_type_data& typ
     // Нормализуем пользовательский индекс до сложения: это исключает
     // переполнение size_t при очень большом значении preferred_slot.
     const std::size_t start_slot = preferred_slot % capacity;
-    for (std::size_t offset = 0; offset < capacity && chosen_slots.size() < count; ++offset) {
-        const auto slot = (start_slot + offset) % capacity;
-        const auto slot_state = occupied.begin() + static_cast<std::ptrdiff_t>(slot);
-        if (*slot_state) continue;
-        *slot_state = true;
-        chosen_slots.push_back(slot);
+    std::size_t slot = start_slot;
+    auto slot_state = occupied.begin() + static_cast<std::ptrdiff_t>(slot);
+    for (std::size_t scanned = 0;
+         scanned < capacity && chosen_slots.size() < count;
+         ++scanned) {
+        if (!*slot_state) {
+            *slot_state = true;
+            chosen_slots.push_back(slot);
+        }
+        ++slot_state;
+        if (++slot == capacity) {
+            slot = 0;
+            slot_state = occupied.begin();
+        }
     }
     if (chosen_slots.size() != count)
         throw Invalid_argument_exception("capacity", "Не удалось найти выбранное количество свободных мест");

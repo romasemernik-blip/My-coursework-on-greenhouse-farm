@@ -777,8 +777,11 @@ bool MainWindow::create_initial_farm_without_files() {
     } catch (const std::filesystem::filesystem_error& error) {
         QMessageBox::warning(this, "Ошибка файловой системы", QString::fromUtf8(error.what()));
         return false;
-    } catch (const std::runtime_error& error) {
-        QMessageBox::critical(this, "Непредвиденная ошибка создания", QString::fromUtf8(error.what()));
+    } catch (const std::invalid_argument& error) {
+        QMessageBox::warning(this, "Некорректные данные новой теплицы", QString::fromUtf8(error.what()));
+        return false;
+    } catch (const std::out_of_range& error) {
+        QMessageBox::warning(this, "Значение вне допустимого диапазона", QString::fromUtf8(error.what()));
         return false;
     }
     }
@@ -880,9 +883,13 @@ bool MainWindow::load_source_folder(const QString& dir) {
         restore_shared_paths();
         handle_exception(error, "Загрузка исходных данных из " + dir);
         return false;
-    } catch (const std::runtime_error& error) {
+    } catch (const std::invalid_argument& error) {
         restore_shared_paths();
-        handle_exception(error, "Загрузка исходных данных из " + dir);
+        handle_exception(error, "Некорректные данные при загрузке из " + dir);
+        return false;
+    } catch (const std::out_of_range& error) {
+        restore_shared_paths();
+        handle_exception(error, "Числовое значение вне диапазона при загрузке из " + dir);
         return false;
     }
 }

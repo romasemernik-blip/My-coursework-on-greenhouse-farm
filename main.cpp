@@ -5,6 +5,8 @@
 #include <QTranslator>
 #include <QHash>
 #include <exception>
+#include <stdexcept>
+#include <new>
 
 
 class RussianUiTranslator final : public QTranslator {
@@ -41,10 +43,8 @@ public:
         } catch (const std::runtime_error& error) {
             recover(QString::fromUtf8(error.what()));
             return false;
-        } catch (...) {
-            // Последняя граница защиты Qt event loop: неизвестные исключения
-            // не должны покидать QApplication::notify и завершать процесс.
-            recover(QStringLiteral("Неизвестная ошибка при обработке события интерфейса."));
+        } catch (const std::logic_error& error) {
+            recover(QString::fromUtf8(error.what()));
             return false;
         }
     }
@@ -84,11 +84,13 @@ int main(int argc, char *argv[]) {
         QMessageBox::critical(nullptr, "Ошибка запуска",
             "Не удалось запустить программу. Ошибка обработана: " + QString::fromUtf8(error.what()));
         return 1;
-    } catch (...) {
-        // Граница запуска приложения: сообщаем об неизвестном исключении,
-        // не позволяя ему выйти из main().
+    } catch (const std::logic_error& error) {
         QMessageBox::critical(nullptr, "Ошибка запуска",
-            "Не удалось запустить программу из-за неизвестной ошибки.");
+            "Некорректное состояние при запуске: " + QString::fromUtf8(error.what()));
+        return 1;
+    } catch (const std::bad_alloc&) {
+        QMessageBox::critical(nullptr, "Ошибка запуска",
+            "Недостаточно памяти для запуска программы.");
         return 1;
     }
 }
