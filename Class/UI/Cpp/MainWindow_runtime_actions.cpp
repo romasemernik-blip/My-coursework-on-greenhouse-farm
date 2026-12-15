@@ -395,12 +395,8 @@ void MainWindow::on_game_tick() {
         handle_exception(error, "Обновление симуляции");
     } catch (const std::filesystem::filesystem_error& error) {
         handle_exception(error, "Ошибка файловой системы в игровом цикле");
-    } catch (const std::exception& error) {
+    } catch (const std::runtime_error& error) {
         handle_exception(error, "Непредвиденная ошибка игрового цикла");
-    } catch (...) {
-        QMessageBox::critical(this, "Ошибка симуляции",
-            "Произошла неизвестная ошибка. Работа программы продолжится; проверьте журнал событий.");
-        log("ОШИБКА: неизвестное исключение в игровом цикле.");
     }
 }
 

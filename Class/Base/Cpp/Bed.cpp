@@ -7,7 +7,7 @@
 Bed::Bed(int numb_row, int numb_crop_row, double length, double width)
     : Bed_environment(numb_row, numb_crop_row, length, width) {}
 
-double Bed::get_area() const noexcept { return length_ * width_; }
+double Bed::get_area() const noexcept { return get_length() * get_width(); }
 double Bed::get_light_intensity() const noexcept { return light_intensity_; }
 const std::string& Bed::get_agronomist_name() const noexcept { return agronomist_name_; }
 void Bed::set_agronomist_name(std::string_view name) { agronomist_name_ = name; }

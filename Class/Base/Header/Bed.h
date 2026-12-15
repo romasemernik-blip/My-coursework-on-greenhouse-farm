@@ -9,8 +9,6 @@
 #include "Class/Base/Header/Equipment.h"
 
 class Bed : public Bed_inventory, public Bed_environment {
-private:
-
 public:
     using Bed_inventory::get_free_plant_area;
     using Bed_inventory::can_fit_plants;

@@ -4,7 +4,8 @@
 
 // Геометрия и параметры микроклимата грядки вынесены из класса состава.
 class Bed_environment {
-protected:
+private:
+    friend class Bed;
     int numb_row_ = 0;
     int numb_crop_row_ = 0;
     double soil_ph_ = 7.0;

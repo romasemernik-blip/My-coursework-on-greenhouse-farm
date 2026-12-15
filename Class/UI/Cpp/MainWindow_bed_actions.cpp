@@ -320,7 +320,7 @@ void MainWindow::on_remove_bed_clicked() {
         // Сначала проверяем вместимость и добавляем ресурс, и только затем удаляем грядку,
         // чтобы при переполненном складе растения не потерялись.
         constexpr double compost_per_plant_kg = 0.10;
-        const std::size_t plant_count = bed_to_remove->get_plant_count();
+        const auto plant_count = bed_to_remove->get_plant_count();
         const double compost_amount = static_cast<double>(plant_count) * compost_per_plant_kg;
         if (compost_amount > state_.model.storage_.get_free_space() + 1e-9) {
             QMessageBox::warning(this, "Недостаточно места на складе",

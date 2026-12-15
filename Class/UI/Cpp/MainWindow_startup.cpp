@@ -214,10 +214,10 @@ bool validate_numeric_fields(const QString& path, const QStringList& numeric_key
         const int separator = line.indexOf('=');
         if (separator <= 0) continue;
         const QString key = line.left(separator).trimmed();
-        const bool dynamic_numeric = key.startsWith("item_") || key.contains("_item_") ||
-            key.endsWith("_capacity") || key.endsWith("_amount") ||
-            key.endsWith("_hours") || key.endsWith("_waiting");
-        if (!numeric_keys.contains(key) && !dynamic_numeric) continue;
+        if (const bool dynamic_numeric = key.startsWith("item_") || key.contains("_item_") ||
+                key.endsWith("_capacity") || key.endsWith("_amount") ||
+                key.endsWith("_hours") || key.endsWith("_waiting");
+            !numeric_keys.contains(key) && !dynamic_numeric) continue;
         bool ok = false;
         const double value = line.mid(separator + 1).trimmed().toDouble(&ok);
         if (!ok || !std::isfinite(value)) {
@@ -239,8 +239,7 @@ bool validate_source_folder(QWidget* parent, const QString& directory) {
             problems << error;
         }
     }
-    QString progress_error;
-    if (!validate_text_file(QDir(directory).filePath("progress.txt"),
+    if (QString progress_error; !validate_text_file(QDir(directory).filePath("progress.txt"),
             {"[TIME]", "[GREENHOUSE]", "[STORAGE]", "total_hours=", "capacity="}, false, &progress_error)) {
         problems << progress_error;
     }
@@ -304,15 +303,14 @@ bool configure_greenhouse_shared_files(MainWindowState& state, const QString& di
     state.paths.farm_state_path_ = QDir(directory).filePath("farm_state.txt");
     const QString auth_path = QDir(directory).filePath("auth.txt");
 
-    const auto copy_legacy_file = [error](const QString& source, const QString& destination) {
-        if (QFileInfo::exists(destination) || !QFileInfo::exists(source)) return true;
-        if (QFile::copy(source, destination)) return true;
-        if (error) *error = "Не удалось перенести системный файл " + source + " в папку теплицы: " + destination;
-        return false;
-    };
-    if (!copy_legacy_file(legacy_people, state.paths.farm_humans_path_) ||
-        !copy_legacy_file(legacy_state, state.paths.farm_state_path_) ||
-        !copy_legacy_file(legacy_auth, auth_path)) return false;
+    if (const auto copy_legacy_file = [error](const QString& source, const QString& destination) {
+            if (QFileInfo::exists(destination) || !QFileInfo::exists(source)) return true;
+            if (QFile::copy(source, destination)) return true;
+            if (error) *error = "Не удалось перенести системный файл " + source + " в папку теплицы: " + destination;
+            return false;
+        }; !copy_legacy_file(legacy_people, state.paths.farm_humans_path_) ||
+           !copy_legacy_file(legacy_state, state.paths.farm_state_path_) ||
+           !copy_legacy_file(legacy_auth, auth_path)) return false;
 
     if (!QFileInfo::exists(state.paths.farm_state_path_)) {
         if (!write_text_atomically(state.paths.farm_state_path_,
@@ -712,9 +710,9 @@ bool MainWindow::create_initial_farm_without_files() {
         const std::string login_value = login.text().trimmed().toUtf8().toStdString();
         const std::string password_value = password.text().toUtf8().toStdString();
         std::string verified_operator;
-        bool account_ready = auth.authenticate_by_login(login_value, password_value, &verified_operator)
-            && verified_operator == full_name;
-        if (!account_ready) {
+        if (const bool account_ready = auth.authenticate_by_login(
+                login_value, password_value, &verified_operator) && verified_operator == full_name;
+            !account_ready) {
             std::string auth_error;
             const bool saved = auth.has_account(full_name)
                 ? auth.update_account(full_name, login_value, password_value, &auth_error)
@@ -727,9 +725,9 @@ bool MainWindow::create_initial_farm_without_files() {
 
         // Состояние склада, сотрудники и учётная запись хранятся в папке этой теплицы.
         // Никакие общие остатки, сотрудники или учётные записи старых хозяйств не подмешиваются.
-        const QString clean_shared_state = QString("capacity=%1\ntotal_hours=0\nspeed=1\nwarehouse_count=0\norder_count=0\n")
-            .arg(capacity.value(), 0, 'f', 1);
-        if (!write_text_atomically(state_.paths.farm_state_path_, clean_shared_state.toUtf8(), &file_error))
+        if (const QString clean_shared_state = QString("capacity=%1\ntotal_hours=0\nspeed=1\nwarehouse_count=0\norder_count=0\n")
+                .arg(capacity.value(), 0, 'f', 1);
+            !write_text_atomically(state_.paths.farm_state_path_, clean_shared_state.toUtf8(), &file_error))
             throw File_open_exception(state_.paths.farm_state_path_.toUtf8().toStdString(), file_error.toStdString());
 
         // Реестр прежних теплиц сохраняем: новая запись получает отдельную папку
@@ -779,7 +777,7 @@ bool MainWindow::create_initial_farm_without_files() {
     } catch (const std::filesystem::filesystem_error& error) {
         QMessageBox::warning(this, "Ошибка файловой системы", QString::fromUtf8(error.what()));
         return false;
-    } catch (const std::exception& error) {
+    } catch (const std::runtime_error& error) {
         QMessageBox::critical(this, "Непредвиденная ошибка создания", QString::fromUtf8(error.what()));
         return false;
     }
@@ -882,7 +880,7 @@ bool MainWindow::load_source_folder(const QString& dir) {
         restore_shared_paths();
         handle_exception(error, "Загрузка исходных данных из " + dir);
         return false;
-    } catch (const std::exception& error) {
+    } catch (const std::runtime_error& error) {
         restore_shared_paths();
         handle_exception(error, "Загрузка исходных данных из " + dir);
         return false;

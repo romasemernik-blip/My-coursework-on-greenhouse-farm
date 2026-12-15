@@ -19,17 +19,15 @@ std::vector<Plant*> Planting_service::plant(Bed& bed, const Plant_type_data& typ
         throw Invalid_argument_exception("capacity", "На грядке недостаточно свободного места для выбранного количества растений");
     std::vector<bool> occupied(capacity, false);
     const auto& existing_plants = bed.get_plants();
-    for (std::size_t index = 0; index < existing_plants.size(); ++index) {
-        const Plant* existing = existing_plants[index].get();
-        if (!existing) {
-            continue;
-        }
-        const int configured_slot = existing->get_bed_slot_index();
+    std::size_t fallback_slot = 0;
+    for (const auto& existing_ptr : existing_plants) {
+        const std::size_t current_fallback_slot = fallback_slot++;
+        if (!existing_ptr) continue;
+
+        const int configured_slot = existing_ptr->get_bed_slot_index();
         const std::size_t occupied_slot = configured_slot < 0
-            ? index : static_cast<std::size_t>(configured_slot);
-        if (occupied_slot < occupied.size()) {
-            occupied[occupied_slot] = true;
-        }
+            ? current_fallback_slot : static_cast<std::size_t>(configured_slot);
+        if (occupied_slot < occupied.size()) occupied[occupied_slot] = true;
     }
     std::vector<std::size_t> chosen_slots;
     chosen_slots.reserve(count);

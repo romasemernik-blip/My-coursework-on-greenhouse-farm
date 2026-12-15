@@ -38,7 +38,7 @@ public:
     bool notify(QObject* receiver, QEvent* event) override {
         try {
             return QApplication::notify(receiver, event);
-        } catch (const std::exception& error) {
+        } catch (const std::runtime_error& error) {
             recover(QString::fromUtf8(error.what()));
             return false;
         } catch (...) {
@@ -80,7 +80,7 @@ int main(int argc, char *argv[]) {
         }
         window.show();
         return QApplication::exec();
-    } catch (const std::exception& error) {
+    } catch (const std::runtime_error& error) {
         QMessageBox::critical(nullptr, "Ошибка запуска",
             "Не удалось запустить программу. Ошибка обработана: " + QString::fromUtf8(error.what()));
         return 1;

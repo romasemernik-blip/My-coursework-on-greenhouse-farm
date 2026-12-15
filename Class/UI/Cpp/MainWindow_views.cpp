@@ -571,8 +571,10 @@ void append_plant_catalog_entry(MainWindowState& state, const Plant& plant,
     card_font.setPointSize(10);
     card_font.setWeight(QFont::DemiBold);
     item->setFont(card_font);
-    item->setForeground(is_dead ? QBrush(QColor("#8b3c37"))
-        : is_mature ? QBrush(QColor("#28653c")) : QBrush(QColor("#294d37")));
+    QBrush status_brush(QColor("#294d37"));
+    if (is_dead) status_brush = QBrush(QColor("#8b3c37"));
+    else if (is_mature) status_brush = QBrush(QColor("#28653c"));
+    item->setForeground(status_brush);
     item->setToolTip(QString("%1\n%2\nЗдоровье: %3%")
         .arg(type_name, state_text).arg(plant.get_current_health(), 0, 'f', 1));
 

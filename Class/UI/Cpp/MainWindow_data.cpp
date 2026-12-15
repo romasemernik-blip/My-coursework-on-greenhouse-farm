@@ -156,14 +156,10 @@ void MainWindowCore::save_current_data(bool show_message) {
         if (state_.model.sys_log_) state_.model.sys_log_->log(std::string("ОШИБКА ФАЙЛОВОЙ СИСТЕМЫ: ") + error.what());
         if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->log_message(QString("Ошибка пути автосохранения: %1").arg(QString::fromUtf8(error.what())));
         if (show_message) QMessageBox::warning(this, "Ошибка пути сохранения", QString::fromUtf8(error.what()));
-    } catch (const std::exception& error) {
+    } catch (const std::runtime_error& error) {
         if (state_.model.sys_log_) state_.model.sys_log_->log(std::string("ОШИБКА АВТОСОХРАНЕНИЯ: ") + error.what());
         if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->log_message(QString("Ошибка автосохранения: %1").arg(QString::fromUtf8(error.what())));
         if (show_message) QMessageBox::warning(this, "Ошибка автосохранения", QString::fromUtf8(error.what()));
-    } catch (...) {
-        if (state_.model.sys_log_) state_.model.sys_log_->log("ОШИБКА АВТОСОХРАНЕНИЯ: неизвестное исключение.");
-        if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->log_message("Ошибка автосохранения: неизвестная ошибка.");
-        if (show_message) QMessageBox::critical(this, "Ошибка автосохранения", "Произошла неизвестная ошибка при сохранении данных.");
     }
 }
 
