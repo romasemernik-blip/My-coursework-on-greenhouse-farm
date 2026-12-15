@@ -219,13 +219,23 @@ struct RuntimeTickCallbacks {
     std::function<void()> save_schedule_data;
 };
 
+Storage* find_order_destination(MainWindowState& state, const std::string& warehouse_name) {
+    if (warehouse_name == "Основной склад") return &state.model.storage_;
+    const auto warehouse = std::find_if(state.model.additional_warehouses_.begin(),
+        state.model.additional_warehouses_.end(), [&warehouse_name](const MainWindowWarehouse& item) {
+            return item.name.toUtf8().toStdString() == warehouse_name;
+        });
+    return warehouse == state.model.additional_warehouses_.end()
+        ? &state.model.storage_ : &warehouse->storage;
+}
+
 class RuntimeTickProcessor {
 public:
     RuntimeTickProcessor(MainWindowState& state, RuntimeTickCallbacks callbacks)
         : state_(state), ui_(std::move(callbacks)) {}
     bool expire_agronomist_rests();
-    void advance_agronomist_experience(double simulated_hours);
-    void process_procurement_orders(double simulated_hours);
+    void advance_agronomist_experience(double simulated_hours) const;
+    void process_procurement_orders(double simulated_hours) const;
     void advance_greenhouse_simulation(double simulated_hours);
     void refresh_game_tick_views();
     void tick();
@@ -249,7 +259,7 @@ bool RuntimeTickProcessor::expire_agronomist_rests() {
     return changed;
 }
 
-void RuntimeTickProcessor::advance_agronomist_experience(double simulated_hours) {
+void RuntimeTickProcessor::advance_agronomist_experience(double simulated_hours) const {
     bool experience_changed = false;
     for (const auto& person : state_.model.humans_) {
         auto* agronomist = dynamic_cast<Agronomist*>(person.get());
@@ -261,7 +271,7 @@ void RuntimeTickProcessor::advance_agronomist_experience(double simulated_hours)
     if (experience_changed) ui_.refresh_humans_view();
 }
 
-void RuntimeTickProcessor::process_procurement_orders(double simulated_hours) {
+void RuntimeTickProcessor::process_procurement_orders(double simulated_hours) const {
     bool changed = false;
     for (auto it = state_.runtime.procurement_orders_.begin(); it != state_.runtime.procurement_orders_.end();) {
         if (it->remaining_hours > 0.0) {
@@ -272,17 +282,7 @@ void RuntimeTickProcessor::process_procurement_orders(double simulated_hours) {
             continue;
         }
 
-        Storage* destination = &state_.model.storage_;
-        if (it->destination_warehouse != "Основной склад") {
-            destination = nullptr;
-            for (auto& warehouse : state_.model.additional_warehouses_) {
-                if (warehouse.name.toUtf8().toStdString() == it->destination_warehouse) {
-                    destination = &warehouse.storage;
-                    break;
-                }
-            }
-            if (!destination) destination = &state_.model.storage_;
-        }
+        Storage* destination = find_order_destination(state_, it->destination_warehouse);
         if (destination->get_free_space() + 1e-9 < it->amount) {
             it->waiting_for_space = true;
             it->remaining_hours = 0.0;

@@ -66,12 +66,35 @@
 #include <fstream>
 #include <filesystem>
 #include <algorithm>
+#include <functional>
 #include <random>
 #include <stdexcept>
 #include <QStringList>
 #include <QTextStream>
 
 namespace {
+QStringList eligible_repair_agronomists(const std::vector<std::unique_ptr<Human>>& humans,
+        const Equipment& equipment, const std::function<bool(const std::string&)>& is_busy) {
+    QStringList names;
+    const auto& assigned = equipment.get_repair_agronomists();
+    for (const auto& person : humans) {
+        if (!person || person->get_role() != "Agronomist") continue;
+        const std::string full_name = person->get_full_name();
+        const bool already_assigned = std::find(assigned.begin(), assigned.end(), full_name) != assigned.end();
+        if (already_assigned || !is_busy(full_name)) names << QString::fromStdString(full_name);
+    }
+    return names;
+}
+
+QStringList checked_repair_agronomists(const QListWidget& list) {
+    QStringList selected;
+    for (int index = 0; index < list.count(); ++index) {
+        const QListWidgetItem* item = list.item(index);
+        if (item && item->checkState() == Qt::Checked) selected << item->text();
+    }
+    return selected;
+}
+
 void set_equipment_field_visible(const QFormLayout& form, QWidget* field, bool visible) {
     field->setVisible(visible);
     if (QWidget* label = form.labelForField(field)) label->setVisible(visible);
@@ -248,15 +271,8 @@ void MainWindow::on_repair_equipment_clicked() {
         QMessageBox::information(this, "Ремонт", "Плановый ремонт доступен при износе от 10%.");
         return;
     }
-    QStringList agronomists;
-    for (const auto& person : state_.model.humans_) {
-        if (!person || person->get_role() != "Agronomist") continue;
-        const std::string full_name = person->get_full_name();
-        const bool already_assigned = std::find(equipment->get_repair_agronomists().begin(),
-            equipment->get_repair_agronomists().end(), full_name) != equipment->get_repair_agronomists().end();
-        if (already_assigned || !is_agronomist_repairing(full_name))
-            agronomists << QString::fromStdString(full_name);
-    }
+    const QStringList agronomists = eligible_repair_agronomists(state_.model.humans_, *equipment,
+        [this](const std::string& name) { return is_agronomist_repairing(name); });
     if (agronomists.isEmpty()) {
         QMessageBox::warning(this, "Нет агрономов", "Для ремонта необходимо нанять агронома.");
         return;
@@ -278,9 +294,7 @@ void MainWindow::on_repair_equipment_clicked() {
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted) return;
-    QStringList selected;
-    for (int i = 0; i < list->count(); ++i)
-        if (list->item(i)->checkState() == Qt::Checked) selected << list->item(i)->text();
+    const QStringList selected = checked_repair_agronomists(*list);
     if (selected.isEmpty()) {
         QMessageBox::warning(this, "Не выбраны ремонтники", "Отметьте хотя бы одного агронома.");
         return;

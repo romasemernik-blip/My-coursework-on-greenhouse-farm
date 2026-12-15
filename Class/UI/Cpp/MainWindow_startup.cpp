@@ -312,13 +312,11 @@ bool configure_greenhouse_shared_files(MainWindowState& state, const QString& di
            !copy_legacy_file(legacy_state, state.paths.farm_state_path_) ||
            !copy_legacy_file(legacy_auth, auth_path)) return false;
 
-    if (!QFileInfo::exists(state.paths.farm_state_path_)) {
-        if (!write_text_atomically(state.paths.farm_state_path_,
-                "capacity=500\ntotal_hours=0\nspeed=1\nwarehouse_count=0\norder_count=0\n", error)) return false;
-    }
-    if (!QFileInfo::exists(auth_path)) {
-        if (!write_text_atomically(auth_path, QByteArray{}, error)) return false;
-    }
+    if (!QFileInfo::exists(state.paths.farm_state_path_) &&
+        !write_text_atomically(state.paths.farm_state_path_,
+            "capacity=500\ntotal_hours=0\nspeed=1\nwarehouse_count=0\norder_count=0\n", error)) return false;
+    if (!QFileInfo::exists(auth_path) &&
+        !write_text_atomically(auth_path, QByteArray{}, error)) return false;
     return true;
 }
 
@@ -386,6 +384,18 @@ void load_greenhouse_configuration(Greenhouse& greenhouse, const QString& direct
     }
 }
 
+void restore_legacy_plant_visual(Plant& plant, const std::vector<Plant_type_data>& types) {
+    if (!plant.get_visual_id().empty()) return;
+    const QString stored_type = QString::fromStdString(plant.get_type());
+    const auto matching_type = std::find_if(types.begin(), types.end(), [&plant, &stored_type](const Plant_type_data& type_data) {
+        return type_data.get_type_name() == plant.get_type() ||
+            QString::fromStdString(type_data.get_visual_id()).compare(stored_type, Qt::CaseInsensitive) == 0;
+    });
+    if (matching_type == types.end()) return;
+    plant.set_visual_id(matching_type->get_visual_id());
+    plant.set_optimal_light_intensity(matching_type->get_optimal_light_intensity());
+}
+
 void restore_legacy_plant_visuals(MainWindowState& state) {
     Greenhouse* greenhouse = state.model.greenhouse_;
     const auto& types = state.model.file_manager_.get_plant_types();
@@ -394,17 +404,7 @@ void restore_legacy_plant_visuals(MainWindowState& state) {
         if (bed == nullptr) continue;
         for (std::size_t plant_index = 0; plant_index < bed->get_plant_count(); ++plant_index) {
             Plant* plant = bed->get_plant(plant_index);
-            if (plant == nullptr || !plant->get_visual_id().empty()) continue;
-            const QString stored_type = QString::fromStdString(plant->get_type());
-            for (const auto& type_data : types) {
-                const QString visual_id = QString::fromStdString(type_data.get_visual_id());
-                if (const bool matches = type_data.get_type_name() == plant->get_type() ||
-                        visual_id.compare(stored_type, Qt::CaseInsensitive) == 0;
-                    !matches) continue;
-                plant->set_visual_id(type_data.get_visual_id());
-                plant->set_optimal_light_intensity(type_data.get_optimal_light_intensity());
-                break;
-            }
+            if (plant != nullptr) restore_legacy_plant_visual(*plant, types);
         }
     }
 }

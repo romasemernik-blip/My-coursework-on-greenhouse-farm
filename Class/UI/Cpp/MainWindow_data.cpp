@@ -134,32 +134,58 @@ void verify_current_save_set(const MainWindowState& state) {
 }
 }
 
+namespace {
+void persist_current_data(MainWindowState& state,
+                          const std::function<void()>& save_shared_state,
+                          const std::function<void()>& save_schedule) {
+    const QString& folder = state.paths.current_save_folder_;
+    if (const QFileInfo directory_info(folder);
+        !directory_info.exists() || !directory_info.isDir() || !directory_info.isWritable()) {
+        throw File_open_exception(folder.toUtf8().toStdString(), "save directory is missing or not writable");
+    }
+    state.model.file_manager_.save_all(folder.toUtf8().toStdString(), *state.model.greenhouse_,
+        state.model.storage_, state.model.time_manager_);
+    Human_loader::save(state.paths.farm_humans_path_.toUtf8().toStdString(), state.model.humans_);
+    save_shared_state();
+    save_schedule();
+    verify_current_save_set(state);
+}
+
+void report_save_error(QWidget* parent, MainWindowState& state, const QString& message,
+                       const QString& log_message, const QString& panel_message,
+                       bool show_message, const QString& dialog_title) {
+    if (state.model.sys_log_) state.model.sys_log_->log(log_message.toUtf8().toStdString());
+    if (state.widgets.bottom_panel_) state.widgets.bottom_panel_->log_message(panel_message);
+    if (show_message) QMessageBox::warning(parent, dialog_title, message);
+}
+}
+
 void MainWindowCore::save_current_data(bool show_message) {
     if (state_.paths.current_save_folder_.isEmpty() || !state_.model.greenhouse_) return;
     try {
-        if (const QFileInfo directory_info(state_.paths.current_save_folder_);
-            !directory_info.exists() || !directory_info.isDir() || !directory_info.isWritable())
-            throw File_open_exception(state_.paths.current_save_folder_.toUtf8().toStdString(), "save directory is missing or not writable");
-        state_.model.file_manager_.save_all(state_.paths.current_save_folder_.toUtf8().toStdString(), *state_.model.greenhouse_, state_.model.storage_, state_.model.time_manager_);
-        Human_loader::save(state_.paths.farm_humans_path_.toUtf8().toStdString(), state_.model.humans_);
-        save_farm_shared_state();
-        save_schedule_data();
-        verify_current_save_set(state_);
-        if (state_.model.sys_log_) state_.model.sys_log_->log("Автоматическое сохранение и контрольная проверка файлов: " + state_.paths.current_save_folder_.toUtf8().toStdString());
+        persist_current_data(state_, [this]() { save_farm_shared_state(); },
+            [this]() { save_schedule_data(); });
+        if (state_.model.sys_log_) state_.model.sys_log_->log(
+            "Автоматическое сохранение и контрольная проверка файлов: " +
+            state_.paths.current_save_folder_.toUtf8().toStdString());
         if (show_message && state_.widgets.bottom_panel_)
-            state_.widgets.bottom_panel_->log_message("Изменения сохранены, все обязательные файлы прошли контрольную проверку.");
-    } catch (const Greenhouse_exception& e) {
-        if (state_.model.sys_log_) state_.model.sys_log_->log(std::string("ОШИБКА АВТОСОХРАНЕНИЯ: ") + e.what());
-        if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->log_message(QString("Ошибка автосохранения: %1").arg(QString::fromUtf8(e.what())));
-        if (show_message) QMessageBox::warning(this, "Ошибка автосохранения", QString::fromUtf8(e.what()) + "\n\nПроверьте доступ к папке сохранения. Повреждённые или неполные файлы не будут считаться успешно сохранёнными.");
+            state_.widgets.bottom_panel_->log_message(
+                "Изменения сохранены, все обязательные файлы прошли контрольную проверку.");
+    } catch (const Greenhouse_exception& error) {
+        report_save_error(this, state_, QString::fromUtf8(error.what()),
+            QString("ОШИБКА АВТОСОХРАНЕНИЯ: %1").arg(QString::fromUtf8(error.what())),
+            QString("Ошибка автосохранения: %1").arg(QString::fromUtf8(error.what())),
+            show_message, "Ошибка автосохранения");
     } catch (const std::filesystem::filesystem_error& error) {
-        if (state_.model.sys_log_) state_.model.sys_log_->log(std::string("ОШИБКА ФАЙЛОВОЙ СИСТЕМЫ: ") + error.what());
-        if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->log_message(QString("Ошибка пути автосохранения: %1").arg(QString::fromUtf8(error.what())));
-        if (show_message) QMessageBox::warning(this, "Ошибка пути сохранения", QString::fromUtf8(error.what()));
+        report_save_error(this, state_, QString::fromUtf8(error.what()),
+            QString("ОШИБКА ФАЙЛОВОЙ СИСТЕМЫ: %1").arg(QString::fromUtf8(error.what())),
+            QString("Ошибка пути автосохранения: %1").arg(QString::fromUtf8(error.what())),
+            show_message, "Ошибка пути сохранения");
     } catch (const std::runtime_error& error) {
-        if (state_.model.sys_log_) state_.model.sys_log_->log(std::string("ОШИБКА АВТОСОХРАНЕНИЯ: ") + error.what());
-        if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->log_message(QString("Ошибка автосохранения: %1").arg(QString::fromUtf8(error.what())));
-        if (show_message) QMessageBox::warning(this, "Ошибка автосохранения", QString::fromUtf8(error.what()));
+        report_save_error(this, state_, QString::fromUtf8(error.what()),
+            QString("ОШИБКА АВТОСОХРАНЕНИЯ: %1").arg(QString::fromUtf8(error.what())),
+            QString("Ошибка автосохранения: %1").arg(QString::fromUtf8(error.what())),
+            show_message, "Ошибка автосохранения");
     }
 }
 

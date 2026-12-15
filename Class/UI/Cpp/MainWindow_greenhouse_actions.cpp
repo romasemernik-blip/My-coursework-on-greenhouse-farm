@@ -71,6 +71,34 @@
 #include <QStringList>
 #include <QTextStream>
 
+namespace {
+bool write_empty_greenhouse_files(const QString& directory, const QString& name,
+                                  double length, double width, double height, double energy) {
+    const auto write_file = [&directory](const QString& file_name, const QByteArray& data) {
+        QSaveFile file(QDir(directory).filePath(file_name));
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Text) ||
+            file.write(data) != data.size() || !file.commit()) {
+            file.cancelWriting();
+            return false;
+        }
+        return true;
+    };
+    const QString progress = QString(
+        "[TIME]\ntotal_hours=0\nspeed=1\n\n[GREENHOUSE]\nname=%1\nlength=%2\nwidth=%3\nheight=%4\nmax_energy=%5\ncurrent_energy=%5\n\n[STORAGE]\ncapacity=500\n")
+        .arg(name).arg(length, 0, 'f', 1).arg(width, 0, 'f', 1)
+        .arg(height, 0, 'f', 1).arg(energy, 0, 'f', 1);
+    const QString config = QString("name=%1\nlength=%2\nwidth=%3\nheight=%4\nmax_energy=%5\n")
+        .arg(name).arg(length, 0, 'f', 1).arg(width, 0, 'f', 1)
+        .arg(height, 0, 'f', 1).arg(energy, 0, 'f', 1);
+    return write_file("beds.txt", QByteArray{}) &&
+        write_file("equipment.txt", QByteArray{}) &&
+        write_file("progress.txt", progress.toUtf8()) &&
+        write_file("schedule.txt", "GREENHOUSE_SCHEDULE_V1\n") &&
+        write_file("greenhouse.txt", config.toUtf8()) &&
+        write_file("farm_state.txt", "capacity=500\ntotal_hours=0\nspeed=1\nwarehouse_count=0\norder_count=0\n");
+}
+}
+
 void MainWindow::on_load_all_clicked() {
     const QString dir = QFileDialog::getExistingDirectory(
         this, "Выберите папку с исходными данными", state_.paths.current_save_folder_);
@@ -142,27 +170,8 @@ void MainWindow::on_create_greenhouse_clicked() {
         QMessageBox::warning(this, "Не удалось создать теплицу", "Каталог уже существует или недоступен.");
         return;
     }
-    const auto write_file = [&dir](const QString& file_name, const QByteArray& data) {
-        if (QSaveFile file(QDir(dir).filePath(file_name));
-            !file.open(QIODevice::WriteOnly | QIODevice::Text) ||
-            file.write(data) != data.size() || !file.commit()) {
-            file.cancelWriting();
-            return false;
-        }
-        return true;
-    };
-    const QString progress = QString(
-        "[TIME]\ntotal_hours=0\nspeed=1\n\n[GREENHOUSE]\nname=%1\nlength=%2\nwidth=%3\nheight=%4\nmax_energy=%5\ncurrent_energy=%5\n\n[STORAGE]\ncapacity=500\n")
-        .arg(name).arg(length_spin->value(), 0, 'f', 1).arg(width_spin->value(), 0, 'f', 1)
-        .arg(height_spin->value(), 0, 'f', 1).arg(energy_spin->value(), 0, 'f', 1);
-    if (const QString config = QString("name=%1\nlength=%2\nwidth=%3\nheight=%4\nmax_energy=%5\n")
-            .arg(name).arg(length_spin->value(), 0, 'f', 1).arg(width_spin->value(), 0, 'f', 1)
-            .arg(height_spin->value(), 0, 'f', 1).arg(energy_spin->value(), 0, 'f', 1);
-        !write_file("beds.txt", QByteArray{}) || !write_file("equipment.txt", QByteArray{}) ||
-        !write_file("progress.txt", progress.toUtf8()) ||
-        !write_file("schedule.txt", "GREENHOUSE_SCHEDULE_V1\n") ||
-        !write_file("greenhouse.txt", config.toUtf8()) ||
-        !write_file("farm_state.txt", "capacity=500\ntotal_hours=0\nspeed=1\nwarehouse_count=0\norder_count=0\n")) {
+    if (!write_empty_greenhouse_files(dir, name, length_spin->value(), width_spin->value(),
+                                      height_spin->value(), energy_spin->value())) {
         QDir(dir).removeRecursively();
         QMessageBox::warning(this, "Ошибка создания", "Не удалось корректно создать полный набор пустых файлов новой теплицы.");
         return;
