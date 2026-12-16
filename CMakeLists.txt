@@ -76,6 +76,9 @@ set(SOURCES
     
     # Inheritor / Inheritor2 / Equipment
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Lighting.cpp
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Air_conditioner.cpp
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_regulator.cpp
+    Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/CO2_generator.cpp
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Solar_panel.cpp
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Soil_conditioner_equipment.cpp
     Class/Inheritor/Inheritor2/Permanent_Equipment/Cpp/Ventilation_Equipment.cpp

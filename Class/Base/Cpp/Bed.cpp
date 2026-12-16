@@ -5,7 +5,15 @@
 #include <string_view>
 
 Bed::Bed(int numb_row, int numb_crop_row, double length, double width)
-    : Bed_environment(numb_row, numb_crop_row, length, width) {}
+    : Bed_environment(numb_row, numb_crop_row, length, width) {
+    // Ограничение является правилом предметной области, поэтому проверяется
+    // не только в диалоге, но и при загрузке/создании грядки программно.
+    const double area = length * width;
+    if (!std::isfinite(area) || area >= 64.0) {
+        throw Invalid_argument_exception("bed_area",
+            "Общая площадь грядки должна быть строго меньше 64 м².");
+    }
+}
 
 double Bed::get_area() const noexcept { return get_length() * get_width(); }
 double Bed::get_light_intensity() const noexcept { return light_intensity_; }
@@ -25,7 +33,7 @@ void Bed::update(double dt) {
     for (std::size_t index = 0; index < get_plant_count(); ++index) {
         Plant* plant = get_plant(index);
         if (plant) {
-            plant->update(dt, moisture_, soil_ph_, actual_light, co2_level_, weather_growth_factor_);
+            plant->update(dt, moisture_, soil_ph_, actual_light, co2_level_, weather_growth_factor_, temperature_);
         }
     }
 }

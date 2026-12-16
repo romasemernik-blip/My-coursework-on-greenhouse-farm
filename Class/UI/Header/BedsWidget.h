@@ -35,6 +35,8 @@ signals:
     void remove_dead_clicked();
     void change_agronomist_clicked();
     void toggle_greenhouse_conditioner_clicked();
+    void configure_bed_temperature_clicked();
+    void configure_bed_co2_clicked();
     void plant_context_action(int plant_index, const QString& action);
 
 private:

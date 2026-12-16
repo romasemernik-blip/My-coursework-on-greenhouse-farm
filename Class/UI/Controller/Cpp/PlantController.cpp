@@ -4,7 +4,6 @@
 #include <QObject>
 #include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
-#include "Class/UI/Header/MainWindow_runtime_support.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
 #include "Class/Exception/Header/All_exception.h"
@@ -13,6 +12,9 @@
 #include "Class/Inheritor/Weather/Header/Storm.h"
 #include "Class/Inheritor/Weather/Header/Snow.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Air_conditioner.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_regulator.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_generator.h" 
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Solar_panel.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Soil_conditioner_equipment.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Humidity_sensor.h"
@@ -87,7 +89,6 @@
 #include "Class/UI/Controller/Header/PlantController.h"
 #include "Class/UI/Controller/Header/EquipmentController.h"
 #include "Class/UI/Controller/Header/StaffController.h"
-#include "Class/UI/Header/MainWindow.h"
 
 namespace {
 struct SelectedCatalogPlant {
@@ -249,7 +250,7 @@ private:
         return area.width()/greenhouse_.get_length();
     }
     bool placement_valid(double x, double y) const {
-        if (bed_length_ > 8.0 || bed_width_ > 8.0 || bed_length_ * bed_width_ > 64.0 || x < 0 || y < 0 || x+bed_length_ > greenhouse_.get_length()+1e-9 ||
+        if (bed_length_ > 8.0 || bed_width_ > 8.0 || bed_length_ * bed_width_ >= 64.0 || x < 0 || y < 0 || x+bed_length_ > greenhouse_.get_length()+1e-9 ||
             y+bed_width_ > greenhouse_.get_width()+1e-9) return false;
         for (std::size_t i=0; i<greenhouse_.get_bed_count(); ++i) {
             const Bed* bed = greenhouse_.get_bed(i);
@@ -313,8 +314,9 @@ bool create_bed_dialog(QWidget* parent, const Greenhouse& greenhouse,
                        double& out_length, double& out_width,
                        double& out_x, double& out_y) {
     QDialog dialog(parent);
-    dialog.setWindowTitle("Нарисуйте новую грядку на плане теплицы");
+    dialog.setWindowTitle("Добавление грядки");
     dialog.setMinimumSize(760, 600);
+    dialog.setStyleSheet("QDialog{background:#f4f8f3;} QLabel{color:#294d37;} QDialogButtonBox QPushButton{background:#39764b;color:white;border:0;border-radius:8px;padding:8px 18px;font-weight:600;} QDialogButtonBox QPushButton:hover{background:#2f633e;}");
     auto* layout = make_parent_owned<QVBoxLayout>(&dialog);
     auto* map = make_parent_owned<GreenhousePlacementMap>(greenhouse, &dialog);
     layout->addWidget(map, 1);
@@ -337,7 +339,7 @@ bool create_bed_dialog(QWidget* parent, const Greenhouse& greenhouse,
         }
         if (!map->selection_valid()) {
             QMessageBox::warning(&dialog, "Недопустимый размер или положение",
-                "Размер грядки не может превышать 8 × 8 м (64 м²). Также проверьте пересечения и границы теплицы.");
+                "Площадь грядки должна быть строго меньше 64 м². Также проверьте пересечения и границы теплицы.");
             return;
         }
         dialog.accept();
@@ -354,8 +356,9 @@ bool create_bed_dialog(QWidget* parent, const Greenhouse& greenhouse,
 // Извлечено из on_remove_bed_clicked для снижения когнитивной сложности.
 int select_bed_for_removal(QWidget* parent, const Greenhouse& greenhouse) {
     QDialog selection_dialog(parent);
-    selection_dialog.setWindowTitle("Выберите грядку на плане для удаления");
+    selection_dialog.setWindowTitle("Удаление грядки");
     selection_dialog.setMinimumSize(760, 560);
+    selection_dialog.setStyleSheet("QDialog{background:#f4f6f7;} QLabel{color:#34495e;} QDialogButtonBox QPushButton{background:#a64b45;color:white;border:0;border-radius:8px;padding:8px 18px;font-weight:600;} QDialogButtonBox QPushButton:hover{background:#873b36;} QDialogButtonBox QPushButton:disabled{background:#c9cdd0;color:#6b7280;}");
     auto* selection_layout = make_parent_owned<QVBoxLayout>(&selection_dialog);
     auto* map = make_parent_owned<GreenhousePlacementMap>(greenhouse, &selection_dialog, false);
     auto* selected_label = make_parent_owned<QLabel>("Щёлкните по грядке на плане теплицы", &selection_dialog);
@@ -743,22 +746,24 @@ void PlantController::on_water_clicked(MainWindowCore& window) {
         &window, window.state().model.greenhouse_, "Watering_equipment", "Выбор системы полива");
     if (equipment_selection.cancelled) return;
     Single_use_equipment* selected_equipment = equipment_selection.equipment;
+    if (!selected_equipment) {
+        QMessageBox::warning(&window, "Нет системы полива", "Для полива необходимо выбрать систему полива со склада оборудования.");
+        return;
+    }
     try {
-        if (selected_equipment && (selected_equipment->get_is_broken() || selected_equipment->get_repair_in_progress()))
+        if (selected_equipment->get_is_broken() || selected_equipment->get_repair_in_progress())
             throw Invalid_argument_exception("watering_equipment", "Выбранная система полива неисправна или находится на ремонте.");
-        if (selected_equipment && selected_equipment->get_resource_left() + 1e-9 < selected_equipment->get_resource_consumption()) {
-            const double refill = selected_equipment->get_resource_consumption() - selected_equipment->get_resource_left();
+        const double equipment_required = selected_equipment->get_resource_consumption();
+        if (selected_equipment->get_resource_left() + 1e-9 < equipment_required) {
+            const double refill = equipment_required - selected_equipment->get_resource_left();
             if (window.state().model.storage_.get_amount("Вода") + 1e-9 < refill)
                 throw Invalid_argument_exception("watering_resource", "В системе полива мало воды. Закажите воду и пополните склад.");
             selected_equipment->add_resource(refill);
             window.state().model.storage_.remove("Вода", refill);
         }
-        if (selected_equipment) selected_equipment->turn_on();
-        Bed_care_service{}.water_bed(*window.state().model.current_selected_bed_, 15.0);
-        if (selected_equipment) {
-            selected_equipment->use(selected_equipment->get_resource_consumption());
-            selected_equipment->apply_wear(static_cast<double>(std::max<std::size_t>(1, window.state().model.current_selected_bed_->get_plant_count())) - 1.0);
-        }
+        selected_equipment->turn_on();
+        Bed_care_service{}.water_bed(*window.state().model.current_selected_bed_, equipment_required);
+        selected_equipment->use(selected_equipment->get_resource_consumption());
         window.log("Грядка полита.");
         window.log_business_action("Полив грядки; агроном: " + QString::fromStdString(window.state().model.current_selected_bed_->get_agronomist_name()), "Агроном");
         MainWindowRuntimeSupport::register_agronomist_action(window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
@@ -777,7 +782,15 @@ void PlantController::on_fertilize_clicked(MainWindowCore& window) {
         &window, window.state().model.greenhouse_, "Fertilizer_equipment", "Выбор дозатора удобрений");
     if (equipment_selection.cancelled) return;
     Single_use_equipment* selected_equipment = equipment_selection.equipment;
-    constexpr double fertilizer_per_plant_kg = 0.10;
+    bool dose_ok = false;
+    const double fertilizer_per_plant_kg = QInputDialog::getDouble(&window,
+        "Разовая доза удобрения", "Количество удобрения на одно растение (кг):",
+        0.10, 0.01, 100.0, 2, &dose_ok);
+    if (!dose_ok) return;
+    if (!selected_equipment) {
+        QMessageBox::warning(&window, "Нет дозатора", "Для внесения удобрения необходимо выбрать дозатор со склада оборудования.");
+        return;
+    }
     std::size_t fertilizable_plants = 0;
     for (std::size_t i = 0; i < window.state().model.current_selected_bed_->get_plant_count(); ++i) {
         const Plant* plant = window.state().model.current_selected_bed_->get_plant(i);
@@ -789,29 +802,29 @@ void PlantController::on_fertilize_clicked(MainWindowCore& window) {
     }
     const double warehouse_fertilizer_required = fertilizer_per_plant_kg * static_cast<double>(fertilizable_plants);
     try {
-        if (window.state().model.storage_.get_amount("Удобрение") + 1e-9 < warehouse_fertilizer_required) {
+        if (selected_equipment->get_resource_left() +
+            window.state().model.storage_.get_amount("Удобрение") + 1e-9 < warehouse_fertilizer_required) {
             throw Invalid_argument_exception("fertilizer_stock",
-                QString("На складе недостаточно удобрения. Нужно %1 кг, в наличии %2 кг.")
+                QString("Недостаточно удобрения для всей грядки. Нужно %1 кг, всего доступно %2 кг.")
                     .arg(warehouse_fertilizer_required,0,'f',2)
-                    .arg(window.state().model.storage_.get_amount("Удобрение"),0,'f',2).toStdString());
+                    .arg(selected_equipment->get_resource_left() + window.state().model.storage_.get_amount("Удобрение"),0,'f',2).toStdString());
         }
         if (selected_equipment && (selected_equipment->get_is_broken() || selected_equipment->get_repair_in_progress()))
             throw Invalid_argument_exception("fertilizer_equipment", "Выбранный дозатор неисправен или находится на ремонте.");
-        if (selected_equipment && selected_equipment->get_resource_left() + 1e-9 < selected_equipment->get_resource_consumption()) {
-            const double refill = selected_equipment->get_resource_consumption() - selected_equipment->get_resource_left();
-            if (window.state().model.storage_.get_amount("Концентрат для дозатора") + 1e-9 < refill)
-                throw Invalid_argument_exception("fertilizer_resource", "В дозаторе мало концентрата. Закажите концентрат и пополните склад.");
+        const double equipment_required = fertilizer_per_plant_kg * static_cast<double>(fertilizable_plants);
+        if (selected_equipment->get_resource_left() + 1e-9 < equipment_required) {
+            const double refill = equipment_required - selected_equipment->get_resource_left();
             selected_equipment->add_resource(refill);
-            window.state().model.storage_.remove("Концентрат для дозатора", refill);
+            window.state().model.storage_.remove("Удобрение", refill);
         }
-        if (selected_equipment) selected_equipment->turn_on();
-        Bed_care_service{}.fertilize_bed(*window.state().model.current_selected_bed_, 0.5);
-        window.state().model.storage_.remove("Удобрение", warehouse_fertilizer_required);
-        if (selected_equipment) {
-            selected_equipment->use(selected_equipment->get_resource_consumption());
-            selected_equipment->apply_wear(static_cast<double>(std::max<std::size_t>(1, window.state().model.current_selected_bed_->get_plant_count())) - 1.0);
+        selected_equipment->turn_on();
+        selected_equipment->use(equipment_required);
+        for (std::size_t plant_index = 0; plant_index < window.state().model.current_selected_bed_->get_plant_count(); ++plant_index) {
+            Plant* plant = window.state().model.current_selected_bed_->get_plant(plant_index);
+            if (plant && !plant->get_is_dead() && !plant->get_is_mature())
+                plant->accelerate_growth(fertilizer_per_plant_kg); // 1 кг удобрения = 1 час ускорения.
         }
-        window.log(QString("Грядка удобрена: %1 растений, по %2 кг. Со склада списано %3 кг.")
+        window.log(QString("Грядка удобрена: %1 растений, по %2 кг. Ускорение роста: %2 ч на растение. Со склада списано %3 кг.")
             .arg(fertilizable_plants).arg(fertilizer_per_plant_kg,0,'f',2).arg(warehouse_fertilizer_required,0,'f',2));
         window.log_business_action(QString("Удобрение грядки; растений: %1; расход со склада: %2 кг; агроном: ").arg(fertilizable_plants).arg(warehouse_fertilizer_required) + QString::fromStdString(window.state().model.current_selected_bed_->get_agronomist_name()), "Агроном");
         MainWindowRuntimeSupport::register_agronomist_action(window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
@@ -822,21 +835,133 @@ void PlantController::on_fertilize_clicked(MainWindowCore& window) {
     }
 }
 
-void PlantController::on_toggle_bed_light_clicked(MainWindowCore& window) {
-    if (!window.state().model.current_selected_bed_) return;
-    window.state().model.is_bed_light_on_ = !window.state().model.current_selected_bed_->get_lighting_on();
-    window.state().model.current_selected_bed_->set_lighting_on(window.state().model.is_bed_light_on_);
-    if (window.state().model.is_bed_light_on_) {
-        bool ok = false;
-        const double intensity = QInputDialog::getDouble(&window, "Освещённость грядки",
-            "Интенсивность освещения (%):", window.state().model.current_selected_bed_->get_light_intensity(), 0.0, 100.0, 1, &ok);
-        if (!ok) { window.state().model.is_bed_light_on_ = false; return; }
-        window.state().model.current_selected_bed_->set_light_intensity(intensity);
+void PlantController::on_configure_bed_temperature_clicked(MainWindowCore& window) {
+    Bed* bed = window.state().model.current_selected_bed_;
+    Greenhouse* greenhouse = window.state().model.greenhouse_;
+    if (!bed || !greenhouse) return;
+    if (bed->get_agronomist_name().empty()) {
+        QMessageBox::warning(&window, "Не назначен агроном", "Сначала назначьте агронома этой грядке.");
+        return;
     }
-    window.log_business_action(QString("Освещение грядки: %1; интенсивность: %2%").arg(window.state().model.is_bed_light_on_ ? "ВКЛ" : "ВЫКЛ").arg(window.state().model.is_bed_light_on_ ? window.state().model.current_selected_bed_->get_light_intensity() : 0.0));
-    window.log(QString("Свет на грядке: %1; интенсивность: %2%")
-        .arg(window.state().model.is_bed_light_on_ ? "ВКЛ" : "ВЫКЛ").arg(window.state().model.is_bed_light_on_ ? window.state().model.current_selected_bed_->get_light_intensity() : 0.0));
-    window.refresh_all_views();
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(window, window.state(), bed)) return;
+    Air_conditioner* conditioner = nullptr;
+    for (std::size_t i = 0; i < greenhouse->get_equipment_count(); ++i) {
+        auto* candidate = dynamic_cast<Air_conditioner*>(greenhouse->get_equipment(i));
+        if (candidate && !candidate->get_is_broken() && !candidate->get_repair_in_progress()) {
+            conditioner = candidate;
+            break;
+        }
+    }
+    if (!conditioner) {
+        QMessageBox::warning(&window, "Нет кондиционера",
+            "Для изменения температуры установите исправный кондиционер в разделе оборудования.");
+        return;
+    }
+    bool ok = false;
+    const double target = QInputDialog::getDouble(&window, "Температура грядки",
+        "Задайте оптимальную температуру для выбранной грядки:",
+        bed->get_target_temperature(), 5.0, 40.0, 1, &ok);
+    if (!ok) return;
+    try {
+        bed->set_target_temperature(target);
+        conditioner->set_target_temperature(target);
+        conditioner->turn_on();
+        MainWindowRuntimeSupport::register_agronomist_action(window, window.state(), bed->get_agronomist_name());
+        window.log(QString("Для грядки задана температура %1 °C. Кондиционер включён.")
+            .arg(target, 0, 'f', 1));
+        window.log_business_action(QString("Настроена температура грядки: %1 °C").arg(target, 0, 'f', 1), "Агроном");
+        window.refresh_all_views();
+        PersistenceController::save_current_data(window, false);
+    } catch (const Greenhouse_exception& error) {
+        window.handle_exception(error, "Настройка температуры грядки");
+    }
+}
+
+void PlantController::on_configure_bed_co2_clicked(MainWindowCore& window) {
+    Bed* bed = window.state().model.current_selected_bed_;
+    Greenhouse* greenhouse = window.state().model.greenhouse_;
+    if (!bed || !greenhouse) return;
+    if (bed->get_agronomist_name().empty()) {
+        QMessageBox::warning(&window, "Не назначен агроном", "Сначала назначьте агронома этой грядке.");
+        return;
+    }
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(window, window.state(), bed)) return;
+    CO2_regulator* regulator = nullptr;
+    CO2_generator* generator = nullptr;
+    for (std::size_t i = 0; i < greenhouse->get_equipment_count(); ++i) {
+        Equipment* equipment = greenhouse->get_equipment(i);
+        if (auto* candidate = dynamic_cast<CO2_regulator*>(equipment);
+            candidate && !candidate->get_is_broken() && !candidate->get_repair_in_progress()) regulator = candidate;
+        if (auto* candidate = dynamic_cast<CO2_generator*>(equipment);
+            candidate && !candidate->get_is_broken() && !candidate->get_repair_in_progress()) generator = candidate;
+    }
+    if (!regulator || !generator) {
+        QMessageBox::warning(&window, "Оборудование CO₂ не установлено",
+            "Для регулирования CO₂ необходимы исправные генератор и регулятор CO₂. Установите оба устройства.");
+        return;
+    }
+    bool ok = false;
+    const double target = QInputDialog::getDouble(&window, "Уровень CO₂ грядки",
+        "Задайте целевую концентрацию CO₂:",
+        bed->get_target_co2(), 300.0, 2000.0, 0, &ok);
+    if (!ok) return;
+    try {
+        bed->set_target_co2(target);
+        regulator->set_target_co2(target);
+        generator->turn_on();
+        regulator->turn_on();
+        MainWindowRuntimeSupport::register_agronomist_action(window, window.state(), bed->get_agronomist_name());
+        window.log(QString("Для грядки задан уровень CO₂ %1 ppm. Регулятор включён.")
+            .arg(target, 0, 'f', 0));
+        window.log_business_action(QString("Настроен уровень CO₂ грядки: %1 ppm").arg(target, 0, 'f', 0), "Агроном");
+        window.refresh_all_views();
+        PersistenceController::save_current_data(window, false);
+    } catch (const Greenhouse_exception& error) {
+        window.handle_exception(error, "Настройка CO₂ грядки");
+    }
+}
+
+void PlantController::on_toggle_bed_light_clicked(MainWindowCore& window) {
+    Bed* bed = window.state().model.current_selected_bed_;
+    Greenhouse* greenhouse = window.state().model.greenhouse_;
+    if (!bed || !greenhouse) return;
+
+    Lighting* lamp = nullptr;
+    for (std::size_t index = 0; index < greenhouse->get_equipment_count(); ++index) {
+        auto* candidate = dynamic_cast<Lighting*>(greenhouse->get_equipment(index));
+        if (candidate) { lamp = candidate; break; }
+    }
+    if (!lamp) {
+        QMessageBox::warning(&window, "Нет лампы",
+            "Для изменения освещённости установите осветительную лампу в разделе оборудования.");
+        return;
+    }
+    if (lamp->get_is_broken() || lamp->get_repair_in_progress()) {
+        QMessageBox::warning(&window, "Лампа недоступна",
+            "Лампа неисправна или находится на ремонте.");
+        return;
+    }
+
+    try {
+        const bool turn_on = !lamp->get_is_on();
+        if (turn_on) {
+            lamp->turn_on();
+            // Локальная освещённость грядки усредняется с освещённостью теплицы от лампы.
+            bed->set_light_intensity((bed->get_light_intensity() + lamp->get_brightness()) / 2.0);
+        } else {
+            lamp->turn_off();
+        }
+        bed->set_lighting_on(turn_on);
+        window.state().model.is_bed_light_on_ = turn_on;
+        window.log_business_action(QString("Освещение теплицы: %1").arg(turn_on ? "ВКЛ" : "ВЫКЛ"), "Агроном");
+        window.log(QString("Освещение теплицы %1. Текущая освещённость грядки: %2%.")
+            .arg(turn_on ? "включено" : "выключено")
+            .arg(bed->get_light_intensity(), 0, 'f', 1));
+        window.refresh_all_views();
+        PersistenceController::save_current_data(window, false);
+    } catch (const Greenhouse_exception& error) {
+        window.handle_exception(error, "Управление освещением");
+    }
 }
 
 void PlantController::on_collect_to_storage_clicked(MainWindowCore& window) {

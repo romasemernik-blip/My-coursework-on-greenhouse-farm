@@ -2,6 +2,9 @@
 #include "Class/Manager/File_manager/Header/Equipment_loader.h"
 #include "Class/Exception/Header/All_exception.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Air_conditioner.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_regulator.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_generator.h" 
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
@@ -50,6 +53,7 @@ struct Equipment_record {
     double spectrum = 550.0;
     double sensor_value = 0.0;
     double generation_rate = 25.0;
+    double target_value = -1.0;
     double repair_hours = 0.0;
     double required_spare_parts = -1.0;
     std::string repair_agronomist;
@@ -81,6 +85,7 @@ void apply_equipment_field(Equipment_record& record,
     else if (key == "spectrum") record.spectrum = parse_finite_double(value);
     else if (key == "sensor_value") record.sensor_value = parse_finite_double(value);
     else if (key == "generation_rate") record.generation_rate = parse_finite_double(value);
+    else if (key == "target_value") record.target_value = parse_finite_double(value);
 }
 
 void restore_repair_state(Equipment& equipment, const Equipment_record& record) {
@@ -121,7 +126,13 @@ std::unique_ptr<Equipment> create_equipment(const Equipment_record& record) {
     std::unique_ptr<Equipment> equipment;
     if (record.type.empty() || record.name.empty())
         throw Invalid_argument_exception("equipment", "Не указаны тип или название оборудования.");
-    if (record.type == "Ventilation_equipment") {
+    if (record.type == "Air_conditioner") {
+        equipment = std::make_unique<Air_conditioner>(record.name, record.energy, record.target_value > 0.0 ? record.target_value : 22.0);
+    } else if (record.type == "CO2_regulator") {
+        equipment = std::make_unique<CO2_regulator>(record.name, record.energy, record.target_value > 0.0 ? record.target_value : 800.0);
+    } else if (record.type == "CO2_generator") {
+        equipment = std::make_unique<CO2_generator>(record.name, record.energy, record.consumption);
+    } else if (record.type == "Ventilation_equipment") {
         equipment = std::make_unique<Ventilation_equipment>(record.name, record.energy);
     } else if (record.type == "Lighting") {
         auto light = std::make_unique<Lighting>(record.name, record.energy,
@@ -156,7 +167,9 @@ std::unique_ptr<Equipment> create_equipment(const Equipment_record& record) {
     }
     if (equipment) {
         double default_parts = 1.0;
-        if (record.type == "Lighting" || record.type == "Soil_conditioner_equipment") default_parts = 2.0;
+        if (record.type == "Lighting" || record.type == "Soil_conditioner_equipment" || record.type == "CO2_regulator") default_parts = 2.0;
+        else if (record.type == "Air_conditioner") default_parts = 2.5;
+        else if (record.type == "CO2_generator") default_parts = 2.0;
         else if (record.type == "Ventilation_equipment") default_parts = 1.5;
         else if (record.type == "Light_sensor" || record.type == "CO2_sensor" || record.type == "Humidity_sensor") default_parts = 0.5;
         else if (record.type == "Solar_panel") default_parts = 3.0;
@@ -216,6 +229,15 @@ void write_equipment_specific_fields(std::ostream& file, const Equipment& equipm
             file << "brightness=" << light->get_brightness() << "\n";
             file << "spectrum=" << light->get_spectrum_nm() << "\n";
         }
+    } else if (type == "Air_conditioner") {
+        if (const auto* conditioner = dynamic_cast<const Air_conditioner*>(&equipment))
+            file << "target_value=" << conditioner->get_target_temperature() << "\n";
+    } else if (type == "CO2_generator") {
+        if (const auto* generator = dynamic_cast<const CO2_generator*>(&equipment))
+            file << "consumption=" << generator->get_generation_rate() << "\n";
+    } else if (type == "CO2_regulator") {
+        if (const auto* regulator = dynamic_cast<const CO2_regulator*>(&equipment))
+            file << "target_value=" << regulator->get_target_co2() << "\n";
     } else if (type == "Solar_panel") {
         if (const auto* panel = dynamic_cast<const Solar_panel*>(&equipment)) {
             file << "generation_rate=" << panel->get_generation_rate() << "\n";

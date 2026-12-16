@@ -60,6 +60,9 @@ void apply_bed_field(Bed& bed, std::string_view key, std::string_view value) {
     else if (key == "ph") bed.set_soil_ph(file_text::parse_finite_double(value));
     else if (key == "moisture") bed.set_moisture(file_text::parse_finite_double(value));
     else if (key == "readiness") bed.set_readiness(file_text::parse_finite_double(value));
+    else if (key == "temperature") bed.set_temperature(file_text::parse_finite_double(value));
+    else if (key == "target_temperature") bed.set_target_temperature(file_text::parse_finite_double(value));
+    else if (key == "target_co2") bed.set_target_co2(file_text::parse_finite_double(value));
 }
 
 void apply_plant_field(Plant_record& plant, std::string_view key, std::string_view value) {
@@ -95,6 +98,11 @@ void finish_bed_record(const std::string& path, std::size_t line_number,
     if (!current_bed || reading_plant) {
         throw File_format_exception(path, line_number,
             "Закрывающая секция грядки без корректной открывающей секции.");
+    }
+    if (current_bed->get_length() < 0.5 || current_bed->get_width() < 0.5 ||
+        current_bed->get_area() >= 64.0) {
+        throw File_format_exception(path, line_number,
+            "Площадь грядки должна быть строго меньше 64 м², а длина и ширина — не менее 0.5 м.");
     }
     result.push_back(std::move(current_bed));
 }
@@ -208,6 +216,9 @@ void Bed_loader::save(const std::string& path, const Collection<std::unique_ptr<
         file << "ph=" << b->get_soil_ph() << "\n";
         file << "moisture=" << b->get_moisture() << "\n";
         file << "readiness=" << b->get_readiness() << "\n";
+        file << "temperature=" << b->get_temperature() << "\n";
+        file << "target_temperature=" << b->get_target_temperature() << "\n";
+        file << "target_co2=" << b->get_target_co2() << "\n";
 
         for (std::size_t j = 0; j < b->get_plant_count(); ++j) {
             const Plant* p = b->get_plant(j);

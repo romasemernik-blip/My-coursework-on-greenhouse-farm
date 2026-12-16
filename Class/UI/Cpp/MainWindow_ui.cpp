@@ -141,6 +141,8 @@ void MainWindowCore::create_warehouse() {
     warehouse_form->addRow("Название склада:", warehouse_name);
     warehouse_form->addRow("Вместимость:", warehouse_capacity);
     auto* warehouse_buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &warehouse_dialog);
+    warehouse_buttons->button(QDialogButtonBox::Ok)->setText("Создать");
+    warehouse_buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     warehouse_form->addRow(warehouse_buttons);
     connect(warehouse_buttons, &QDialogButtonBox::accepted, &warehouse_dialog, &QDialog::accept);
     connect(warehouse_buttons, &QDialogButtonBox::rejected, &warehouse_dialog, &QDialog::reject);
@@ -203,9 +205,17 @@ void show_equipment_details(QWidget* parent, const MainWindowState& state, const
             {"Sensor", "Датчик контроля среды"}, {"Light_sensor", "Датчик освещённости"},
             {"CO2_sensor", "Датчик CO₂"}, {"Humidity_sensor", "Пассивный датчик влажности почвы"}, {"Solar_panel", "Солнечная панель"},
             {"Watering_equipment", "Система полива"}, {"Fertilizer_equipment", "Система удобрений"},
-            {"Soil_conditioner_equipment", "Регулятор кислотности"}};
+            {"Soil_conditioner_equipment", "Регулятор кислотности"},
+            {"Air_conditioner", "Кондиционер грядок"}, {"CO2_regulator", "Регулятор CO₂"},
+            {"CO2_generator", "Генератор CO₂"}};
         const QString localized_type = type_labels.value(raw_type, raw_type);
         QString extra;
+        if (const auto* conditioner = dynamic_cast<const Air_conditioner*>(equipment))
+            extra += QString("<tr><td>Целевая температура</td><td><b>%1 °C</b></td></tr>").arg(conditioner->get_target_temperature(), 0, 'f', 1);
+        if (const auto* generator = dynamic_cast<const CO2_generator*>(equipment))
+            extra += QString("<tr><td>Производительность</td><td><b>%1 ppm/ч</b></td></tr>").arg(generator->get_generation_rate(), 0, 'f', 1);
+        if (const auto* regulator = dynamic_cast<const CO2_regulator*>(equipment))
+            extra += QString("<tr><td>Целевой уровень CO₂</td><td><b>%1 ppm</b></td></tr>").arg(regulator->get_target_co2(), 0, 'f', 0);
         if (const auto* panel = dynamic_cast<const Solar_panel*>(equipment))
             extra += QString("<tr><td>Выработка</td><td><b>%1 ед. энергии/ч</b></td></tr>").arg(panel->get_generation_rate(), 0, 'f', 1);
         if (const auto* light_sensor = dynamic_cast<const Light_sensor*>(equipment))
@@ -252,7 +262,7 @@ void MainWindowCore::setup_ui() {
     auto* left_panel = make_parent_owned<QWidget>(this);
     auto* left_layout = make_parent_owned<QVBoxLayout>(left_panel);
 
-    auto* btn_load_all = make_parent_owned<QPushButton>("Загрузить новую теплицу", this);
+    auto* btn_load_all = make_parent_owned<QPushButton>("Загрузить теплицу", this);
     btn_load_all->setObjectName("btn_load_all");
     auto* btn_create_greenhouse = make_parent_owned<QPushButton>("＋ Создать новую теплицу", this);
     btn_create_greenhouse->setObjectName("btn_create_greenhouse");
@@ -359,6 +369,8 @@ void MainWindowCore::setup_ui() {
                     PlantController::on_change_bed_agronomist_clicked(*this);
                 }
             } else {
+                if (state().widgets.tab_widget_ && state().widgets.beds_widget_)
+                    state().widgets.tab_widget_->setCurrentWidget(state().widgets.beds_widget_);
                 refresh_all_views();
             }
             if (state().widgets.greenhouse_area_map_) state().widgets.greenhouse_area_map_->update();
@@ -367,7 +379,7 @@ void MainWindowCore::setup_ui() {
     greenhouse_layout->addWidget(greenhouse_area, 1);
     auto* bed_management_row = make_parent_owned<QHBoxLayout>();
     auto* add_bed_button = make_parent_owned<QPushButton>("＋ Добавить грядку", greenhouse_tab);
-    auto* remove_bed_button = make_parent_owned<QPushButton>("− Удалить выбранную грядку", greenhouse_tab);
+    auto* remove_bed_button = make_parent_owned<QPushButton>("− Удалить грядку", greenhouse_tab);
     add_bed_button->setMinimumHeight(38);
     remove_bed_button->setMinimumHeight(38);
     bed_management_row->addWidget(add_bed_button);
@@ -597,7 +609,7 @@ void MainWindowCore::setup_ui() {
     connect(state().widgets.schedule_filter_, &QLineEdit::textChanged, this,
             [this](const QString& text) { filter_table_widget(state().widgets.schedule_table_widget_, text); });
     state().widgets.schedule_table_widget_->setColumnCount(8);
-    state().widgets.schedule_table_widget_->setHorizontalHeaderLabels({"Название", "Тип", "Грядка", "Оборудование", "Первый запуск, ч", "Период, ч", "Приоритет", "Состояние"});
+    state().widgets.schedule_table_widget_->setHorizontalHeaderLabels({"Название", "Тип", "Грядка", "Оборудование", "До применения, ч", "Период, ч", "Приоритет", "Состояние"});
     state().widgets.schedule_table_widget_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     state().widgets.schedule_table_widget_->horizontalHeader()->setStretchLastSection(true);
     state().widgets.schedule_table_widget_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);

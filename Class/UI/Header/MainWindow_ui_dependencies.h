@@ -8,6 +8,9 @@
 #include "Class/Inheritor/Human/Header/Agronomist.h"
 #include "Class/Inheritor/Human/Header/Operator.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Air_conditioner.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_regulator.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_generator.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Humidity_sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
@@ -84,7 +87,6 @@
 #include <QTextStream>
 #include <QTimer>
 #include <QVBoxLayout>
-#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>

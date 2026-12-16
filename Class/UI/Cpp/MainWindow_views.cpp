@@ -9,6 +9,9 @@
 #include "Class/Inheritor/Weather/Header/Storm.h"
 #include "Class/Inheritor/Weather/Header/Snow.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Air_conditioner.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_regulator.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_generator.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Solar_panel.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Soil_conditioner_equipment.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Humidity_sensor.h"
@@ -86,6 +89,9 @@ namespace {
 QString equipment_type_label(const Equipment& equipment) {
     const std::string& type = equipment.get_type();
     if (type == "Lighting") return "Осветительная лампа";
+    if (type == "Air_conditioner") return "Кондиционер грядок";
+    if (type == "CO2_regulator") return "Регулятор CO₂";
+    if (type == "CO2_generator") return "Генератор CO₂";
     if (type == "Ventilation_equipment") return "Вентиляция";
     if (type == "Sensor") return "Датчик контроля среды";
     if (type == "Light_sensor") return "Датчик освещённости";
@@ -102,7 +108,7 @@ QString equipment_category_label(const Equipment& equipment) {
     const std::string type = equipment.get_type();
     if (type == "Light_sensor" || type == "CO2_sensor" || type == "Humidity_sensor" || type == "Sensor") return "ДАТЧИКИ";
     if (type == "Lighting" || type == "Solar_panel") return "ОСВЕЩЕНИЕ И ЭНЕРГИЯ";
-    if (type == "Ventilation_equipment" || type == "Soil_conditioner_equipment") return "МИКРОКЛИМАТ И ПОЧВА";
+    if (type == "Ventilation_equipment" || type == "Soil_conditioner_equipment" || type == "Air_conditioner" || type == "CO2_regulator" || type == "CO2_generator") return "МИКРОКЛИМАТ И ПОЧВА";
     if (type == "Watering_equipment" || type == "Fertilizer_equipment") return "УХОД ЗА ГРЯДКАМИ";
     return "ОБОРУДОВАНИЕ";
 }
@@ -184,6 +190,8 @@ void edit_equipment_item(MainWindowCore* window, MainWindowState& state, std::si
     form->addRow("Запчасти для ремонта:", spare);
     dialog_layout->addLayout(form);
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Save)->setText("Сохранить");
+    buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     dialog_layout->addWidget(buttons);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -292,13 +300,16 @@ void add_equipment_control_row(const EquipmentRowContext& context) {
     details_column->addWidget(state_label);
 
     auto* info_buttons = make_parent_owned<QHBoxLayout>();
-    info_buttons->setSpacing(7);
+    info_buttons->setSpacing(12);
     auto* details_button = make_parent_owned<QPushButton>("Характеристики", row);
     details_button->setStyleSheet("QPushButton{background:#edf3ef;color:#315b3d;border:1px solid #c8d8cc;} QPushButton:hover{background:#dfece2;}");
     QObject::connect(details_button, &QPushButton::clicked, window, [list, item]() { list->itemClicked(item); });
     info_buttons->addWidget(details_button);
 
     auto* edit_button = make_parent_owned<QPushButton>("Изменить", row);
+    edit_button->setMinimumWidth(76);
+    edit_button->setMaximumWidth(84);
+    edit_button->setMinimumHeight(28);
     edit_button->setStyleSheet("QPushButton{background:#e8effb;color:#2e568d;border:1px solid #c2d2ec;} QPushButton:hover{background:#dce7f8;}");
     QObject::connect(edit_button, &QPushButton::clicked, window, [list, equipment_index, edit_handler]() {
         list->setCurrentRow(static_cast<int>(equipment_index));
@@ -307,6 +318,9 @@ void add_equipment_control_row(const EquipmentRowContext& context) {
     info_buttons->addWidget(edit_button);
 
     auto* delete_button = make_parent_owned<QPushButton>("Удалить", row);
+    delete_button->setMinimumWidth(68);
+    delete_button->setMaximumWidth(76);
+    delete_button->setMinimumHeight(28);
     delete_button->setStyleSheet("QPushButton{background:#fde9e8;color:#963b35;border:1px solid #efc1bd;} QPushButton:hover{background:#f9d8d5;}");
     QObject::connect(delete_button, &QPushButton::clicked, window, [equipment_index, delete_handler]() {
         if (delete_handler) delete_handler(equipment_index);
@@ -505,16 +519,16 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     auto* actions = make_parent_owned<QWidget>(table);
     auto* action_layout = make_parent_owned<QHBoxLayout>(actions);
     action_layout->setContentsMargins(3, 2, 3, 2);
-    action_layout->setSpacing(4);
+    action_layout->setSpacing(12);
     action_layout->setAlignment(Qt::AlignCenter);
     auto* edit_button = make_parent_owned<QPushButton>("Изменить", actions);
-    edit_button->setMinimumWidth(96);
-    edit_button->setMaximumWidth(108);
-    edit_button->setMinimumHeight(30);
+    edit_button->setMinimumWidth(68);
+    edit_button->setMaximumWidth(72);
+    edit_button->setMinimumHeight(26);
     auto* remove_button = make_parent_owned<QPushButton>("Удалить", actions);
-    remove_button->setMinimumWidth(82);
-    remove_button->setMaximumWidth(92);
-    remove_button->setMinimumHeight(30);
+    remove_button->setMinimumWidth(60);
+    remove_button->setMaximumWidth(64);
+    remove_button->setMinimumHeight(26);
     remove_button->setEnabled(can_remove && full_name != current_operator_name);
     if (!can_remove) remove_button->setToolTip("Удалять сотрудников может только администратор.");
     else if (full_name == current_operator_name)
@@ -522,7 +536,7 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     action_layout->addWidget(edit_button);
     action_layout->addWidget(remove_button);
     table->setCellWidget(row, is_operator ? 2 : 5, actions);
-    table->setColumnWidth(is_operator ? 2 : 5, 235);
+    table->setColumnWidth(is_operator ? 2 : 5, 158);
     QObject::connect(edit_button, &QPushButton::clicked, connection_context,
         [connection_context, human_index]() {
             if (auto* main_window = qobject_cast<MainWindowCore*>(connection_context))
@@ -624,12 +638,17 @@ QStringList schedule_row_values(const Auto_operation& operation, const Greenhous
     else if (type == "LightingOff") type = "Выключение света";
     else if (type == "VentilationOn") type = "Включение вентиляции";
     else if (type == "VentilationOff") type = "Выключение вентиляции";
+    else if (type == "TemperatureControl") type = "Настройка температуры";
+    else if (type == "CO2Control") type = "Настройка CO₂";
 
+    const double required_hours = operation.is_first_execution_pending()
+        ? operation.get_first_run_delay() : operation.get_interval();
+    const double remaining_hours = std::max(0.0, required_hours - operation.get_elapsed_time());
     const QString status = operation.is_first_execution_pending()
-        ? QString("Ожидает первого запуска") : QString("Повторяется");
+        ? QString("До следующего применения") : QString("Ожидает следующего применения");
     return {
         QString::fromStdString(operation.get_name()), type, bed_text, equipment_text,
-        QString::number(operation.get_first_run_delay(), 'f', 2),
+        QString::number(remaining_hours, 'f', 2),
         QString::number(operation.get_interval(), 'f', 2),
         QString::number(operation.get_priority_level()), status
     };
@@ -783,14 +802,16 @@ void MainWindowCore::refresh_all_views() {
         double moisture = 0.0;
         double soil_ph = 0.0;
         double co2_level = 0.0;
+        double temperature = 20.0;
         if (bed != nullptr) {
-            if (bed->get_lighting_on()) light_intensity = bed->get_light_intensity();
+            light_intensity = bed->get_light_intensity();
             moisture = bed->get_moisture();
             soil_ph = bed->get_soil_ph();
             co2_level = bed->get_co2_level();
+            temperature = bed->get_temperature();
         }
         state().widgets.environment_indicators_->set_values(
-            light_intensity, moisture, soil_ph, co2_level);
+            light_intensity, moisture, soil_ph, co2_level, temperature);
     }
     PersistenceController::schedule_auto_save(*this);
 }
@@ -889,7 +910,9 @@ void MainWindowCore::refresh_equipment_view() {
         const bool toggleable = equipment->get_type() == "Lighting" ||
             equipment->get_type() == "Solar_panel" ||
             equipment->get_type() == "Sensor" || equipment->get_type() == "Light_sensor" ||
-            equipment->get_type() == "CO2_sensor";
+            equipment->get_type() == "CO2_sensor" ||
+            equipment->get_type() == "Air_conditioner" || equipment->get_type() == "CO2_regulator" || equipment->get_type() == "CO2_generator" ||
+            equipment->get_type() == "Ventilation_equipment";
         EquipmentRowContext row_context;
         row_context.window = this;
         row_context.list = state().widgets.equipment_list_widget_;
@@ -1172,17 +1195,75 @@ void MainWindowCore::handle_plant_care_action(Plant& plant, const QString& actio
     try {
         const QString plant_type = QString::fromStdString(plant.get_type());
         if (action == "water") {
-            Bed_care_service{}.water_plant(*bed, plant, 10.0);
-            log("Агроном " + QString::fromStdString(bed->get_agronomist_name()) + " полил растение.");
-            log_business_action("Полив отдельного растения «" + plant_type + "»", "Агроном");
+            QStringList equipment_names;
+            std::vector<Watering_equipment*> pumps;
+            for (std::size_t index = 0; state().model.greenhouse_ &&
+                 index < state().model.greenhouse_->get_equipment_count(); ++index) {
+                auto* pump = dynamic_cast<Watering_equipment*>(state().model.greenhouse_->get_equipment(index));
+                if (!pump || pump->get_is_broken() || pump->get_repair_in_progress()) continue;
+                equipment_names << QString::fromStdString(pump->get_name());
+                pumps.push_back(pump);
+            }
+            if (pumps.empty())
+                throw Invalid_argument_exception("watering_equipment", "Для полива растения нужна исправная система полива.");
+            bool equipment_ok = false;
+            const QString selected_name = QInputDialog::getItem(this, "Выбор системы полива",
+                "Выберите систему полива:", equipment_names, 0, false, &equipment_ok);
+            if (!equipment_ok || selected_name.isEmpty()) return;
+            const int selected_index = equipment_names.indexOf(selected_name);
+            if (selected_index < 0 || static_cast<std::size_t>(selected_index) >= pumps.size()) return;
+            Watering_equipment* pump = pumps[static_cast<std::size_t>(selected_index)];
+            const double dose = pump->get_resource_consumption();
+            if (pump->get_resource_left() + state().model.storage_.get_amount("Вода") + 1e-9 < dose)
+                throw Invalid_argument_exception("watering_resource", "Недостаточно воды для выбранного растения.");
+            if (pump->get_resource_left() + 1e-9 < dose) {
+                const double refill = dose - pump->get_resource_left();
+                pump->add_resource(refill);
+                state().model.storage_.remove("Вода", refill);
+            }
+            pump->turn_on();
+            pump->water(dose);
+            Bed_care_service{}.water_plant(*bed, plant, dose);
+            log(QString("Растение полито. Израсходовано %1 л воды.").arg(dose, 0, 'f', 2));
+            log_business_action(QString("Полив отдельного растения «%1»: %2 л").arg(plant_type).arg(dose, 0, 'f', 2), "Агроном");
         } else {
-            constexpr double fertilizer_per_plant_kg = 0.10;
-            if (state().model.storage_.get_amount("Удобрение") + 1e-9 < fertilizer_per_plant_kg)
-                throw Invalid_argument_exception("fertilizer_stock", "На складе недостаточно удобрения: на одно растение требуется 0,10 кг.");
-            state().model.storage_.remove("Удобрение", fertilizer_per_plant_kg);
-            Bed_care_service{}.fertilize_plant(*bed, plant, 10.0, 5.0);
-            log("Растение удобрено. Со склада списано 0,10 кг.");
-            log_business_action("Удобрение отдельного растения «" + plant_type + "»; расход 0,10 кг", "Агроном");
+            QStringList equipment_names;
+            std::vector<Fertilizer_equipment*> dispensers;
+            for (std::size_t index = 0; state().model.greenhouse_ &&
+                 index < state().model.greenhouse_->get_equipment_count(); ++index) {
+                auto* dispenser = dynamic_cast<Fertilizer_equipment*>(state().model.greenhouse_->get_equipment(index));
+                if (!dispenser || dispenser->get_is_broken() || dispenser->get_repair_in_progress()) continue;
+                equipment_names << QString::fromStdString(dispenser->get_name());
+                dispensers.push_back(dispenser);
+            }
+            if (dispensers.empty())
+                throw Invalid_argument_exception("fertilizer_equipment", "Для подкормки отдельного растения нужен исправный дозатор удобрений.");
+            bool equipment_ok = false;
+            const QString selected_name = QInputDialog::getItem(this, "Выбор дозатора",
+                "Выберите дозатор удобрений:", equipment_names, 0, false, &equipment_ok);
+            if (!equipment_ok || selected_name.isEmpty()) return;
+            const int selected_index = equipment_names.indexOf(selected_name);
+            if (selected_index < 0 || static_cast<std::size_t>(selected_index) >= dispensers.size()) return;
+            Fertilizer_equipment* dispenser = dispensers[static_cast<std::size_t>(selected_index)];
+            bool dose_ok = false;
+            const double default_dose = dispenser->get_resource_consumption() > 0.0
+                ? dispenser->get_resource_consumption() : 0.10;
+            const double dose = QInputDialog::getDouble(this, "Разовая доза удобрения",
+                "Количество удобрения для одного растения (кг):",
+                default_dose, 0.01, 100.0, 2, &dose_ok);
+            if (!dose_ok) return;
+            if (dispenser->get_resource_left() + state().model.storage_.get_amount("Удобрение") + 1e-9 < dose)
+                throw Invalid_argument_exception("fertilizer_stock", "Недостаточно удобрения для выбранного растения.");
+            if (dispenser->get_resource_left() + 1e-9 < dose) {
+                const double refill = dose - dispenser->get_resource_left();
+                dispenser->add_resource(refill);
+                state().model.storage_.remove("Удобрение", refill);
+            }
+            dispenser->turn_on();
+            dispenser->fertilize(dose);
+            Bed_care_service{}.fertilize_plant(*bed, plant, 10.0, dose);
+            log(QString("Растение удобрено: %1 кг. Ускорение роста — %2 ч.").arg(dose, 0, 'f', 2).arg(dose, 0, 'f', 2));
+            log_business_action(QString("Удобрение отдельного растения «%1»: %2 кг").arg(plant_type).arg(dose, 0, 'f', 2), "Агроном");
         }
         MainWindowRuntimeSupport::register_agronomist_action(*this, state(), bed->get_agronomist_name());
         refresh_all_views();
@@ -1199,6 +1280,7 @@ void MainWindowCore::handle_plant_care_action(Plant& plant, const QString& actio
 
 namespace {
 void execute_watering_operation(Bed& bed, Equipment* equipment, double effect, Storage& storage) {
+    Q_UNUSED(effect)
     if (equipment != nullptr) {
         auto* watering = dynamic_cast<Watering_equipment*>(equipment);
         if (watering == nullptr) {
@@ -1216,11 +1298,18 @@ void execute_watering_operation(Bed& bed, Equipment* equipment, double effect, S
         watering->turn_on();
         watering->water(watering->get_resource_consumption());
     }
-    bed.set_moisture(std::min(100.0, bed.get_moisture() + effect));
+    const auto* watering = dynamic_cast<const Watering_equipment*>(equipment);
+    const double moisture_delta = watering ? watering->get_resource_consumption() : 0.0;
+    bed.set_moisture(std::min(100.0, bed.get_moisture() + moisture_delta));
 }
 
 void execute_fertilizer_operation(Bed& bed, Equipment* equipment, double effect, Storage& storage) {
-    constexpr double fertilizer_per_plant_kg = 0.10;
+    Q_UNUSED(effect)
+    auto* fertilizer = dynamic_cast<Fertilizer_equipment*>(equipment);
+    if (!fertilizer)
+        throw Invalid_argument_exception("schedule_operation", "Для автоудобрения необходимо выбрать исправный дозатор удобрений.");
+    if (fertilizer->get_is_broken() || fertilizer->get_repair_in_progress())
+        throw Invalid_argument_exception("fertilizer_equipment", "Дозатор удобрений неисправен или находится на ремонте.");
     std::size_t fertilizable_plants = 0;
     for (std::size_t i = 0; i < bed.get_plant_count(); ++i) {
         const Plant* plant = bed.get_plant(i);
@@ -1228,36 +1317,28 @@ void execute_fertilizer_operation(Bed& bed, Equipment* equipment, double effect,
     }
     if (fertilizable_plants == 0)
         throw Invalid_argument_exception("fertilizer_stock", "Автоудобрение отменено: на грядке нет растений, которым нужна подкормка.");
-    const double warehouse_fertilizer_required = fertilizer_per_plant_kg * static_cast<double>(fertilizable_plants);
-    if (storage.get_amount("Удобрение") + 1e-9 < warehouse_fertilizer_required) {
-        throw Invalid_argument_exception("fertilizer_stock", "Автоудобрение отменено: нужно " + std::to_string(warehouse_fertilizer_required) + " кг удобрения для " + std::to_string(fertilizable_plants) + " растений.");
+
+    // Расход оборудования задаётся на одно растение: 1 кг удобрения даёт 1 час ускорения.
+    const double dose_per_plant = fertilizer->get_resource_consumption();
+    if (!std::isfinite(dose_per_plant) || dose_per_plant <= 0.0)
+        throw Invalid_argument_exception("fertilizer_dose", "У дозатора должна быть задана положительная разовая доза на растение.");
+    const double total_dose = dose_per_plant * static_cast<double>(fertilizable_plants);
+    if (storage.get_amount("Удобрение") + 1e-9 < total_dose)
+        throw Invalid_argument_exception("fertilizer_stock", "Автоудобрение невозможно: на складе недостаточно удобрения для всей грядки. Требуется " + std::to_string(total_dose) + " кг.");
+    if (fertilizer->get_resource_left() + storage.get_amount("Удобрение") + 1e-9 < total_dose)
+        throw Invalid_argument_exception("fertilizer_stock", "Автоудобрение невозможно: общего запаса дозатора и склада не хватает на всю грядку.");
+    if (fertilizer->get_resource_left() + 1e-9 < total_dose) {
+        const double refill = total_dose - fertilizer->get_resource_left();
+        fertilizer->add_resource(refill);
+        storage.remove("Удобрение", refill);
     }
-    if (equipment != nullptr) {
-        auto* fertilizer = dynamic_cast<Fertilizer_equipment*>(equipment);
-        if (fertilizer == nullptr) {
-            throw Invalid_argument_exception("schedule_operation", "Оборудование не является системой удобрения.");
-        }
-        if (fertilizer->get_is_broken() || fertilizer->get_repair_in_progress())
-            throw Invalid_argument_exception("fertilizer_equipment", "Дозатор удобрений неисправен или находится на ремонте.");
-        if (fertilizer->get_resource_left() + 1e-9 < fertilizer->get_resource_consumption()) {
-            const double refill = fertilizer->get_resource_consumption() - fertilizer->get_resource_left();
-            if (storage.get_amount("Концентрат для дозатора") + 1e-9 < refill)
-                throw Invalid_argument_exception("fertilizer_resource", "В дозаторе закончился концентрат. Закажите его на склад.");
-            fertilizer->add_resource(refill);
-            storage.remove("Концентрат для дозатора", refill);
-        }
-    }
-    Bed_care_service{}.fertilize_bed(bed, 0.1);
-    storage.remove("Удобрение", warehouse_fertilizer_required);
-    if (auto* fertilizer = dynamic_cast<Fertilizer_equipment*>(equipment)) {
-        fertilizer->turn_on();
-        fertilizer->fertilize(fertilizer->get_resource_consumption());
-    }
+
+    fertilizer->turn_on();
+    fertilizer->fertilize(total_dose);
     for (std::size_t index = 0; index < bed.get_plant_count(); ++index) {
         Plant* plant = bed.get_plant(index);
-        if (plant != nullptr && !plant->get_is_dead() && !plant->get_is_mature()) {
-            plant->accelerate_growth(std::max(0.0, effect));
-        }
+        if (plant && !plant->get_is_dead() && !plant->get_is_mature())
+            plant->accelerate_growth(dose_per_plant);
     }
 }
 
@@ -1276,13 +1357,26 @@ void execute_ventilation_operation(Equipment* equipment, const QString& type) {
 void execute_lighting_operation(Bed& bed, Equipment* equipment,
                                 const QString& type, MainWindowState& state) {
     const bool turn_on = type == "LightingOn";
-    if (equipment != nullptr) {
-        auto* lighting = dynamic_cast<Lighting*>(equipment);
-        if (lighting == nullptr) {
-            throw Invalid_argument_exception("schedule_operation", "Оборудование не является осветительной лампой.");
+    if (equipment == nullptr)
+        throw Invalid_argument_exception("schedule_operation", "Для автооперации освещения обязательно выберите лампу.");
+    auto* lighting = dynamic_cast<Lighting*>(equipment);
+    if (lighting == nullptr)
+        throw Invalid_argument_exception("schedule_operation", "Выбрано несовместимое оборудование: требуется осветительная лампа.");
+    if (lighting->get_is_broken() || lighting->get_repair_in_progress())
+        throw Invalid_argument_exception("lighting_equipment", "Осветительная лампа неисправна или находится на ремонте.");
+    if (turn_on) lighting->turn_on();
+    else lighting->turn_off();
+    if (turn_on) {
+        double greenhouse_light = bed.get_light_intensity();
+        if (state.model.greenhouse_) {
+            for (std::size_t index = 0; index < state.model.greenhouse_->get_equipment_count(); ++index) {
+                if (const auto* sensor = dynamic_cast<const Light_sensor*>(state.model.greenhouse_->get_equipment(index))) {
+                    if (sensor->get_last_value() > 0.0) greenhouse_light = sensor->get_last_value();
+                    break;
+                }
+            }
         }
-        if (turn_on) lighting->turn_on();
-        else lighting->turn_off();
+        bed.set_light_intensity((bed.get_light_intensity() + greenhouse_light) / 2.0);
     }
     bed.set_lighting_on(turn_on);
     if (state.model.current_selected_bed_ == &bed) state.model.is_bed_light_on_ = turn_on;
@@ -1313,16 +1407,52 @@ void MainWindowCore::execute_schedule_action(const QString& type, const QString&
             (!std::isfinite(effect) || effect < 0.0 || bed->get_moisture() >= 100.0)) {
             throw Invalid_argument_exception("schedule_operation", "Эта функция заблокирована, т.к. несет вред растениям.");
         }
-        state().model.greenhouse_->consume_energy(energy_cost);
+        if (equipment == nullptr)
+            throw Invalid_argument_exception("schedule_operation", "Автооперация не может быть выполнена: необходимое оборудование отсутствует или не выбрано.");
+        if (!std::isfinite(energy_cost) || energy_cost < 0.0 ||
+            state().model.greenhouse_->get_current_energy() + 1e-9 < energy_cost)
+            throw Insufficient_energy_exception(energy_cost, state().model.greenhouse_->get_current_energy());
         if (type == "Watering") {
             execute_watering_operation(*bed, equipment, effect, state().model.storage_);
         } else if (type == "Fertilizer") {
             execute_fertilizer_operation(*bed, equipment, effect, state().model.storage_);
+        } else if (type == "TemperatureControl") {
+            auto* conditioner = dynamic_cast<Air_conditioner*>(equipment);
+            if (!conditioner) throw Invalid_argument_exception("schedule_operation", "Для настройки температуры нужен кондиционер.");
+            if (conditioner->get_is_broken() || conditioner->get_repair_in_progress())
+                throw Invalid_argument_exception("equipment", "Кондиционер неисправен или находится на ремонте.");
+            bed->set_target_temperature(effect);
+            conditioner->set_target_temperature(effect);
+            conditioner->turn_on();
+        } else if (type == "CO2Control") {
+            auto* regulator = dynamic_cast<CO2_regulator*>(equipment);
+            if (!regulator) throw Invalid_argument_exception("schedule_operation", "Для настройки CO₂ нужен регулятор CO₂.");
+            if (regulator->get_is_broken() || regulator->get_repair_in_progress())
+                throw Invalid_argument_exception("equipment", "Регулятор CO₂ неисправен или находится на ремонте.");
+            CO2_generator* generator = nullptr;
+            for (std::size_t index = 0; index < state().model.greenhouse_->get_equipment_count(); ++index) {
+                auto* candidate = dynamic_cast<CO2_generator*>(state().model.greenhouse_->get_equipment(index));
+                if (candidate && !candidate->get_is_broken() && !candidate->get_repair_in_progress()) {
+                    generator = candidate;
+                    break;
+                }
+            }
+            if (!generator) throw Invalid_argument_exception("schedule_operation", "Для автонастройки CO₂ нужен исправный генератор CO₂.");
+            bed->set_target_co2(effect);
+            regulator->set_target_co2(effect);
+            generator->turn_on();
+            regulator->turn_on();
         } else if (type == "VentilationOn" || type == "VentilationOff") {
             execute_ventilation_operation(equipment, type);
-        } else {
+        } else if (type == "LightingOn" || type == "LightingOff") {
             execute_lighting_operation(*bed, equipment, type, state());
+        } else {
+            throw Invalid_argument_exception("schedule_operation", "Неизвестный тип автоматической операции.");
         }
+        // Одноразовые операции списывают энергию при запуске. Постоянные устройства
+        // расходуют её по игровому времени внутри Greenhouse::update().
+        if (type == "Watering" || type == "Fertilizer")
+            state().model.greenhouse_->consume_energy(energy_cost);
         log(QString("Автооперация '%1' выполнена.").arg(name));
         if (state().model.act_log_) {
             state().model.act_log_->log_action("Автоматизация",

@@ -106,7 +106,7 @@ BedsWidget::BedsWidget(QWidget *parent) : QWidget(parent) {
     auto* care_menu_button = make_menu_button("Уход за грядкой ▾");
 
     auto* bed_menu = make_parent_owned<QMenu>(bed_menu_button);
-    const QAction* remove_bed_action = bed_menu->addAction("Удалить выбранную грядку");
+    const QAction* remove_bed_action = bed_menu->addAction("Удалить грядку");
     const QAction* agronomist_action = bed_menu->addAction("Сменить ответственного агронома");
     bed_menu_button->setMenu(bed_menu);
     connect(remove_bed_action, &QAction::triggered, this, &BedsWidget::remove_bed_clicked);
@@ -127,12 +127,17 @@ BedsWidget::BedsWidget(QWidget *parent) : QWidget(parent) {
     care_menu->addSeparator();
     const QAction* conditioner_action = care_menu->addAction("Обработать кислотность выбранной грядки · разовая операция");
     const QAction* light_action = care_menu->addAction("Освещение выбранной грядки · ВКЛ/ВЫКЛ");
+    care_menu->addSeparator();
+    const QAction* temperature_action = care_menu->addAction("Настроить температуру грядки · кондиционер");
+    const QAction* co2_action = care_menu->addAction("Настроить уровень CO₂ грядки · регулятор");
     care_menu_button->setMenu(care_menu);
     connect(water_action, &QAction::triggered, this, &BedsWidget::water_clicked);
     connect(fertilize_action, &QAction::triggered, this, &BedsWidget::fertilize_clicked);
 
     connect(conditioner_action, &QAction::triggered, this, &BedsWidget::toggle_greenhouse_conditioner_clicked);
     connect(light_action, &QAction::triggered, this, &BedsWidget::toggle_light_clicked);
+    connect(temperature_action, &QAction::triggered, this, &BedsWidget::configure_bed_temperature_clicked);
+    connect(co2_action, &QAction::triggered, this, &BedsWidget::configure_bed_co2_clicked);
 
     for (auto* button : {bed_menu_button, plant_menu_button, care_menu_button}) button->setEnabled(false);
     bed_action_button_ = bed_menu_button;
@@ -193,7 +198,7 @@ void BedsWidget::update_bed_summary(const Bed& bed, int capacity) {
     Q_UNUSED(capacity)
     info_label_->setTextFormat(Qt::RichText);
     info_label_->setText(QString(
-        "<span style='font-size:11px;color:#6b806f;font-weight:700;letter-spacing:1px'>ВЫБРАННАЯ ГРЯДКА</span>"
+        "<span style='font-size:11px;color:#6b806f;font-weight:700;letter-spacing:1px'>ГРЯДКА</span>"
         "<span style='padding:0 12px;color:#a8b8aa'>│</span>"
         "<span style='color:#536b58'>Размер</span> <b style='font-size:16px;color:#244b31'>%1 × %2 м</b>"
         "<span style='padding:0 12px;color:#a8b8aa'>│</span>"

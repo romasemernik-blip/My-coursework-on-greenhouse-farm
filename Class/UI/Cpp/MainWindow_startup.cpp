@@ -220,7 +220,9 @@ void MainWindow::connect_ui_signals() {
         connect(state().widgets.beds_widget_, &BedsWidget::toggle_light_clicked, this, [this]() { PlantController::on_toggle_bed_light_clicked(*this); });
         connect(state().widgets.beds_widget_, &BedsWidget::remove_dead_clicked, this, [this]() { PlantController::on_remove_dead_clicked(*this); });
         connect(state().widgets.beds_widget_, &BedsWidget::change_agronomist_clicked, this, [this]() { PlantController::on_change_bed_agronomist_clicked(*this); });
-        connect(state().widgets.beds_widget_, &BedsWidget::toggle_greenhouse_conditioner_clicked,
+        connect(state().widgets.beds_widget_, &BedsWidget::configure_bed_temperature_clicked, this, [this]() { PlantController::on_configure_bed_temperature_clicked(*this); });
+    connect(state().widgets.beds_widget_, &BedsWidget::configure_bed_co2_clicked, this, [this]() { PlantController::on_configure_bed_co2_clicked(*this); });
+    connect(state().widgets.beds_widget_, &BedsWidget::toggle_greenhouse_conditioner_clicked,
                 this, [this]() { PlantController::on_apply_soil_conditioner_clicked(*this); });
         connect(state().widgets.beds_widget_, &BedsWidget::plant_context_action, this, [this](int index, const QString& action) { PlantController::on_plant_context_action(*this, index, action); });
     }

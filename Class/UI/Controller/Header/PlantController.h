@@ -20,5 +20,7 @@ public:
     static void on_collect_to_storage_clicked(MainWindowCore& window);
     static void on_remove_dead_clicked(MainWindowCore& window);
     static void on_apply_soil_conditioner_clicked(MainWindowCore& window);
+    static void on_configure_bed_temperature_clicked(MainWindowCore& window);
+    static void on_configure_bed_co2_clicked(MainWindowCore& window);
     static void on_plant_context_action(MainWindowCore& window, int plant_index, const QString& action);
 };

@@ -76,81 +76,8 @@
 #include <utility>
 #include <vector>
 #include "Class/UI/Header/MainWindow_validation.h"
-#include "Class/UI/Header/Qt_owned_factory.h"
-#include "Class/UI/Header/MainWindow.h"
-#include "Class/Manager/File_manager/Header/Storage_loader.h"
-#include "Class/Manager/File_manager/Header/Human_loader.h"
-#include "Class/Exception/Header/All_exception.h"
-#include "Class/Inheritor/Weather/Header/Clear.h"
-#include "Class/Inheritor/Weather/Header/Rain.h"
-#include "Class/Inheritor/Weather/Header/Storm.h"
-#include "Class/Inheritor/Weather/Header/Snow.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
-#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h"
-#include "Class/Inheritor/Operation/Header/Auto_Operation.h"
-#include "Class/Inheritor/Human/Header/Agronomist.h"
-#include "Class/Inheritor/Human/Header/Operator.h"
-#include "Class/Manager/Authorization/Header/Authorization_manager.h"
-#include "Class/Manager/Visual_loader/Header/Visual_asset_loader.h"
-#include "Class/Manager/Planting/Header/Planting_service.h"
-#include "Class/Manager/Equipment_service/Header/Equipment_repair_service.h"
-#include "Class/Manager/Bed_care/Header/Bed_care_service.h"
-#include "Class/Manager/Bed_management/Header/Bed_management_service.h"
-#include "Class/Manager/Simulation/Header/Simulation_service.h"
-#include "Class/Manager/Factory/Header/Equipment_factory.h"
-#include "Class/Manager/Factory/Header/Human_factory.h"
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QPushButton>
-#include <QComboBox>
-#include <QMap>
-#include <QFileDialog>
-#include <QMessageBox>
-#include <QSplitter>
-#include <QInputDialog>
-#include <QDialog>
-#include <QDialogButtonBox>
-#include <QFormLayout>
-#include <QLineEdit>
-#include <QRegularExpression>
-#include <QRegularExpressionValidator>
-#include <QSpinBox>
-#include <QDoubleSpinBox>
-#include <QDate>
-#include <QFileInfo>
-#include <QFile>
-#include <QLabel>
-#include <QPixmap>
-#include <QMenu>
-#include <QTableWidgetItem>
-#include <QHeaderView>
-#include <QTimer>
-#include <QCloseEvent>
-#include <cmath>
-#include <QDateTime>
-#include <QCoreApplication>
-#include <QStandardPaths>
-#include <QDir>
-#include <QDebug>
-#include <QColor>
-#include <QFont>
-#include <fstream>
-#include <filesystem>
-#include <algorithm>
-#include <array>
 #include <random>
-#include <stdexcept>
-#include <string_view>
-#include <QStringList>
-#include <utility>
-#include <QTextStream>
 #include "Class/UI/Controller/Header/StaffController.h"
-#include "Class/UI/Header/MainWindow.h"
 
 namespace {
 using Plant_state_snapshot = std::vector<std::pair<bool, bool>>;
@@ -275,8 +202,8 @@ void refresh_selected_bed_widgets(MainWindowState& state) {
     if (state.widgets.environment_indicators_ != nullptr) {
         const Bed& bed = *state.model.current_selected_bed_;
         state.widgets.environment_indicators_->set_values(
-            bed.get_lighting_on() ? bed.get_light_intensity() : 0.0,
-            bed.get_moisture(), bed.get_soil_ph(), bed.get_co2_level());
+            bed.get_light_intensity(), bed.get_moisture(), bed.get_soil_ph(),
+            bed.get_co2_level(), bed.get_temperature());
     }
 }
 }
@@ -842,14 +769,30 @@ bool has_duplicate_employee_name(const std::vector<std::unique_ptr<Human>>& huma
 
 bool confirm_current_operator_identity(MainWindowCore& window,
         const Authorization_manager& authorization, const std::string& full_name) {
-    bool login_ok = false;
-    const QString login = QInputDialog::getText(&window, "Подтверждение владельца теплицы",
-        "Введите текущий логин этого оператора:", QLineEdit::Normal, QString(), &login_ok).trimmed();
-    if (!login_ok || login.isEmpty()) return false;
-    bool password_ok = false;
-    const QString password = QInputDialog::getText(&window, "Подтверждение владельца теплицы",
-        "Введите текущий пароль этого оператора:", QLineEdit::Password, QString(), &password_ok);
-    if (!password_ok || password.isEmpty()) return false;
+    QDialog credentials_dialog(&window);
+    credentials_dialog.setWindowTitle("Подтверждение оператора");
+    credentials_dialog.setMinimumWidth(360);
+    auto* credentials_form = make_parent_owned<QFormLayout>(&credentials_dialog);
+    auto* login_edit = make_parent_owned<QLineEdit>(&credentials_dialog);
+    auto* password_edit = make_parent_owned<QLineEdit>(&credentials_dialog);
+    password_edit->setEchoMode(QLineEdit::Password);
+    login_edit->setPlaceholderText("Текущий логин");
+    password_edit->setPlaceholderText("Текущий пароль");
+    credentials_form->addRow("Логин:", login_edit);
+    credentials_form->addRow("Пароль:", password_edit);
+    auto* credentials_buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &credentials_dialog);
+    credentials_buttons->button(QDialogButtonBox::Ok)->setText("Подтвердить");
+    credentials_buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
+    credentials_form->addRow(credentials_buttons);
+    QObject::connect(credentials_buttons, &QDialogButtonBox::accepted, &credentials_dialog, &QDialog::accept);
+    QObject::connect(credentials_buttons, &QDialogButtonBox::rejected, &credentials_dialog, &QDialog::reject);
+    if (credentials_dialog.exec() != QDialog::Accepted) return false;
+    const QString login = login_edit->text().trimmed();
+    const QString password = password_edit->text();
+    if (login.isEmpty() || password.isEmpty()) {
+        QMessageBox::warning(&window, "Не заполнены данные", "Введите логин и пароль оператора.");
+        return false;
+    }
     if (authorization.authenticate(full_name, login.toUtf8().toStdString(),
                                     password.toUtf8().toStdString())) return true;
     QMessageBox::warning(&window, "Проверка не пройдена",
@@ -1259,6 +1202,8 @@ void StaffController::on_edit_human_clicked(MainWindowCore& window, int human_in
         form->addRow("Новый пароль:", account_password);
     }
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Save)->setText("Сохранить");
+    buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     form->addRow(buttons);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, birth]() {
         if (birth->value() < 1950 || birth->value() > QDate::currentDate().year() - 18) {

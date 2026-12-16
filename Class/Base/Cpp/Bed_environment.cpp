@@ -18,6 +18,9 @@ double Bed_environment::get_soil_ph() const noexcept { return soil_ph_; }
 double Bed_environment::get_moisture() const noexcept { return moisture_; }
 double Bed_environment::get_readiness() const noexcept { return readiness_; }
 double Bed_environment::get_co2_level() const noexcept { return co2_level_; }
+double Bed_environment::get_temperature() const noexcept { return temperature_; }
+double Bed_environment::get_target_temperature() const noexcept { return target_temperature_; }
+double Bed_environment::get_target_co2() const noexcept { return target_co2_; }
 double Bed_environment::get_length() const noexcept { return length_; }
 double Bed_environment::get_width() const noexcept { return width_; }
 double Bed_environment::get_position_x() const noexcept { return position_x_; }
@@ -58,14 +61,33 @@ void Bed_environment::set_co2_level(double value) {
         throw Invalid_argument_exception("co2_level", "must be finite and non-negative");
     co2_level_ = value;
 }
+void Bed_environment::set_temperature(double value) {
+    if (!std::isfinite(value) || value < -20.0 || value > 60.0)
+        throw Invalid_argument_exception("temperature", "Температура грядки должна быть в диапазоне от -20 до 60 °C.");
+    temperature_ = value;
+}
+void Bed_environment::set_target_temperature(double value) {
+    if (!std::isfinite(value) || value < 5.0 || value > 40.0)
+        throw Invalid_argument_exception("target_temperature", "Оптимальная температура грядки должна быть от 5 до 40 °C.");
+    target_temperature_ = value;
+}
+void Bed_environment::set_target_co2(double value) {
+    if (!std::isfinite(value) || value < 300.0 || value > 2000.0)
+        throw Invalid_argument_exception("target_co2", "Целевой уровень CO₂ должен быть от 300 до 2000 ppm.");
+    target_co2_ = value;
+}
 void Bed_environment::set_length(double value) {
     if (!std::isfinite(value) || value < 0.5)
         throw Invalid_argument_exception("length", "Длина грядки должна быть не менее 0.5 м.");
+    if (width_ > 0.0 && value * width_ >= 64.0)
+        throw Invalid_argument_exception("bed_area", "Общая площадь грядки должна быть строго меньше 64 м².");
     length_ = value;
 }
 void Bed_environment::set_width(double value) {
     if (!std::isfinite(value) || value < 0.5)
         throw Invalid_argument_exception("width", "Ширина грядки должна быть не менее 0.5 м.");
+    if (length_ > 0.0 && length_ * value >= 64.0)
+        throw Invalid_argument_exception("bed_area", "Общая площадь грядки должна быть строго меньше 64 м².");
     width_ = value;
 }
 void Bed_environment::set_weather_growth_factor(double value) noexcept {

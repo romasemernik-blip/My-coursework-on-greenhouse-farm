@@ -84,7 +84,6 @@ void MainWindowCore::create_resource_order() {
     auto* layout = make_parent_owned<QFormLayout>(&dialog);
     auto* resource_box = make_parent_owned<QComboBox>(&dialog);
     resource_box->addItem("Удобрение для растений", "Удобрение");
-    resource_box->addItem("Концентрат для дозатора удобрений", "Концентрат для дозатора");
     resource_box->addItem("Вода для систем полива", "Вода");
     resource_box->addItem("Раствор для коррекции pH", "Раствор pH");
     resource_box->addItem("Запчасти для оборудования", "Запчасти");

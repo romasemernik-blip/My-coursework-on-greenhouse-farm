@@ -9,6 +9,9 @@
 #include "Class/Inheritor/Weather/Header/Storm.h"
 #include "Class/Inheritor/Weather/Header/Snow.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Air_conditioner.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_regulator.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_generator.h" 
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
@@ -72,7 +75,6 @@
 #include <QStringList>
 #include <QTextStream>
 #include "Class/UI/Controller/Header/EquipmentController.h"
-#include "Class/UI/Header/MainWindow.h"
 
 namespace {
 template <typename IsBusy>
@@ -108,11 +110,40 @@ void update_equipment_parameter_fields(const QFormLayout& form, const QComboBox&
         QDoubleSpinBox& resource, QDoubleSpinBox& consumption) {
     const QString type = type_box.currentData().toString();
     const bool is_lighting = type == "Lighting";
+    const bool is_air_conditioner = type == "Air_conditioner";
+    const bool is_co2_regulator = type == "CO2_regulator";
+    const bool is_co2_generator = type == "CO2_generator";
     const bool is_consumable = type == "Watering_equipment" || type == "Fertilizer_equipment" || type == "Soil_conditioner_equipment";
-    set_equipment_field_visible(form, &brightness, is_lighting);
+    set_equipment_field_visible(form, &brightness, is_lighting || is_air_conditioner);
     set_equipment_field_visible(form, &spectrum, is_lighting);
-    set_equipment_field_visible(form, &resource, is_consumable);
-    set_equipment_field_visible(form, &consumption, is_consumable);
+    // Начальные остатки расходников не задаются. Поле ресурса здесь только для целевого CO₂.
+    set_equipment_field_visible(form, &resource, is_co2_regulator);
+    set_equipment_field_visible(form, &consumption, is_consumable || is_co2_generator);
+    consumption.setRange(0.01, 1000000.0);
+    consumption.setValue(1.0);
+    consumption.setSuffix(" кг");
+    if (is_air_conditioner) {
+        brightness.setRange(5.0, 40.0);
+        brightness.setValue(22.0);
+        brightness.setSuffix(" °C");
+        if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&brightness))) label->setText("Целевая температура:");
+    } else {
+        brightness.setRange(0.0, 100.0);
+        brightness.setValue(80.0);
+        brightness.setSuffix(" %");
+        if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&brightness))) label->setText("Яркость:");
+    }
+    if (is_co2_generator) {
+        consumption.setRange(1.0, 1000.0);
+        consumption.setValue(80.0);
+        consumption.setSuffix(" ppm/ч");
+        if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&consumption))) label->setText("Производительность:");
+    } else if (is_co2_regulator) {
+        resource.setRange(300.0, 2000.0);
+        resource.setValue(800.0);
+        resource.setSuffix(" ppm");
+        if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&resource))) label->setText("Целевой уровень CO₂:");
+    }
 
     const bool watering = type == "Watering_equipment";
     const bool acidifier = type == "Soil_conditioner_equipment";
@@ -121,12 +152,15 @@ void update_equipment_parameter_fields(const QFormLayout& form, const QComboBox&
     if (watering) {
         resource_label = "Запас воды (л):";
         consumption_label = "Расход воды за полив (л):";
+        consumption.setSuffix(" л");
     } else if (acidifier) {
         resource_label = "Запас раствора pH (кг):";
         consumption_label = "Раствор за обработку (кг):";
     }
-    if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&resource))) label->setText(resource_label);
-    if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&consumption))) label->setText(consumption_label);
+    if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&resource)))
+        label->setText(is_co2_regulator ? "Целевой уровень CO₂:" : resource_label);
+    if (QLabel* label = qobject_cast<QLabel*>(form.labelForField(&consumption)))
+        label->setText(is_co2_generator ? "Производительность:" : consumption_label);
 }
 }
 
@@ -141,14 +175,14 @@ void EquipmentController::on_add_equipment_clicked(MainWindowCore& window) {
     auto* form = make_parent_owned<QFormLayout>(&dialog);
     auto* type_box = make_parent_owned<QComboBox>(&dialog);
     type_box->addItem("Осветительная лампа", "Lighting");
+    type_box->addItem("Кондиционер грядок", "Air_conditioner");
+    type_box->addItem("Генератор CO₂", "CO2_generator");
+    type_box->addItem("Регулятор CO₂", "CO2_regulator");
     type_box->addItem("Вентиляционная установка", "Ventilation_equipment");
-    type_box->addItem("Датчик освещённости", "Light_sensor");
-    type_box->addItem("Датчик CO2", "CO2_sensor");
     type_box->addItem("Солнечная панель", "Solar_panel");
     type_box->addItem("Система полива", "Watering_equipment");
     type_box->addItem("Система внесения удобрений", "Fertilizer_equipment");
     type_box->addItem("Регулятор кислотности", "Soil_conditioner_equipment");
-    type_box->addItem("Пассивный датчик влажности почвы", "Humidity_sensor");
 
     auto* name_edit = make_parent_owned<QLineEdit>(&dialog);
     name_edit->setPlaceholderText("Введите название оборудования");
@@ -194,8 +228,8 @@ void EquipmentController::on_add_equipment_clicked(MainWindowCore& window) {
     form->addRow("Энергопотребление:", energy_spin);
     form->addRow("Яркость:", brightness_spin);
     form->addRow("Спектр излучения:", spectrum_spin);
-    form->addRow("Начальный запас:", resource_spin);
-    form->addRow("Расход за операцию:", consumption_spin);
+    form->addRow("Целевой уровень / запас:", resource_spin);
+    form->addRow("Расход на операцию / растение:", consumption_spin);
     form->addRow("Выработка энергии:", generation_spin);
 
     const auto update_parameter_fields = [form, type_box, brightness_spin, spectrum_spin,
@@ -238,7 +272,8 @@ void EquipmentController::on_add_equipment_clicked(MainWindowCore& window) {
         Equipment_factory equipment_factory;
         const double generation_rate = type == "Solar_panel" ? generation_spin->value() : consumption_spin->value();
         auto new_equipment = equipment_factory.create(type.toUtf8().toStdString(), name, energy,
-            brightness_spin->value(), spectrum_spin->value(), resource_spin->value(), generation_rate);
+            brightness_spin->value(), spectrum_spin->value(),
+            type == "CO2_regulator" ? resource_spin->value() : 0.0, generation_rate);
 
         const QString display_type = type_box->currentText();
         window.state().model.greenhouse_->add_equipment(std::move(new_equipment));

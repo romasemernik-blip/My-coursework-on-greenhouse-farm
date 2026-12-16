@@ -8,6 +8,9 @@
 #include "Class/Inheritor/Weather/Header/Storm.h"
 #include "Class/Inheritor/Weather/Header/Snow.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Air_conditioner.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_regulator.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_generator.h" 
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
@@ -75,6 +78,8 @@ namespace {
 QString required_equipment_type(const QString& operation_type) {
     if (operation_type == "Watering") return "Watering_equipment";
     if (operation_type == "Fertilizer") return "Fertilizer_equipment";
+    if (operation_type == "TemperatureControl") return "Air_conditioner";
+    if (operation_type == "CO2Control") return "CO2_regulator";
     if (operation_type == "VentilationOn" || operation_type == "VentilationOff") {
         return "Ventilation_equipment";
     }
@@ -83,7 +88,9 @@ QString required_equipment_type(const QString& operation_type) {
 
 QString operation_effect_label(const QString& operation_type) {
     if (operation_type == "Watering") return "Увеличение влажности:";
-    if (operation_type == "Fertilizer") return "Ускорение созревания (часы):";
+    if (operation_type == "Fertilizer") return "Разовая доза на растение (кг):";
+    if (operation_type == "TemperatureControl") return "Целевая температура:";
+    if (operation_type == "CO2Control") return "Целевой уровень CO₂:";
     return "Эффект операции:";
 }
 
@@ -92,11 +99,24 @@ void populate_equipment_options(const Greenhouse& greenhouse, QComboBox* equipme
                                 const QFormLayout* form) {
     const QString operation_type = type_box->currentData().toString();
     const QString required_type = required_equipment_type(operation_type);
-    const bool uses_effect = operation_type == "Watering" || operation_type == "Fertilizer";
-    effect_spin->setValue(operation_type == "Fertilizer" ? 5.0 : 20.0);
+    const bool uses_effect = operation_type == "Watering" || operation_type == "Fertilizer" || operation_type == "TemperatureControl" || operation_type == "CO2Control";
+    effect_spin->setRange(operation_type == "CO2Control" ? 300.0 :
+                           (operation_type == "TemperatureControl" ? 5.0 :
+                           (operation_type == "Fertilizer" ? 0.01 : 0.1)),
+                           operation_type == "CO2Control" ? 2000.0 :
+                           (operation_type == "TemperatureControl" ? 40.0 :
+                           (operation_type == "Fertilizer" ? 100000.0 : 100.0)));
+    effect_spin->setDecimals(operation_type == "CO2Control" ? 0 : 1);
+    effect_spin->setSuffix(operation_type == "Fertilizer" ? " кг/растение" :
+        (operation_type == "TemperatureControl" ? " °C" : (operation_type == "CO2Control" ? " ppm" : " %")));
+    effect_spin->setReadOnly(operation_type == "Fertilizer" || operation_type == "Watering");
+    effect_spin->setValue(operation_type == "Fertilizer" ? 0.10 :
+        (operation_type == "TemperatureControl" ? 22.0 : (operation_type == "CO2Control" ? 800.0 : 20.0)));
     effect_spin->setToolTip(operation_type == "Fertilizer"
-        ? "Дополнительное количество часов роста для растений на грядке."
-        : "На сколько процентных пунктов увеличить влажность грядки.");
+        ? "Количество кг на одно растение; 1 кг соответствует 1 часу ускорения роста."
+        : (operation_type == "TemperatureControl" ? "Целевая температура выбранной грядки."
+        : (operation_type == "CO2Control" ? "Целевая концентрация CO₂ выбранной грядки."
+        : "На сколько процентных пунктов увеличить влажность грядки.")));
     if (QLabel* label = qobject_cast<QLabel*>(form->labelForField(effect_spin))) {
         label->setText(operation_effect_label(operation_type));
     }
@@ -104,12 +124,33 @@ void populate_equipment_options(const Greenhouse& greenhouse, QComboBox* equipme
     if (QWidget* label = form->labelForField(effect_spin)) label->setVisible(uses_effect);
 
     equipment_box->clear();
+    if (operation_type == "CO2Control") {
+        const bool generator_available = std::any_of(
+            greenhouse.get_equipment_collection().begin(), greenhouse.get_equipment_collection().end(),
+            [](const std::unique_ptr<Equipment>& equipment) {
+                const auto* generator = equipment ? dynamic_cast<const CO2_generator*>(equipment.get()) : nullptr;
+                return generator && !generator->get_is_broken() && !generator->get_repair_in_progress();
+            });
+        if (!generator_available) return;
+    }
     for (std::size_t index = 0; index < greenhouse.get_equipment_count(); ++index) {
         const Equipment* equipment = greenhouse.get_equipment(index);
-        if (equipment == nullptr || QString::fromStdString(equipment->get_type()) != required_type) continue;
+        if (equipment == nullptr || QString::fromStdString(equipment->get_type()) != required_type ||
+            equipment->get_is_broken() || equipment->get_repair_in_progress()) continue;
         equipment_box->addItem(QString::fromStdString(equipment->get_name()) +
             QString(" (%1)").arg(QString::fromStdString(equipment->get_type())),
             static_cast<int>(index));
+    }
+    if (operation_type == "Fertilizer" || operation_type == "Watering") {
+        const int selected_index = equipment_box->currentIndex() >= 0 ? equipment_box->currentData().toInt() : -1;
+        const Equipment* selected = selected_index >= 0
+            ? greenhouse.get_equipment(static_cast<std::size_t>(selected_index)) : nullptr;
+        const auto* dispenser = operation_type == "Fertilizer"
+            ? dynamic_cast<const Fertilizer_equipment*>(selected) : nullptr;
+        const auto* pump = operation_type == "Watering"
+            ? dynamic_cast<const Watering_equipment*>(selected) : nullptr;
+        effect_spin->setValue(dispenser ? dispenser->get_resource_consumption()
+            : (pump ? pump->get_resource_consumption() : 0.0));
     }
 }
 }
@@ -127,20 +168,25 @@ void MainWindowCore::save_schedule_operation(const ScheduleOperationConfig& oper
         options.bed_index = operation.bed_index;
         options.equipment_index = operation.equipment_index;
         options.effect = operation.effect;
+        const bool continuous_equipment_action =
+            operation.operation_type == "LightingOn" || operation.operation_type == "LightingOff" ||
+            operation.operation_type == "VentilationOn" || operation.operation_type == "VentilationOff" ||
+            operation.operation_type == "TemperatureControl" || operation.operation_type == "CO2Control";
+        const double launch_energy_cost = continuous_equipment_action ? 0.0 : operation.energy_cost;
         auto created_operation = std::make_unique<Auto_operation>(
-            operation.operation_name.toUtf8().toStdString(), operation.energy_cost,
+            operation.operation_name.toUtf8().toStdString(), launch_energy_cost,
             nullptr, nullptr, std::move(options));
         state().model.schedule_.add_operation(std::move(created_operation));
         PersistenceController::save_schedule_data(*this);
         log_business_action(QString("Создана автоматическая операция «%1»").arg(operation.operation_name), "Администратор");
-        log(QString("Создана автооперация '%1': первый запуск через %2 ч, повтор каждые %3 ч.")
+        log(QString("Создана автооперация '%1': до следующего применения %2 ч, повтор каждые %3 ч.")
             .arg(operation.operation_name)
             .arg(operation.first_run_delay, 0, 'f', 2)
             .arg(operation.interval, 0, 'f', 2));
         if (state().model.sys_log_) {
             state().model.sys_log_->log("Создана автооперация: " + operation.operation_name.toUtf8().toStdString() +
                 "; тип: " + operation.operation_type.toUtf8().toStdString() +
-                "; первый запуск через " + std::to_string(operation.first_run_delay) +
+                "; до следующего применения через " + std::to_string(operation.first_run_delay) +
                 " ч; интервал " + std::to_string(operation.interval) + " ч.");
         }
         refresh_schedule_view();

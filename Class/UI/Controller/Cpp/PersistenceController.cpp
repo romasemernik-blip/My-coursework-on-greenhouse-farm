@@ -14,6 +14,7 @@
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_generator.h"
 #include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h"
 #include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h"
 #include "Class/Inheritor/Operation/Header/Auto_Operation.h"
@@ -77,80 +78,8 @@
 #include <set>
 #include <string_view>
 #include <vector>
-#include "Class/UI/Header/Qt_owned_factory.h"
-#include "Class/UI/Header/MainWindow.h"
-#include "Class/Manager/File_manager/Header/Storage_loader.h"
-#include "Class/Manager/File_manager/Header/Path_utils.h"
-#include "Class/Manager/File_manager/Header/Human_loader.h"
-#include "Class/Exception/Header/All_exception.h"
-#include "Class/Inheritor/Weather/Header/Clear.h"
-#include "Class/Inheritor/Weather/Header/Rain.h"
-#include "Class/Inheritor/Weather/Header/Storm.h"
-#include "Class/Inheritor/Weather/Header/Snow.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
-#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h"
-#include "Class/Inheritor/Operation/Header/Auto_Operation.h"
-#include "Class/Inheritor/Human/Header/Agronomist.h"
-#include "Class/Inheritor/Human/Header/Operator.h"
-#include "Class/Manager/Authorization/Header/Authorization_manager.h"
-#include "Class/Manager/Visual_loader/Header/Visual_asset_loader.h"
-#include "Class/Manager/Planting/Header/Planting_service.h"
-#include "Class/Manager/Equipment_service/Header/Equipment_repair_service.h"
-#include "Class/Manager/Bed_care/Header/Bed_care_service.h"
-#include "Class/Manager/Bed_management/Header/Bed_management_service.h"
-#include "Class/Manager/Simulation/Header/Simulation_service.h"
-#include "Class/Manager/Factory/Header/Equipment_factory.h"
-#include "Class/Manager/Factory/Header/Human_factory.h"
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QPushButton>
-#include <QComboBox>
-#include <QMap>
-#include <QFileDialog>
-#include <QMessageBox>
-#include <QSplitter>
-#include <QInputDialog>
-#include <QDialog>
-#include <QDialogButtonBox>
-#include <QFormLayout>
-#include <QLineEdit>
-#include <QRegularExpression>
-#include <QRegularExpressionValidator>
-#include <QSpinBox>
-#include <QDoubleSpinBox>
 #include <QAbstractSpinBox>
-#include <QDate>
-#include <QFileInfo>
-#include <QFile>
-#include <QLabel>
-#include <QPixmap>
-#include <QMenu>
-#include <QTableWidgetItem>
-#include <QHeaderView>
-#include <QTimer>
-#include <QCloseEvent>
-#include <cmath>
-#include <QDateTime>
-#include <QCoreApplication>
-#include <QStandardPaths>
-#include <QDir>
-#include <QDebug>
-#include <QColor>
-#include <QFont>
-#include <fstream>
-#include <filesystem>
-#include <algorithm>
-#include <random>
-#include <stdexcept>
-#include <QStringList>
-#include <QTextStream>
 #include "Class/UI/Controller/Header/PersistenceController.h"
-#include "Class/UI/Header/MainWindow.h"
 
 namespace {
 bool verify_saved_file(const QString& path, const QList<QByteArray>& required_tokens, QString* error) {
@@ -378,6 +307,8 @@ namespace {
 QString required_equipment_type(const QString& operation_type) {
     if (operation_type == "Watering") return "Watering_equipment";
     if (operation_type == "Fertilizer") return "Fertilizer_equipment";
+    if (operation_type == "TemperatureControl") return "Air_conditioner";
+    if (operation_type == "CO2Control") return "CO2_regulator";
     if (operation_type == "VentilationOn" || operation_type == "VentilationOff") {
         return "Ventilation_equipment";
     }
@@ -385,8 +316,10 @@ QString required_equipment_type(const QString& operation_type) {
 }
 
 QString operation_effect_label(const QString& operation_type) {
-    if (operation_type == "Watering") return "Увеличение влажности:";
-    if (operation_type == "Fertilizer") return "Ускорение созревания (часы):";
+    if (operation_type == "Watering") return "Доза воды / повышение влажности:";
+    if (operation_type == "Fertilizer") return "Разовая доза на растение (кг):";
+    if (operation_type == "TemperatureControl") return "Целевая температура:";
+    if (operation_type == "CO2Control") return "Целевой уровень CO₂:";
     return "Эффект операции:";
 }
 
@@ -395,24 +328,69 @@ void populate_equipment_options(const Greenhouse& greenhouse, QComboBox* equipme
                                 const QFormLayout* form) {
     const QString operation_type = type_box->currentData().toString();
     const QString required_type = required_equipment_type(operation_type);
-    const bool uses_effect = operation_type == "Watering" || operation_type == "Fertilizer";
-    effect_spin->setValue(operation_type == "Fertilizer" ? 5.0 : 20.0);
+    const bool uses_effect = operation_type == "Watering" || operation_type == "Fertilizer" ||
+        operation_type == "TemperatureControl" || operation_type == "CO2Control";
+    effect_spin->setRange(operation_type == "CO2Control" ? 300.0 :
+        (operation_type == "TemperatureControl" ? 5.0 :
+        ((operation_type == "Fertilizer" || operation_type == "Watering") ? 0.01 : 0.1)),
+        operation_type == "CO2Control" ? 2000.0 :
+        (operation_type == "TemperatureControl" ? 40.0 :
+        ((operation_type == "Fertilizer" || operation_type == "Watering") ? 100000.0 : 100.0)));
+    effect_spin->setDecimals(operation_type == "CO2Control" ? 0 : 2);
+    effect_spin->setSuffix(operation_type == "Fertilizer" ? " кг/растение" :
+        (operation_type == "Watering" ? " л / % влажности" :
+        (operation_type == "TemperatureControl" ? " °C" :
+        (operation_type == "CO2Control" ? " ppm" : " %"))));
+    effect_spin->setReadOnly(operation_type == "Fertilizer" || operation_type == "Watering");
+    effect_spin->setValue(operation_type == "Fertilizer" ? 0.10 :
+        (operation_type == "TemperatureControl" ? 22.0 :
+        (operation_type == "CO2Control" ? 800.0 : 20.0)));
     effect_spin->setToolTip(operation_type == "Fertilizer"
-        ? "Дополнительное количество часов роста для растений на грядке."
-        : "На сколько процентных пунктов увеличить влажность грядки.");
-    if (QLabel* label = qobject_cast<QLabel*>(form->labelForField(effect_spin))) {
+        ? "Доза задаётся в настройках дозатора; 1 кг соответствует 1 часу ускорения роста."
+        : (operation_type == "Watering" ? "Доза и повышение влажности определяются расходом выбранной системы полива."
+        : (operation_type == "TemperatureControl" ? "Целевая температура выбранной грядки."
+        : (operation_type == "CO2Control" ? "Целевая концентрация CO₂ выбранной грядки."
+        : "На сколько процентных пунктов изменить характеристику грядки."))));
+    if (QLabel* label = qobject_cast<QLabel*>(form->labelForField(effect_spin)))
         label->setText(operation_effect_label(operation_type));
-    }
     effect_spin->setVisible(uses_effect);
     if (QWidget* label = form->labelForField(effect_spin)) label->setVisible(uses_effect);
 
     equipment_box->clear();
+    if (operation_type == "CO2Control") {
+        const bool generator_available = std::any_of(
+            greenhouse.get_equipment_collection().begin(), greenhouse.get_equipment_collection().end(),
+            [](const std::unique_ptr<Equipment>& equipment) {
+                const auto* generator = equipment ? dynamic_cast<const CO2_generator*>(equipment.get()) : nullptr;
+                return generator && !generator->get_is_broken() && !generator->get_repair_in_progress();
+            });
+        if (!generator_available) {
+            equipment_box->addItem("Нет генератора CO₂ — операция недоступна", -1);
+            return;
+        }
+    }
     for (std::size_t index = 0; index < greenhouse.get_equipment_count(); ++index) {
         const Equipment* equipment = greenhouse.get_equipment(index);
-        if (equipment == nullptr || QString::fromStdString(equipment->get_type()) != required_type) continue;
+        if (equipment == nullptr || QString::fromStdString(equipment->get_type()) != required_type ||
+            equipment->get_is_broken() || equipment->get_repair_in_progress()) continue;
         equipment_box->addItem(QString::fromStdString(equipment->get_name()) +
             QString(" (%1)").arg(QString::fromStdString(equipment->get_type())),
             static_cast<int>(index));
+    }
+    if (equipment_box->count() == 0) {
+        equipment_box->addItem("Нет подходящего оборудования — операция недоступна", -1);
+        return;
+    }
+    if (operation_type == "Fertilizer" || operation_type == "Watering") {
+        const int selected_index = equipment_box->currentData().toInt();
+        const Equipment* selected = selected_index >= 0
+            ? greenhouse.get_equipment(static_cast<std::size_t>(selected_index)) : nullptr;
+        const auto* dispenser = operation_type == "Fertilizer"
+            ? dynamic_cast<const Fertilizer_equipment*>(selected) : nullptr;
+        const auto* pump = operation_type == "Watering"
+            ? dynamic_cast<const Watering_equipment*>(selected) : nullptr;
+        effect_spin->setValue(dispenser ? dispenser->get_resource_consumption()
+            : (pump ? pump->get_resource_consumption() : 0.0));
     }
 }
 }
@@ -486,14 +464,14 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
     type_box->addItem("Автовыключение освещения", "LightingOff");
     type_box->addItem("Автовключение вентиляции", "VentilationOn");
     type_box->addItem("Автовыключение вентиляции", "VentilationOff");
+    type_box->addItem("Настройка температуры грядки", "TemperatureControl");
+    type_box->addItem("Настройка уровня CO₂ грядки", "CO2Control");
 
     auto* bed_box = make_parent_owned<QComboBox>(&dialog);
     int selected_bed_index = 0;
     for (std::size_t i = 0; i < window.state().model.greenhouse_->get_bed_count(); ++i) {
         const Bed* bed = window.state().model.greenhouse_->get_bed(i);
-        bed_box->addItem(QString("Грядка %1 (рядов: %2)")
-                            .arg(static_cast<qulonglong>(i + 1))
-                            .arg(bed ? bed->get_numb_row() : 0),
+        bed_box->addItem(QString("Грядка %1").arg(static_cast<qulonglong>(i + 1)),
                         static_cast<int>(i));
         if (bed == window.state().model.current_selected_bed_) selected_bed_index = static_cast<int>(i);
     }
@@ -504,8 +482,8 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
     first_run_spin->setRange(0.0, 720.0);
     first_run_spin->setDecimals(2);
     first_run_spin->setValue(0.0);
-    first_run_spin->setSuffix(" ч после запуска");
-    first_run_spin->setToolTip("Через сколько игровых часов выполнить операцию первый раз.");
+    first_run_spin->setSuffix(" ч до следующего применения");
+    first_run_spin->setToolTip("Через сколько игровых часов выполнить операцию после её включения.");
 
     auto* interval_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
     interval_spin->setRange(1.0, 720.0);
@@ -536,20 +514,31 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
     form->addRow("Тип операции:", type_box);
     form->addRow("Целевая грядка:", bed_box);
     form->addRow("Оборудование:", equipment_box);
-    form->addRow("Первый запуск:", first_run_spin);
+    form->addRow("До следующего применения:", first_run_spin);
     form->addRow("Частота повторения:", interval_spin);
     form->addRow("Приоритет (0–100):", priority_spin);
-    form->addRow("Расчётные затраты:", energy_spin);
+    // Затраты энергии рассчитываются автоматически по выбранному оборудованию.
     form->addRow("Эффект операции:", effect_spin);
 
-    const auto update_energy_estimate = [&window, equipment_box, bed_box, energy_spin]() {
-        const int equipment_index = equipment_box->currentData().toInt();
+    const auto update_energy_estimate = [&window, equipment_box, bed_box, type_box, effect_spin, energy_spin]() {
+        const int equipment_index = equipment_box->currentIndex() >= 0
+            ? equipment_box->currentData().toInt() : -1;
         const int bed_index = bed_box->currentData().toInt();
-        const Equipment* equipment = equipment_index >= 0 ? window.state().model.greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index)) : nullptr;
-        const Bed* bed = bed_index >= 0 ? window.state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index)) : nullptr;
+        const Equipment* equipment = equipment_index >= 0
+            ? window.state().model.greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index)) : nullptr;
+        const Bed* bed = bed_index >= 0
+            ? window.state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index)) : nullptr;
         const double plants = bed ? static_cast<double>(bed->get_plant_count()) : 0.0;
         const double load_factor = 1.0 + plants * 0.01;
         energy_spin->setValue(equipment ? equipment->get_energy_requirement() * load_factor : 0.0);
+        const QString operation_type = type_box->currentData().toString();
+        if (equipment && operation_type == "Fertilizer") {
+            if (const auto* dispenser = dynamic_cast<const Fertilizer_equipment*>(equipment))
+                effect_spin->setValue(dispenser->get_resource_consumption());
+        } else if (equipment && operation_type == "Watering") {
+            if (const auto* pump = dynamic_cast<const Watering_equipment*>(equipment))
+                effect_spin->setValue(pump->get_resource_consumption());
+        }
     };
     const auto update_equipment_options = [&]() {
         populate_equipment_options(*window.state().model.greenhouse_, equipment_box, type_box, effect_spin, form);
@@ -574,7 +563,7 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
             return;
         }
         if (first_run_spin->value() > 720.0 || interval_spin->value() < 1.0 || interval_spin->value() > 720.0) {
-            QMessageBox::warning(&dialog, "Неверное расписание", "Первый запуск: от 0 до 720 игровых часов. Повторение: от 1 до 720 игровых часов.");
+            QMessageBox::warning(&dialog, "Неверное расписание", "До следующего применения: от 0 до 720 игровых часов. Повторение: от 1 до 720 игровых часов.");
             return;
         }
         dialog.accept();
@@ -593,8 +582,9 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
     }
 
     const int equipment_index = equipment_box->currentData().toInt();
-    if (equipment_index < 0 || !window.state().model.greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index))) {
-        QMessageBox::warning(&window, "Не выбрано оборудование", "Для автооперации необходимо выбрать подходящее оборудование.");
+    if (equipment_index < 0 || static_cast<std::size_t>(equipment_index) >= window.state().model.greenhouse_->get_equipment_count() ||
+        !window.state().model.greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index))) {
+        QMessageBox::warning(&window, "Нет подходящего оборудования", "Для выбранного типа автооперации необходимо добавить на теплицу совместимое оборудование. Операция не создана.");
         return;
     }
 

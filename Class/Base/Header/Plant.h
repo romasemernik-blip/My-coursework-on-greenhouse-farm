@@ -50,5 +50,5 @@ public:
     void set_stage(Growth_stage value);
     void set_stage_progress(double value);
     void set_stage_duration(double value);
-    void update(double dt, double bed_moisture, double bed_ph, double light_intensity, double bed_co2, double weather_factor = 1.0);
+    void update(double dt, double bed_moisture, double bed_ph, double light_intensity, double bed_co2, double weather_factor = 1.0, double bed_temperature = 20.0);
 };

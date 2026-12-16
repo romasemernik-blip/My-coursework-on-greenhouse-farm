@@ -22,13 +22,8 @@ void Bed_care_service::fertilize_bed(Bed& bed, double ph_delta) const {
     if (next_ph > maximum_soil_ph)
         throw Invalid_argument_exception("fertilizer", "Удобрение заблокировано: pH не может превышать 14.0");
     bed.set_soil_ph(next_ph);
-    // Удобрение даёт растениям дополнительный эквивалент времени роста.
-    constexpr double growth_boost_hours = 18.0;
-    for (std::size_t i = 0; i < bed.get_plant_count(); ++i) {
-        Plant* plant = bed.get_plant(i);
-        if (plant && !plant->get_is_dead() && !plant->get_is_mature())
-            plant->accelerate_growth(growth_boost_hours);
-    }
+    // Ускорение роста рассчитывается вызывающей операцией из фактической
+    // дозы удобрения (1 кг = 1 игровой час), а не фиксированной прибавкой.
 }
 std::size_t Bed_care_service::collect_mature(Bed& bed, Storage& storage, double amount_per_plant,
         const std::function<void(Plant*)>& before_remove) const {
@@ -65,10 +60,11 @@ std::size_t Bed_care_service::remove_dead(Bed& bed, const std::function<void(Pla
     return removed;
 }
 void Bed_care_service::water_plant(Bed& bed, Plant&, double delta) const { water_bed(bed, delta); }
-void Bed_care_service::fertilize_plant(Bed&, Plant& plant, double health_delta, double readiness_delta) const {
+void Bed_care_service::fertilize_plant(Bed&, Plant& plant, double health_delta, double growth_hours) const {
+    if (!std::isfinite(growth_hours) || growth_hours < 0.0)
+        throw Invalid_argument_exception("fertilizer_growth", "Ускорение роста должно быть конечным и неотрицательным.");
     plant.heal(health_delta);
-    plant.accelerate_growth(18.0);
-    (void)readiness_delta;
+    plant.accelerate_growth(growth_hours);
 }
 void Bed_care_service::collect_plant(Bed& bed, std::size_t index, Storage& storage, double amount,
         const std::function<void(Plant*)>& before_remove) const {

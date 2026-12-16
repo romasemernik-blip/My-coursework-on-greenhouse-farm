@@ -199,8 +199,8 @@ void refresh_selected_bed_widgets(MainWindowState& state) {
     if (state.widgets.environment_indicators_ != nullptr) {
         const Bed& bed = *state.model.current_selected_bed_;
         state.widgets.environment_indicators_->set_values(
-            bed.get_lighting_on() ? bed.get_light_intensity() : 0.0,
-            bed.get_moisture(), bed.get_soil_ph(), bed.get_co2_level());
+            bed.get_light_intensity(), bed.get_moisture(), bed.get_soil_ph(),
+            bed.get_co2_level(), bed.get_temperature());
     }
 }
 }

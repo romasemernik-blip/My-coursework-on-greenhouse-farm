@@ -65,7 +65,10 @@ void Plant::advance_stage(double dt) {
 void Plant::accelerate_growth(double hours) {
     if (!std::isfinite(hours) || hours < 0.0)
         throw Invalid_argument_exception("growth_boost", "must be finite and non-negative");
-    if (!get_is_dead() && !get_is_mature()) advance_stage(hours);
+    if (get_is_dead() || get_is_mature() || hours == 0.0) return;
+    const double effective_hours = std::min(hours, get_hours_until_mature());
+    advance_stage(hours);
+    height_ += 0.01 * effective_hours;
 }
 
 void Plant::kill() {
@@ -93,7 +96,7 @@ void Plant::heal(double amount) {
         current_health_ = 100.0;
 }
 
-void Plant::update(double dt, double bed_moisture, double bed_ph, double light_intensity, double bed_co2, double weather_factor) {
+void Plant::update(double dt, double bed_moisture, double bed_ph, double light_intensity, double bed_co2, double weather_factor, double bed_temperature) {
     if (get_is_dead()) return;
 
     if (!std::isfinite(dt) || dt <= 0.0) return;
@@ -108,13 +111,16 @@ void Plant::update(double dt, double bed_moisture, double bed_ph, double light_i
     const double light_ratio = light_intensity / std::max(1.0, get_optimal_light_intensity());
     const double light_factor = std::clamp(light_ratio, 0.0, 1.0);
     const double co2_factor = std::clamp(bed_co2 / std::max(1.0, optimal_co2_), 0.25, 1.0);
+    const double temperature_deviation = std::abs(bed_temperature - optimal_temperature_);
+    const double temperature_factor = std::clamp(1.0 - temperature_deviation / 20.0, 0.0, 1.0);
     const bool waterlogging = bed_moisture > std::min(99.0, optimal_humidity_ * (potato ? 2.20 : 2.00));
     const bool severe_drought = bed_moisture < std::max(2.0, optimal_humidity_ * (potato ? 0.06 : 0.10));
     const bool toxic_ph = ph_deviation > (potato ? 5.0 : 4.5);
     const bool light_starvation = light_ratio < (potato ? 0.025 : 0.04);
+    const bool temperature_extreme = temperature_deviation > 18.0;
     const int severe_stressors = static_cast<int>(waterlogging) + static_cast<int>(severe_drought) +
-                                 static_cast<int>(toxic_ph) + static_cast<int>(light_starvation);
-    const double condition = moisture_factor * ph_factor * light_factor * co2_factor;
+                                 static_cast<int>(toxic_ph) + static_cast<int>(light_starvation) + static_cast<int>(temperature_extreme);
+    const double condition = moisture_factor * ph_factor * light_factor * co2_factor * temperature_factor;
     if (severe_stressors > 0) {
         damage(((potato ? 0.12 : 0.16) + 0.16 * severe_stressors + (waterlogging ? 0.08 : 0.0)) * dt);
     } else if (condition < 0.32) {

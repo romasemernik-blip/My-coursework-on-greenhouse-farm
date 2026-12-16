@@ -2,6 +2,10 @@
 #include "Class/Exception/Header/All_exception.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Solar_panel.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Humidity_sensor.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Air_conditioner.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_regulator.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_generator.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"  
 #include "Class/Inheritor/Equipment/Header/Permanent_Equipment.h"
 #include <cmath>
 #include <algorithm>
@@ -84,6 +88,11 @@ void Greenhouse::add_bed(std::unique_ptr<Bed> bed) {
 
     const double bed_length = bed->get_length();
     const double bed_width = bed->get_width();
+    const double bed_area = bed_length * bed_width;
+    if (!std::isfinite(bed_area) || bed_area >= 64.0) {
+        throw Invalid_argument_exception("bed_area",
+            "Общая площадь грядки должна быть строго меньше 64 м².");
+    }
     if (bed_length <= 0.0 || bed_width <= 0.0 ||
         bed_length > length_ || bed_width > width_) {
         throw Invalid_argument_exception("bed_dimensions", "Размеры грядки должны помещаться в теплицу.");
@@ -191,17 +200,25 @@ void Greenhouse::update(double dt, bool global_light_on) {
     if (dt > 0.0) {
         for (const auto& equipment : equipment_) {
             if (!equipment || equipment->get_is_broken() || equipment->get_repair_in_progress()) continue;
-            if (const auto* permanent = dynamic_cast<const Permanent_equipment*>(equipment.get());
-                permanent && !permanent->get_is_on()) {
+            const auto* permanent = dynamic_cast<const Permanent_equipment*>(equipment.get());
+            if (!permanent) continue;
+            if (!permanent->get_is_on()) {
                 // Пассивное старение: около 1% износа за 200 игровых часов.
                 equipment->apply_wear(dt * 0.005);
+                continue;
             }
-            const auto* panel = dynamic_cast<const Solar_panel*>(equipment.get());
-            if (panel && panel->get_is_on() && !panel->get_is_broken() &&
-                !panel->get_repair_in_progress()) {
+            if (const auto* panel = dynamic_cast<const Solar_panel*>(equipment.get())) {
                 restore_energy(panel->get_generation_rate() * dt);
-                equipment->apply_wear(dt * 0.002);
+            } else {
+                const double energy_cost = equipment->get_energy_requirement() * dt;
+                if (energy_cost > current_energy_ + 1e-9) {
+                    equipment->turn_off();
+                    continue;
+                }
+                consume_energy(energy_cost);
             }
+            // Любое включённое постоянное оборудование постепенно изнашивается.
+            equipment->apply_wear(dt * 0.002);
         }
     }
     double average_moisture = 0.0;
@@ -216,5 +233,45 @@ void Greenhouse::update(double dt, bool global_light_on) {
             sensor->read();
         }
     }
-    for (const auto& bed : beds_) bed->update(dt);
+    // Активные устройства постепенно изменяют среду грядки.
+    // Датчики здесь ничего не меняют: они только измеряют фактические значения.
+    for (const auto& bed : beds_) {
+        if (!bed) continue;
+        for (const auto& equipment : equipment_) {
+            if (!equipment || !equipment->get_is_on() || equipment->get_is_broken() ||
+                equipment->get_repair_in_progress()) continue;
+
+            if (const auto* conditioner = dynamic_cast<const Air_conditioner*>(equipment.get())) {
+                const double difference = bed->get_target_temperature() - bed->get_temperature();
+                const double step = std::clamp(difference, -0.5 * dt, 0.5 * dt);
+                bed->set_temperature(bed->get_temperature() + step);
+            } else if (const auto* regulator = dynamic_cast<const CO2_regulator*>(equipment.get())) {
+                // Регулятор удерживает заданный предел и снижает избыток CO₂;
+                // повышение концентрации выполняет отдельный генератор.
+                const double excess = bed->get_co2_level() - bed->get_target_co2();
+                if (excess > 0.0)
+                    bed->set_co2_level(std::max(bed->get_target_co2(), bed->get_co2_level() - 80.0 * dt));
+            } else if (const auto* generator = dynamic_cast<const CO2_generator*>(equipment.get())) {
+                const bool regulator_active = std::any_of(equipment_.begin(), equipment_.end(),
+                    [](const std::unique_ptr<Equipment>& candidate) {
+                        const auto* regulator = candidate ? dynamic_cast<const CO2_regulator*>(candidate.get()) : nullptr;
+                        return regulator && regulator->get_is_on() && !regulator->get_is_broken() &&
+                               !regulator->get_repair_in_progress();
+                    });
+                if (!regulator_active) continue;
+                const double ceiling = bed->get_target_co2();
+                if (bed->get_co2_level() < ceiling) {
+                    const double increase = std::min(generator->get_generation_rate() * dt,
+                                                     ceiling - bed->get_co2_level());
+                    bed->set_co2_level(bed->get_co2_level() + increase);
+                }
+            } else if (dynamic_cast<const Ventilation_equipment*>(equipment.get())) {
+                const double co2_difference = 420.0 - bed->get_co2_level();
+                bed->set_co2_level(std::max(0.0, bed->get_co2_level() +
+                    std::clamp(co2_difference, -25.0 * dt, 25.0 * dt)));
+                bed->set_moisture(std::max(0.0, bed->get_moisture() - 0.15 * dt));
+            }
+        }
+        bed->update(dt);
+    }
 }
