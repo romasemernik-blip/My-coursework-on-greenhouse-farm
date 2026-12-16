@@ -119,14 +119,14 @@ private:
 }
 
 void MainWindowCore::show_selected_plant(int row) {
-    if (state_.model.greenhouse_ == nullptr || row < 0) return;
-    const QListWidgetItem* item = state_.widgets.plant_catalog_widget_->item(row);
+    if (state().model.greenhouse_ == nullptr || row < 0) return;
+    const QListWidgetItem* item = state().widgets.plant_catalog_widget_->item(row);
     if (item == nullptr) return;
     const int bed_index = item->data(Qt::UserRole).toInt();
     const int plant_index = item->data(Qt::UserRole + 1).toInt();
     if (bed_index < 0 || plant_index < 0 ||
-        static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) return;
-    const Bed* bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+        static_cast<std::size_t>(bed_index) >= state().model.greenhouse_->get_bed_count()) return;
+    const Bed* bed = state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
     const Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
         ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
     if (plant == nullptr) return;
@@ -149,7 +149,7 @@ void MainWindowCore::show_selected_plant(int row) {
     }
     const QString progress = QString::number(
         std::clamp(plant->get_stage_progress() * 100.0, 0.0, 100.0), 'f', 1);
-    state_.widgets.plant_details_label_->setText(QString(
+    state().widgets.plant_details_label_->setText(QString(
         "<div style='font-size:19px;font-weight:700;color:#203b2a'>%1</div>"
         "<div style='margin:5px 0 12px;color:%2;font-weight:700'>● %3</div>"
         "<table width='100%' cellspacing='7'>"
@@ -174,11 +174,11 @@ void MainWindowCore::show_selected_plant(int row) {
         .arg(plant->get_culture_growth_speed(), 0, 'f', 2)
         .arg(plant->get_occupied_area(), 0, 'f', 2));
 
-    if (state_.widgets.plant_collect_button_ != nullptr) {
-        state_.widgets.plant_collect_button_->setEnabled(plant->get_is_mature() && !plant->get_is_dead());
+    if (state().widgets.plant_collect_button_ != nullptr) {
+        state().widgets.plant_collect_button_->setEnabled(plant->get_is_mature() && !plant->get_is_dead());
     }
-    if (state_.widgets.plant_remove_button_ != nullptr) {
-        state_.widgets.plant_remove_button_->setEnabled(plant->get_is_dead());
+    if (state().widgets.plant_remove_button_ != nullptr) {
+        state().widgets.plant_remove_button_->setEnabled(plant->get_is_dead());
     }
     const QString visual_id = QString::fromStdString(plant->get_visual_id());
     QString suffix = "_begin.jpg";
@@ -187,7 +187,7 @@ void MainWindowCore::show_selected_plant(int row) {
     } else if (plant->get_is_mature()) {
         suffix = "_adult.jpg";
     }
-    QString image_path = QDir(state_.paths.current_save_folder_).filePath(
+    QString image_path = QDir(state().paths.current_save_folder_).filePath(
         "visuals/plants/" + visual_id + "/" + visual_id + suffix);
     if (!QFileInfo::exists(image_path)) {
         image_path = QDir(QCoreApplication::applicationDirPath()).filePath(
@@ -195,23 +195,23 @@ void MainWindowCore::show_selected_plant(int row) {
     }
     const QPixmap pixmap(image_path);
     if (!pixmap.isNull()) {
-        state_.widgets.plant_visual_label_->setPixmap(
+        state().widgets.plant_visual_label_->setPixmap(
             pixmap.scaled(640, 480, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     } else {
-        state_.widgets.plant_visual_label_->setPixmap(QPixmap());
-        state_.widgets.plant_visual_label_->setText("Изображение растения не найдено");
+        state().widgets.plant_visual_label_->setPixmap(QPixmap());
+        state().widgets.plant_visual_label_->setText("Изображение растения не найдено");
     }
 }
 
 void MainWindowCore::collect_selected_plant() {
-    const QListWidgetItem* item = state_.widgets.plant_catalog_widget_
-        ? state_.widgets.plant_catalog_widget_->currentItem() : nullptr;
-    if (state_.model.greenhouse_ == nullptr || item == nullptr) return;
+    const QListWidgetItem* item = state().widgets.plant_catalog_widget_
+        ? state().widgets.plant_catalog_widget_->currentItem() : nullptr;
+    if (state().model.greenhouse_ == nullptr || item == nullptr) return;
     const int bed_index = item->data(Qt::UserRole).toInt();
     const int plant_index = item->data(Qt::UserRole + 1).toInt();
     if (bed_index < 0 || plant_index < 0 ||
-        static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) return;
-    Bed* bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+        static_cast<std::size_t>(bed_index) >= state().model.greenhouse_->get_bed_count()) return;
+    Bed* bed = state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
     const Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
         ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
     if (plant == nullptr || !plant->get_is_mature() || plant->get_is_dead()) return;
@@ -223,7 +223,7 @@ void MainWindowCore::collect_selected_plant() {
     const QString type = QString::fromStdString(plant->get_type());
     try {
         Bed_care_service{}.collect_plant(*bed, static_cast<std::size_t>(plant_index),
-            state_.model.storage_, 1.5, [](Plant*) {
+            state().model.storage_, 1.5, [](Plant*) {
                 // The owning view refreshes after the batch operation.
             });
         log(QString("Собрано растение «%1» из вкладки «Растения».").arg(type));
@@ -239,14 +239,14 @@ void MainWindowCore::collect_selected_plant() {
 }
 
 void MainWindowCore::remove_selected_plant() {
-    const QListWidgetItem* item = state_.widgets.plant_catalog_widget_
-        ? state_.widgets.plant_catalog_widget_->currentItem() : nullptr;
-    if (state_.model.greenhouse_ == nullptr || item == nullptr) return;
+    const QListWidgetItem* item = state().widgets.plant_catalog_widget_
+        ? state().widgets.plant_catalog_widget_->currentItem() : nullptr;
+    if (state().model.greenhouse_ == nullptr || item == nullptr) return;
     const int bed_index = item->data(Qt::UserRole).toInt();
     const int plant_index = item->data(Qt::UserRole + 1).toInt();
     if (bed_index < 0 || plant_index < 0 ||
-        static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) return;
-    Bed* bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+        static_cast<std::size_t>(bed_index) >= state().model.greenhouse_->get_bed_count()) return;
+    Bed* bed = state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
     const Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
         ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
     if (plant == nullptr || !plant->get_is_dead()) return;
@@ -262,8 +262,8 @@ void MainWindowCore::remove_selected_plant() {
 
 void MainWindowCore::create_warehouse() {
     const Human* current = nullptr;
-    for (const auto& person : state_.model.humans_) {
-        if (person && QString::fromStdString(person->get_full_name()) == state_.model.current_operator_name_) {
+    for (const auto& person : state().model.humans_) {
+        if (person && QString::fromStdString(person->get_full_name()) == state().model.current_operator_name_) {
             current = person.get();
             break;
         }
@@ -299,7 +299,7 @@ void MainWindowCore::create_warehouse() {
         QMessageBox::warning(this, "Не указано название", "Введите название нового склада.");
         return;
     }
-    for (const auto& warehouse : state_.model.additional_warehouses_) {
+    for (const auto& warehouse : state().model.additional_warehouses_) {
         if (warehouse.name.compare(name, Qt::CaseInsensitive) == 0) {
             QMessageBox::warning(this, "Склад уже существует", "Склад с таким названием уже добавлен во вкладки.");
             return;
@@ -312,7 +312,7 @@ void MainWindowCore::create_warehouse() {
     MainWindowWarehouse warehouse;
     warehouse.name = name;
     warehouse.storage = Storage(capacity);
-    auto* page = make_parent_owned<QWidget>(state_.widgets.warehouses_tabs_);
+    auto* page = make_parent_owned<QWidget>(state().widgets.warehouses_tabs_);
     auto* layout = make_parent_owned<QVBoxLayout>(page);
     warehouse.capacity_label = make_parent_owned<QLabel>(QString("%1: 0 / %2 кг").arg(name).arg(capacity, 0, 'f', 1), page);
     auto* filter = make_parent_owned<QLineEdit>(page);
@@ -325,9 +325,9 @@ void MainWindowCore::create_warehouse() {
         for (int i = 0; i < list->count(); ++i)
             list->item(i)->setHidden(!list->item(i)->text().contains(value.trimmed(), Qt::CaseInsensitive));
     });
-    state_.widgets.warehouses_tabs_->addTab(page, name);
-    state_.widgets.warehouses_tabs_->setCurrentWidget(page);
-    state_.model.additional_warehouses_.push_back(std::move(warehouse));
+    state().widgets.warehouses_tabs_->addTab(page, name);
+    state().widgets.warehouses_tabs_->setCurrentWidget(page);
+    state().model.additional_warehouses_.push_back(std::move(warehouse));
     save_current_data(false);
     log(QString("Создан склад «%1» вместимостью %2 кг и добавлен отдельной вкладкой.").arg(name).arg(capacity));
 }
@@ -407,25 +407,25 @@ void MainWindowCore::setup_ui() {
     auto* btn_switch_greenhouse = make_parent_owned<QPushButton>("Выбрать теплицу", this);
     btn_switch_greenhouse->setObjectName("btn_switch_greenhouse");
 
-    state_.widgets.operator_label_ = make_parent_owned<QLabel>("Текущий оператор: Не выбран", this);
-    state_.widgets.operator_label_->setStyleSheet("font-weight: bold; color: #2c3e50;");
+    state().widgets.operator_label_ = make_parent_owned<QLabel>("Текущий оператор: Не выбран", this);
+    state().widgets.operator_label_->setStyleSheet("font-weight: bold; color: #2c3e50;");
     auto* btn_switch_operator = make_parent_owned<QPushButton>("Сменить оператора", this);
     btn_switch_operator->setObjectName("btn_switch_operator");
-    left_layout->addWidget(state_.widgets.operator_label_);
-    state_.widgets.weather_visual_label_ = make_parent_owned<QLabel>("Погода не определена", this);
-    state_.widgets.weather_visual_label_->setMinimumHeight(72);
-    state_.widgets.weather_visual_label_->setAlignment(Qt::AlignCenter);
-    state_.widgets.weather_visual_label_->setScaledContents(false);
-    left_layout->addWidget(state_.widgets.weather_visual_label_);
+    left_layout->addWidget(state().widgets.operator_label_);
+    state().widgets.weather_visual_label_ = make_parent_owned<QLabel>("Погода не определена", this);
+    state().widgets.weather_visual_label_->setMinimumHeight(72);
+    state().widgets.weather_visual_label_->setAlignment(Qt::AlignCenter);
+    state().widgets.weather_visual_label_->setScaledContents(false);
+    left_layout->addWidget(state().widgets.weather_visual_label_);
     left_layout->addWidget(btn_switch_operator);
     auto* btn_edit_operator_profile = make_parent_owned<QPushButton>("Изменить профиль оператора", this);
     btn_edit_operator_profile->setObjectName("btn_edit_operator_profile");
     left_layout->addWidget(btn_edit_operator_profile);
     connect(btn_edit_operator_profile, &QPushButton::clicked, this, [this]() {
-        for (std::size_t i = 0; i < state_.model.humans_.size(); ++i) {
-            const Human* person = state_.model.humans_[i].get();
+        for (std::size_t i = 0; i < state().model.humans_.size(); ++i) {
+            const Human* person = state().model.humans_[i].get();
             if (person && person->get_role() == "Operator" &&
-                QString::fromStdString(person->get_full_name()) == state_.model.current_operator_name_) {
+                QString::fromStdString(person->get_full_name()) == state().model.current_operator_name_) {
                 QMetaObject::invokeMethod(this, "on_edit_human_clicked", Qt::DirectConnection,
                     Q_ARG(int, static_cast<int>(i)));
                 return;
@@ -438,28 +438,28 @@ void MainWindowCore::setup_ui() {
     // в layout. Обращение к tree_widget_ до make_parent_owned приводило
     // к разыменованию nullptr и аварийному завершению при запуске.
     // Дерево отображается в общей левой панели приложения.
-    state_.widgets.tree_widget_ = make_parent_owned<QTreeWidget>(this);
-    state_.widgets.tree_widget_->setObjectName("tree_widget");
-    state_.widgets.tree_widget_->setHeaderLabel("СТРУКТУРА ТЕПЛИЦЫ · выберите грядку");
-    state_.widgets.tree_widget_->setMinimumHeight(260);
-    state_.widgets.tree_widget_->setStyleSheet("QTreeWidget { background:#f3f8f2; border:2px solid #91b69a; border-radius:10px; font-size:11pt; } QTreeWidget::item { min-height:30px; padding:4px; } QTreeWidget::item:selected { background:#d5ead8; color:#1e4b2d; font-weight:700; }");
+    state().widgets.tree_widget_ = make_parent_owned<QTreeWidget>(this);
+    state().widgets.tree_widget_->setObjectName("tree_widget");
+    state().widgets.tree_widget_->setHeaderLabel("СТРУКТУРА ТЕПЛИЦЫ · выберите грядку");
+    state().widgets.tree_widget_->setMinimumHeight(260);
+    state().widgets.tree_widget_->setStyleSheet("QTreeWidget { background:#f3f8f2; border:2px solid #91b69a; border-radius:10px; font-size:11pt; } QTreeWidget::item { min-height:30px; padding:4px; } QTreeWidget::item:selected { background:#d5ead8; color:#1e4b2d; font-weight:700; }");
 
     // Дерево грядок постоянно находится слева на общей панели.
-    left_layout->addWidget(state_.widgets.tree_widget_, 1);
+    left_layout->addWidget(state().widgets.tree_widget_, 1);
 
     // Компактная панель времени и журнала находится под деревом.
-    state_.widgets.bottom_panel_ = make_parent_owned<BottomPanelWidget>(this);
-    state_.widgets.bottom_panel_->setMinimumHeight(145);
-    state_.widgets.bottom_panel_->setMaximumHeight(165);
-    left_layout->addWidget(state_.widgets.bottom_panel_, 0);
+    state().widgets.bottom_panel_ = make_parent_owned<BottomPanelWidget>(this);
+    state().widgets.bottom_panel_->setMinimumHeight(145);
+    state().widgets.bottom_panel_->setMaximumHeight(165);
+    left_layout->addWidget(state().widgets.bottom_panel_, 0);
 
-    state_.widgets.environment_indicators_ = make_parent_owned<EnvironmentIndicatorsWidget>(this);
+    state().widgets.environment_indicators_ = make_parent_owned<EnvironmentIndicatorsWidget>(this);
     auto* right_panel = make_parent_owned<QWidget>(this);
     auto* right_layout = make_parent_owned<QVBoxLayout>(right_panel);
     right_layout->setContentsMargins(0,0,0,0);
-    right_layout->addWidget(state_.widgets.environment_indicators_);
-    state_.widgets.tab_widget_ = make_parent_owned<QTabWidget>(this);
-    right_layout->addWidget(state_.widgets.tab_widget_,1);
+    right_layout->addWidget(state().widgets.environment_indicators_);
+    state().widgets.tab_widget_ = make_parent_owned<QTabWidget>(this);
+    right_layout->addWidget(state().widgets.tab_widget_,1);
 
     auto* greenhouse_tab = make_parent_owned<QWidget>(this);
     auto* greenhouse_layout = make_parent_owned<QVBoxLayout>(greenhouse_tab);
@@ -478,28 +478,28 @@ void MainWindowCore::setup_ui() {
     auto* structure_title = make_parent_owned<QLabel>("Структура теплицы и грядки", greenhouse_tab);
     structure_title->setStyleSheet("font-size:14pt;font-weight:700;color:#294d37;padding:8px 2px 2px;");
     greenhouse_layout->addWidget(structure_title);
-    state_.widgets.greenhouse_summary_label_ = make_parent_owned<QLabel>("Сведения о теплице загружаются…", greenhouse_tab);
-    state_.widgets.greenhouse_summary_label_->setWordWrap(true);
-    state_.widgets.greenhouse_summary_label_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    state_.widgets.greenhouse_summary_label_->setMinimumHeight(140);
-    state_.widgets.greenhouse_summary_label_->setMaximumHeight(170);
-    state_.widgets.greenhouse_summary_label_->setStyleSheet("QLabel { background:#f4f8f3; border:1px solid #d5e2d5; border-radius:12px; padding:10px; color:#294d37; font-size:10pt; }");
-    greenhouse_layout->addWidget(state_.widgets.greenhouse_summary_label_);
+    state().widgets.greenhouse_summary_label_ = make_parent_owned<QLabel>("Сведения о теплице загружаются…", greenhouse_tab);
+    state().widgets.greenhouse_summary_label_->setWordWrap(true);
+    state().widgets.greenhouse_summary_label_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    state().widgets.greenhouse_summary_label_->setMinimumHeight(140);
+    state().widgets.greenhouse_summary_label_->setMaximumHeight(170);
+    state().widgets.greenhouse_summary_label_->setStyleSheet("QLabel { background:#f4f8f3; border:1px solid #d5e2d5; border-radius:12px; padding:10px; color:#294d37; font-size:10pt; }");
+    greenhouse_layout->addWidget(state().widgets.greenhouse_summary_label_);
 
     auto* greenhouse_area = make_parent_owned<QFrame>(greenhouse_tab);
     greenhouse_area->setFrameShape(QFrame::StyledPanel);
     greenhouse_area->setMinimumHeight(300);
     auto* greenhouse_area_layout = make_parent_owned<QVBoxLayout>(greenhouse_area);
     greenhouse_area_layout->setContentsMargins(0,0,0,0);
-    state_.widgets.greenhouse_area_map_ = make_parent_owned<GreenhouseOverviewMap>(
-        [this]() { return state_.model.greenhouse_; },
-        [this]() { return state_.model.current_selected_bed_; },
+    state().widgets.greenhouse_area_map_ = make_parent_owned<GreenhouseOverviewMap>(
+        [this]() { return state().model.greenhouse_; },
+        [this]() { return state().model.current_selected_bed_; },
         [this](int bed_index, bool context_menu) {
-            if (!state_.model.greenhouse_ || bed_index < 0 ||
-                static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) return;
-            state_.model.current_selected_bed_ = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+            if (!state().model.greenhouse_ || bed_index < 0 ||
+                static_cast<std::size_t>(bed_index) >= state().model.greenhouse_->get_bed_count()) return;
+            state().model.current_selected_bed_ = state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
             if (context_menu) {
-                QMenu menu(state_.widgets.greenhouse_area_map_);
+                QMenu menu(state().widgets.greenhouse_area_map_);
                 const QAction* change = menu.addAction("Сменить ответственного агронома");
                 if (const QAction* chosen = menu.exec(QCursor::pos()); chosen == change) {
                     // setup_ui() принадлежит MainWindowCore, а обработчик — MainWindow.
@@ -510,9 +510,9 @@ void MainWindowCore::setup_ui() {
             } else {
                 refresh_all_views();
             }
-            if (state_.widgets.greenhouse_area_map_) state_.widgets.greenhouse_area_map_->update();
+            if (state().widgets.greenhouse_area_map_) state().widgets.greenhouse_area_map_->update();
         }, greenhouse_area);
-    greenhouse_area_layout->addWidget(state_.widgets.greenhouse_area_map_, 1);
+    greenhouse_area_layout->addWidget(state().widgets.greenhouse_area_map_, 1);
     greenhouse_layout->addWidget(greenhouse_area, 1);
     auto* bed_management_row = make_parent_owned<QHBoxLayout>();
     auto* add_bed_button = make_parent_owned<QPushButton>("＋ Добавить грядку", greenhouse_tab);
@@ -528,79 +528,79 @@ void MainWindowCore::setup_ui() {
     connect(remove_bed_button, &QPushButton::clicked, this, [this]() {
         QMetaObject::invokeMethod(this, "on_remove_bed_clicked", Qt::DirectConnection);
     });
-    state_.widgets.tab_widget_->addTab(greenhouse_tab, "Теплица");
+    state().widgets.tab_widget_->addTab(greenhouse_tab, "Теплица");
 
-    state_.widgets.beds_widget_ = make_parent_owned<BedsWidget>(this);
-    state_.widgets.tab_widget_->addTab(state_.widgets.beds_widget_, "Грядка");
+    state().widgets.beds_widget_ = make_parent_owned<BedsWidget>(this);
+    state().widgets.tab_widget_->addTab(state().widgets.beds_widget_, "Грядка");
 
     auto* plant_tab = make_parent_owned<QWidget>(this);
     auto* plant_tab_layout = make_parent_owned<QHBoxLayout>(plant_tab);
     auto* plant_catalog_panel = make_parent_owned<QWidget>(plant_tab);
     auto* plant_catalog_layout = make_parent_owned<QVBoxLayout>(plant_catalog_panel);
     plant_catalog_layout->setContentsMargins(0,0,0,0);
-    state_.widgets.plant_filter_ = make_parent_owned<QLineEdit>(plant_catalog_panel);
-    state_.widgets.plant_filter_->setPlaceholderText("Найти растение, культуру или грядку…");
-    state_.widgets.plant_catalog_widget_ = make_parent_owned<QListWidget>(plant_catalog_panel);
-    state_.widgets.plant_catalog_widget_->setViewMode(QListView::ListMode);
-    state_.widgets.plant_catalog_widget_->setFlow(QListView::TopToBottom);
-    state_.widgets.plant_catalog_widget_->setWrapping(false);
-    state_.widgets.plant_catalog_widget_->setWordWrap(true);
-    state_.widgets.plant_catalog_widget_->setIconSize(QSize(64, 64));
-    state_.widgets.plant_catalog_widget_->setMovement(QListView::Static);
-    state_.widgets.plant_catalog_widget_->setResizeMode(QListView::Adjust);
-    state_.widgets.plant_catalog_widget_->setGridSize(QSize(340, 104));
-    state_.widgets.plant_catalog_widget_->setSpacing(10);
-    plant_catalog_layout->addWidget(state_.widgets.plant_filter_);
-    plant_catalog_layout->addWidget(state_.widgets.plant_catalog_widget_, 1);
-    state_.widgets.plant_catalog_widget_->setMinimumWidth(330);
-    state_.widgets.plant_catalog_widget_->setAlternatingRowColors(false);
-    state_.widgets.plant_catalog_widget_->setStyleSheet("QListWidget { background: #f3f7f2; border: 0; } QListWidget::item { background: #ffffff; border: 1px solid #dce7dc; border-radius: 12px; padding: 8px; margin: 3px; color: #24352b; } QListWidget::item:selected { background: #e4f1e4; border: 2px solid #6c9e72; color: #203b2a; }");
+    state().widgets.plant_filter_ = make_parent_owned<QLineEdit>(plant_catalog_panel);
+    state().widgets.plant_filter_->setPlaceholderText("Найти растение, культуру или грядку…");
+    state().widgets.plant_catalog_widget_ = make_parent_owned<QListWidget>(plant_catalog_panel);
+    state().widgets.plant_catalog_widget_->setViewMode(QListView::ListMode);
+    state().widgets.plant_catalog_widget_->setFlow(QListView::TopToBottom);
+    state().widgets.plant_catalog_widget_->setWrapping(false);
+    state().widgets.plant_catalog_widget_->setWordWrap(true);
+    state().widgets.plant_catalog_widget_->setIconSize(QSize(64, 64));
+    state().widgets.plant_catalog_widget_->setMovement(QListView::Static);
+    state().widgets.plant_catalog_widget_->setResizeMode(QListView::Adjust);
+    state().widgets.plant_catalog_widget_->setGridSize(QSize(340, 104));
+    state().widgets.plant_catalog_widget_->setSpacing(10);
+    plant_catalog_layout->addWidget(state().widgets.plant_filter_);
+    plant_catalog_layout->addWidget(state().widgets.plant_catalog_widget_, 1);
+    state().widgets.plant_catalog_widget_->setMinimumWidth(330);
+    state().widgets.plant_catalog_widget_->setAlternatingRowColors(false);
+    state().widgets.plant_catalog_widget_->setStyleSheet("QListWidget { background: #f3f7f2; border: 0; } QListWidget::item { background: #ffffff; border: 1px solid #dce7dc; border-radius: 12px; padding: 8px; margin: 3px; color: #24352b; } QListWidget::item:selected { background: #e4f1e4; border: 2px solid #6c9e72; color: #203b2a; }");
     auto* plant_info_panel = make_parent_owned<QWidget>(plant_tab);
     auto* plant_info_layout = make_parent_owned<QVBoxLayout>(plant_info_panel);
-    state_.widgets.plant_visual_label_ = make_parent_owned<QLabel>("Выберите растение", plant_info_panel);
-    state_.widgets.plant_visual_label_->setAlignment(Qt::AlignCenter);
-    state_.widgets.plant_visual_label_->setMinimumSize(380, 300);
-    state_.widgets.plant_visual_label_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    state_.widgets.plant_visual_label_->setStyleSheet("QLabel { background: #edf5ed; border: 1px solid #c8d9c8; border-radius: 14px; padding: 10px; color: #456; }");
-    state_.widgets.plant_visual_label_->setScaledContents(false);
-    state_.widgets.plant_details_label_ = make_parent_owned<QLabel>("<h2>Карточка растения</h2><p>Выберите растение в списке, чтобы увидеть его состояние, параметры и рекомендации.</p>", plant_info_panel);
-    state_.widgets.plant_details_label_->setWordWrap(true);
-    state_.widgets.plant_details_label_->setTextFormat(Qt::RichText);
-    state_.widgets.plant_details_label_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    state_.widgets.plant_details_label_->setStyleSheet("QLabel { background: #f7faf7; border: 1px solid #dce8dc; border-radius: 12px; padding: 14px; color: #24352b; }");
+    state().widgets.plant_visual_label_ = make_parent_owned<QLabel>("Выберите растение", plant_info_panel);
+    state().widgets.plant_visual_label_->setAlignment(Qt::AlignCenter);
+    state().widgets.plant_visual_label_->setMinimumSize(380, 300);
+    state().widgets.plant_visual_label_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    state().widgets.plant_visual_label_->setStyleSheet("QLabel { background: #edf5ed; border: 1px solid #c8d9c8; border-radius: 14px; padding: 10px; color: #456; }");
+    state().widgets.plant_visual_label_->setScaledContents(false);
+    state().widgets.plant_details_label_ = make_parent_owned<QLabel>("<h2>Карточка растения</h2><p>Выберите растение в списке, чтобы увидеть его состояние, параметры и рекомендации.</p>", plant_info_panel);
+    state().widgets.plant_details_label_->setWordWrap(true);
+    state().widgets.plant_details_label_->setTextFormat(Qt::RichText);
+    state().widgets.plant_details_label_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    state().widgets.plant_details_label_->setStyleSheet("QLabel { background: #f7faf7; border: 1px solid #dce8dc; border-radius: 12px; padding: 14px; color: #24352b; }");
     auto* plant_actions = make_parent_owned<QHBoxLayout>();
-    state_.widgets.plant_collect_button_ = make_parent_owned<QPushButton>("Собрать урожай", plant_info_panel);
-    state_.widgets.plant_remove_button_ = make_parent_owned<QPushButton>("Убрать погибшее", plant_info_panel);
-    state_.widgets.plant_collect_button_->setEnabled(false);
-    state_.widgets.plant_remove_button_->setEnabled(false);
-    state_.widgets.plant_collect_button_->setStyleSheet("QPushButton { background: #347b4b; color: white; padding: 9px 16px; border-radius: 8px; font-weight: 600; } QPushButton:disabled { background: #aab8ad; }");
-    state_.widgets.plant_remove_button_->setStyleSheet("QPushButton { background: #a64b45; color: white; padding: 9px 16px; border-radius: 8px; font-weight: 600; } QPushButton:disabled { background: #c6b1af; }");
-    plant_actions->addWidget(state_.widgets.plant_collect_button_);
-    plant_actions->addWidget(state_.widgets.plant_remove_button_);
+    state().widgets.plant_collect_button_ = make_parent_owned<QPushButton>("Собрать урожай", plant_info_panel);
+    state().widgets.plant_remove_button_ = make_parent_owned<QPushButton>("Убрать погибшее", plant_info_panel);
+    state().widgets.plant_collect_button_->setEnabled(false);
+    state().widgets.plant_remove_button_->setEnabled(false);
+    state().widgets.plant_collect_button_->setStyleSheet("QPushButton { background: #347b4b; color: white; padding: 9px 16px; border-radius: 8px; font-weight: 600; } QPushButton:disabled { background: #aab8ad; }");
+    state().widgets.plant_remove_button_->setStyleSheet("QPushButton { background: #a64b45; color: white; padding: 9px 16px; border-radius: 8px; font-weight: 600; } QPushButton:disabled { background: #c6b1af; }");
+    plant_actions->addWidget(state().widgets.plant_collect_button_);
+    plant_actions->addWidget(state().widgets.plant_remove_button_);
     plant_actions->addStretch(1);
-    plant_info_layout->addWidget(state_.widgets.plant_visual_label_, 3);
-    plant_info_layout->addWidget(state_.widgets.plant_details_label_, 2);
+    plant_info_layout->addWidget(state().widgets.plant_visual_label_, 3);
+    plant_info_layout->addWidget(state().widgets.plant_details_label_, 2);
     plant_info_layout->addLayout(plant_actions);
     plant_tab_layout->addWidget(plant_catalog_panel, 2);
     plant_tab_layout->addWidget(plant_info_panel, 3);
-    connect(state_.widgets.plant_filter_, &QLineEdit::textChanged, this,
-            [this](const QString& text) { filter_list_widget(state_.widgets.plant_catalog_widget_, text); });
-    state_.widgets.tab_widget_->addTab(plant_tab, "Растения");
-    connect(state_.widgets.plant_catalog_widget_, &QListWidget::currentRowChanged,
+    connect(state().widgets.plant_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_list_widget(state().widgets.plant_catalog_widget_, text); });
+    state().widgets.tab_widget_->addTab(plant_tab, "Растения");
+    connect(state().widgets.plant_catalog_widget_, &QListWidget::currentRowChanged,
             this, &MainWindowCore::show_selected_plant);
 
-    connect(state_.widgets.plant_collect_button_, &QPushButton::clicked,
+    connect(state().widgets.plant_collect_button_, &QPushButton::clicked,
             this, &MainWindowCore::collect_selected_plant);
-    connect(state_.widgets.plant_remove_button_, &QPushButton::clicked,
+    connect(state().widgets.plant_remove_button_, &QPushButton::clicked,
             this, &MainWindowCore::remove_selected_plant);
 
     auto* storage_tab = make_parent_owned<QWidget>();
     auto* storage_layout = make_parent_owned<QVBoxLayout>(storage_tab);
-    state_.widgets.storage_capacity_label_ = make_parent_owned<QLabel>("Склад: 0 / 0 кг", storage_tab);
-    state_.widgets.storage_capacity_label_->setObjectName("storage_capacity_summary");
-    state_.widgets.storage_filter_ = make_parent_owned<QLineEdit>(storage_tab);
-    state_.widgets.storage_filter_->setPlaceholderText("Поиск ресурса или культуры…");
-    state_.widgets.storage_list_widget_ = make_parent_owned<QListWidget>(storage_tab);
+    state().widgets.storage_capacity_label_ = make_parent_owned<QLabel>("Склад: 0 / 0 кг", storage_tab);
+    state().widgets.storage_capacity_label_->setObjectName("storage_capacity_summary");
+    state().widgets.storage_filter_ = make_parent_owned<QLineEdit>(storage_tab);
+    state().widgets.storage_filter_->setPlaceholderText("Поиск ресурса или культуры…");
+    state().widgets.storage_list_widget_ = make_parent_owned<QListWidget>(storage_tab);
     auto* btn_export_crops = make_parent_owned<QPushButton>("Выгрузить только культуры", storage_tab);
     btn_export_crops->setObjectName("btn_export_crops");
     auto* btn_export_storage = make_parent_owned<QPushButton>("Выгрузить весь склад", storage_tab);
@@ -610,58 +610,58 @@ void MainWindowCore::setup_ui() {
     auto* storage_export_row = make_parent_owned<QHBoxLayout>();
     storage_export_row->addWidget(btn_export_crops);
     storage_export_row->addWidget(btn_export_storage);
-    state_.widgets.warehouses_tabs_ = make_parent_owned<QTabWidget>(storage_tab);
-    auto* primary_warehouse_page = make_parent_owned<QWidget>(state_.widgets.warehouses_tabs_);
+    state().widgets.warehouses_tabs_ = make_parent_owned<QTabWidget>(storage_tab);
+    auto* primary_warehouse_page = make_parent_owned<QWidget>(state().widgets.warehouses_tabs_);
     auto* primary_warehouse_layout = make_parent_owned<QVBoxLayout>(primary_warehouse_page);
-    primary_warehouse_layout->addWidget(state_.widgets.storage_capacity_label_);
-    primary_warehouse_layout->addWidget(state_.widgets.storage_filter_);
-    primary_warehouse_layout->addWidget(state_.widgets.storage_list_widget_, 1);
+    primary_warehouse_layout->addWidget(state().widgets.storage_capacity_label_);
+    primary_warehouse_layout->addWidget(state().widgets.storage_filter_);
+    primary_warehouse_layout->addWidget(state().widgets.storage_list_widget_, 1);
     primary_warehouse_layout->addLayout(storage_export_row);
-    state_.widgets.warehouses_tabs_->addTab(primary_warehouse_page, "Основной склад");
-    storage_layout->addWidget(state_.widgets.warehouses_tabs_, 1);
+    state().widgets.warehouses_tabs_->addTab(primary_warehouse_page, "Основной склад");
+    storage_layout->addWidget(state().widgets.warehouses_tabs_, 1);
     storage_layout->addWidget(btn_add_warehouse);
     connect(btn_add_warehouse, &QPushButton::clicked, this, &MainWindowCore::create_warehouse);
-    connect(state_.widgets.storage_filter_, &QLineEdit::textChanged, this,
-            [this](const QString& text) { filter_list_widget(state_.widgets.storage_list_widget_, text); });
-    state_.widgets.tab_widget_->addTab(storage_tab, "Склад");
+    connect(state().widgets.storage_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_list_widget(state().widgets.storage_list_widget_, text); });
+    state().widgets.tab_widget_->addTab(storage_tab, "Склад");
 
     auto* orders_tab = make_parent_owned<QWidget>();
     auto* orders_layout = make_parent_owned<QVBoxLayout>(orders_tab);
     auto* orders_title = make_parent_owned<QLabel>("Заказы ресурсов и поставки", orders_tab);
     orders_title->setStyleSheet("font-size: 15pt; font-weight: 700; color: #294d37; padding: 4px 0;");
-    state_.widgets.orders_filter_ = make_parent_owned<QLineEdit>(orders_tab);
-    state_.widgets.orders_filter_->setPlaceholderText("Фильтр заказов: ресурс, агроном, статус…");
-    state_.widgets.procurement_list_widget_ = make_parent_owned<QListWidget>(orders_tab);
+    state().widgets.orders_filter_ = make_parent_owned<QLineEdit>(orders_tab);
+    state().widgets.orders_filter_->setPlaceholderText("Фильтр заказов: ресурс, агроном, статус…");
+    state().widgets.procurement_list_widget_ = make_parent_owned<QListWidget>(orders_tab);
     auto* btn_order_resources = make_parent_owned<QPushButton>("＋ Создать заказ ресурса", orders_tab);
     btn_order_resources->setObjectName("btn_order_resources");
     orders_layout->addWidget(orders_title);
-    orders_layout->addWidget(state_.widgets.orders_filter_);
-    orders_layout->addWidget(state_.widgets.procurement_list_widget_, 1);
+    orders_layout->addWidget(state().widgets.orders_filter_);
+    orders_layout->addWidget(state().widgets.procurement_list_widget_, 1);
     orders_layout->addWidget(btn_order_resources);
     connect(btn_order_resources, &QPushButton::clicked, this, [this]() { create_resource_order(); });
-    connect(state_.widgets.orders_filter_, &QLineEdit::textChanged, this,
-            [this](const QString& text) { filter_list_widget(state_.widgets.procurement_list_widget_, text); });
-    state_.widgets.tab_widget_->addTab(orders_tab, "Заказы");
+    connect(state().widgets.orders_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_list_widget(state().widgets.procurement_list_widget_, text); });
+    state().widgets.tab_widget_->addTab(orders_tab, "Заказы");
 
     auto* equip_tab = make_parent_owned<QWidget>();
     auto* equip_layout = make_parent_owned<QVBoxLayout>(equip_tab);
-    state_.widgets.equipment_filter_ = make_parent_owned<QLineEdit>(equip_tab);
-    state_.widgets.equipment_filter_->setPlaceholderText("Поиск оборудования, состояния или типа…");
-    state_.widgets.equipment_list_widget_ = make_parent_owned<QListWidget>(equip_tab);
-    state_.widgets.equipment_list_widget_->setMinimumWidth(0);
-    state_.widgets.equipment_list_widget_->setUniformItemSizes(false);
-    state_.widgets.equipment_list_widget_->setSpacing(8);
-    state_.widgets.equipment_list_widget_->setContentsMargins(6, 6, 6, 6);
-    state_.widgets.equipment_list_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    state_.widgets.equipment_list_widget_->setStyleSheet(
+    state().widgets.equipment_filter_ = make_parent_owned<QLineEdit>(equip_tab);
+    state().widgets.equipment_filter_->setPlaceholderText("Поиск оборудования, состояния или типа…");
+    state().widgets.equipment_list_widget_ = make_parent_owned<QListWidget>(equip_tab);
+    state().widgets.equipment_list_widget_->setMinimumWidth(0);
+    state().widgets.equipment_list_widget_->setUniformItemSizes(false);
+    state().widgets.equipment_list_widget_->setSpacing(8);
+    state().widgets.equipment_list_widget_->setContentsMargins(6, 6, 6, 6);
+    state().widgets.equipment_list_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    state().widgets.equipment_list_widget_->setStyleSheet(
         "QListWidget{background:#f4f6f4;border:1px solid #dce3dd;border-radius:10px;padding:5px;}"
         "QListWidget::item{border:0;background:transparent;padding:2px;}"
         "QListWidget::item:selected{background:transparent;border:0;}");
-    connect(state_.widgets.equipment_list_widget_, &QListWidget::itemClicked, this, [this](const QListWidgetItem* item) {
-        show_equipment_details(this, state_, item);
+    connect(state().widgets.equipment_list_widget_, &QListWidget::itemClicked, this, [this](const QListWidgetItem* item) {
+        show_equipment_details(this, state(), item);
     });
-    connect(state_.widgets.equipment_filter_, &QLineEdit::textChanged, this,
-            [this](const QString& text) { filter_list_widget(state_.widgets.equipment_list_widget_, text); });
+    connect(state().widgets.equipment_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_list_widget(state().widgets.equipment_list_widget_, text); });
     auto* equip_btns = make_parent_owned<QHBoxLayout>();
     auto* btn_add_lamp = make_parent_owned<QPushButton>("Добавить оборудование", this);
     btn_add_lamp->setObjectName("btn_add_equipment");
@@ -669,99 +669,99 @@ void MainWindowCore::setup_ui() {
     btn_repair_all->setObjectName("btn_repair_equipment");
     equip_btns->addWidget(btn_add_lamp);
     equip_btns->addWidget(btn_repair_all);
-    equip_layout->addWidget(state_.widgets.equipment_filter_);
-    equip_layout->addWidget(state_.widgets.equipment_list_widget_, 1);
+    equip_layout->addWidget(state().widgets.equipment_filter_);
+    equip_layout->addWidget(state().widgets.equipment_list_widget_, 1);
     equip_layout->addLayout(equip_btns);
-    state_.widgets.tab_widget_->addTab(equip_tab, "Оборудование");
+    state().widgets.tab_widget_->addTab(equip_tab, "Оборудование");
 
     auto* humans_tab = make_parent_owned<QWidget>();
     auto* humans_layout = make_parent_owned<QVBoxLayout>(humans_tab);
     auto* operators_title = make_parent_owned<QLabel>("Операторы", humans_tab);
     operators_title->setStyleSheet("font-size: 13pt; font-weight: 700; color: #294d37;");
-    state_.widgets.operators_filter_ = make_parent_owned<QLineEdit>(humans_tab);
-    state_.widgets.operators_filter_->setPlaceholderText("Поиск оператора…");
-    state_.widgets.operators_table_widget_ = make_parent_owned<QTableWidget>(humans_tab);
-    state_.widgets.operators_table_widget_->setColumnCount(3);
-    state_.widgets.operators_table_widget_->setHorizontalHeaderLabels({"Оператор", "Уровень", "Управление"});
-    state_.widgets.operators_table_widget_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    state_.widgets.operators_table_widget_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
-    state_.widgets.operators_table_widget_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Fixed);
-    state_.widgets.operators_table_widget_->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
-    state_.widgets.operators_table_widget_->setColumnWidth(0, 280);
-    state_.widgets.operators_table_widget_->setColumnWidth(1, 72);
-    state_.widgets.operators_table_widget_->setColumnWidth(2, 235);
-    state_.widgets.operators_table_widget_->setMinimumHeight(145);
-    state_.widgets.operators_table_widget_->setMaximumHeight(270);
-    state_.widgets.operators_table_widget_->setWordWrap(true);
-    state_.widgets.operators_table_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    state_.widgets.operators_table_widget_->horizontalHeader()->setMinimumSectionSize(55);
-    state_.widgets.operators_table_widget_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    state_.widgets.operators_table_widget_->setSelectionBehavior(QAbstractItemView::SelectRows);
-    state_.widgets.operators_table_widget_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    connect(state_.widgets.operators_filter_, &QLineEdit::textChanged, this,
-            [this](const QString& text) { filter_table_widget(state_.widgets.operators_table_widget_, text, 0); });
+    state().widgets.operators_filter_ = make_parent_owned<QLineEdit>(humans_tab);
+    state().widgets.operators_filter_->setPlaceholderText("Поиск оператора…");
+    state().widgets.operators_table_widget_ = make_parent_owned<QTableWidget>(humans_tab);
+    state().widgets.operators_table_widget_->setColumnCount(3);
+    state().widgets.operators_table_widget_->setHorizontalHeaderLabels({"Оператор", "Уровень", "Управление"});
+    state().widgets.operators_table_widget_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    state().widgets.operators_table_widget_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
+    state().widgets.operators_table_widget_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Fixed);
+    state().widgets.operators_table_widget_->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
+    state().widgets.operators_table_widget_->setColumnWidth(0, 280);
+    state().widgets.operators_table_widget_->setColumnWidth(1, 72);
+    state().widgets.operators_table_widget_->setColumnWidth(2, 235);
+    state().widgets.operators_table_widget_->setMinimumHeight(145);
+    state().widgets.operators_table_widget_->setMaximumHeight(270);
+    state().widgets.operators_table_widget_->setWordWrap(true);
+    state().widgets.operators_table_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    state().widgets.operators_table_widget_->horizontalHeader()->setMinimumSectionSize(55);
+    state().widgets.operators_table_widget_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    state().widgets.operators_table_widget_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    state().widgets.operators_table_widget_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    connect(state().widgets.operators_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_table_widget(state().widgets.operators_table_widget_, text, 0); });
     auto* agronomists_title = make_parent_owned<QLabel>("Агрономы", humans_tab);
     agronomists_title->setStyleSheet("font-size: 13pt; font-weight: 700; color: #294d37; padding-top: 6px;");
-    state_.widgets.agronomists_filter_ = make_parent_owned<QLineEdit>(humans_tab);
-    state_.widgets.agronomists_filter_->setPlaceholderText("Поиск агронома, стаж или статус…");
-    state_.widgets.agronomists_table_widget_ = make_parent_owned<QTableWidget>(humans_tab);
-    state_.widgets.agronomists_table_widget_->setColumnCount(6);
-    state_.widgets.agronomists_table_widget_->setHorizontalHeaderLabels({"ФИО", "Возраст", "Стаж, лет", "Начало работы", "Состояние", "Управление"});
-    state_.widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    state_.widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
-    state_.widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Fixed);
-    state_.widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Fixed);
-    state_.widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
-    state_.widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Fixed);
-    state_.widgets.agronomists_table_widget_->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
-    state_.widgets.agronomists_table_widget_->setColumnWidth(1, 68);
-    state_.widgets.agronomists_table_widget_->setColumnWidth(2, 72);
-    state_.widgets.agronomists_table_widget_->setColumnWidth(3, 110);
-    state_.widgets.agronomists_table_widget_->setColumnWidth(5, 190);
-    state_.widgets.agronomists_table_widget_->setMinimumHeight(260);
-    state_.widgets.agronomists_table_widget_->setWordWrap(true);
-    state_.widgets.agronomists_table_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    state_.widgets.agronomists_table_widget_->horizontalHeader()->setMinimumSectionSize(55);
-    state_.widgets.agronomists_table_widget_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    state_.widgets.agronomists_table_widget_->setSelectionBehavior(QAbstractItemView::SelectRows);
-    state_.widgets.agronomists_table_widget_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    connect(state_.widgets.agronomists_filter_, &QLineEdit::textChanged, this,
-            [this](const QString& text) { filter_table_widget(state_.widgets.agronomists_table_widget_, text); });
+    state().widgets.agronomists_filter_ = make_parent_owned<QLineEdit>(humans_tab);
+    state().widgets.agronomists_filter_->setPlaceholderText("Поиск агронома, стаж или статус…");
+    state().widgets.agronomists_table_widget_ = make_parent_owned<QTableWidget>(humans_tab);
+    state().widgets.agronomists_table_widget_->setColumnCount(6);
+    state().widgets.agronomists_table_widget_->setHorizontalHeaderLabels({"ФИО", "Возраст", "Стаж, лет", "Начало работы", "Состояние", "Управление"});
+    state().widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    state().widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
+    state().widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Fixed);
+    state().widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Fixed);
+    state().widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
+    state().widgets.agronomists_table_widget_->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Fixed);
+    state().widgets.agronomists_table_widget_->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
+    state().widgets.agronomists_table_widget_->setColumnWidth(1, 68);
+    state().widgets.agronomists_table_widget_->setColumnWidth(2, 72);
+    state().widgets.agronomists_table_widget_->setColumnWidth(3, 110);
+    state().widgets.agronomists_table_widget_->setColumnWidth(5, 190);
+    state().widgets.agronomists_table_widget_->setMinimumHeight(260);
+    state().widgets.agronomists_table_widget_->setWordWrap(true);
+    state().widgets.agronomists_table_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    state().widgets.agronomists_table_widget_->horizontalHeader()->setMinimumSectionSize(55);
+    state().widgets.agronomists_table_widget_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    state().widgets.agronomists_table_widget_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    state().widgets.agronomists_table_widget_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    connect(state().widgets.agronomists_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_table_widget(state().widgets.agronomists_table_widget_, text); });
     auto* btn_hire = make_parent_owned<QPushButton>("＋ Нанять сотрудника", this);
     btn_hire->setObjectName("btn_add_human");
     humans_layout->addWidget(operators_title);
-    humans_layout->addWidget(state_.widgets.operators_filter_);
-    humans_layout->addWidget(state_.widgets.operators_table_widget_);
+    humans_layout->addWidget(state().widgets.operators_filter_);
+    humans_layout->addWidget(state().widgets.operators_table_widget_);
     humans_layout->addWidget(agronomists_title);
-    humans_layout->addWidget(state_.widgets.agronomists_filter_);
-    humans_layout->addWidget(state_.widgets.agronomists_table_widget_, 1);
+    humans_layout->addWidget(state().widgets.agronomists_filter_);
+    humans_layout->addWidget(state().widgets.agronomists_table_widget_, 1);
     humans_layout->addWidget(btn_hire);
-    state_.widgets.tab_widget_->addTab(humans_tab, "Персонал");
+    state().widgets.tab_widget_->addTab(humans_tab, "Персонал");
 
     auto* schedule_tab = make_parent_owned<QWidget>();
     auto* sched_layout = make_parent_owned<QVBoxLayout>(schedule_tab);
-    state_.widgets.schedule_filter_ = make_parent_owned<QLineEdit>(schedule_tab);
-    state_.widgets.schedule_filter_->setPlaceholderText("Фильтр операций по названию, типу, грядке или состоянию…");
-    state_.widgets.schedule_table_widget_ = make_parent_owned<QTableWidget>(schedule_tab);
-    connect(state_.widgets.schedule_filter_, &QLineEdit::textChanged, this,
-            [this](const QString& text) { filter_table_widget(state_.widgets.schedule_table_widget_, text); });
-    state_.widgets.schedule_table_widget_->setColumnCount(8);
-    state_.widgets.schedule_table_widget_->setHorizontalHeaderLabels({"Название", "Тип", "Грядка", "Оборудование", "Первый запуск, ч", "Период, ч", "Приоритет", "Состояние"});
-    state_.widgets.schedule_table_widget_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    state_.widgets.schedule_table_widget_->horizontalHeader()->setStretchLastSection(true);
-    state_.widgets.schedule_table_widget_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    state_.widgets.schedule_table_widget_->setWordWrap(true);
-    state_.widgets.schedule_table_widget_->setTextElideMode(Qt::ElideNone);
-    state_.widgets.schedule_table_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    state_.widgets.schedule_table_widget_->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
-    state_.widgets.schedule_table_widget_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    state_.widgets.schedule_table_widget_->setStyleSheet("QTableWidget::item { text-align: center; }");
+    state().widgets.schedule_filter_ = make_parent_owned<QLineEdit>(schedule_tab);
+    state().widgets.schedule_filter_->setPlaceholderText("Фильтр операций по названию, типу, грядке или состоянию…");
+    state().widgets.schedule_table_widget_ = make_parent_owned<QTableWidget>(schedule_tab);
+    connect(state().widgets.schedule_filter_, &QLineEdit::textChanged, this,
+            [this](const QString& text) { filter_table_widget(state().widgets.schedule_table_widget_, text); });
+    state().widgets.schedule_table_widget_->setColumnCount(8);
+    state().widgets.schedule_table_widget_->setHorizontalHeaderLabels({"Название", "Тип", "Грядка", "Оборудование", "Первый запуск, ч", "Период, ч", "Приоритет", "Состояние"});
+    state().widgets.schedule_table_widget_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    state().widgets.schedule_table_widget_->horizontalHeader()->setStretchLastSection(true);
+    state().widgets.schedule_table_widget_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    state().widgets.schedule_table_widget_->setWordWrap(true);
+    state().widgets.schedule_table_widget_->setTextElideMode(Qt::ElideNone);
+    state().widgets.schedule_table_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    state().widgets.schedule_table_widget_->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
+    state().widgets.schedule_table_widget_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    state().widgets.schedule_table_widget_->setStyleSheet("QTableWidget::item { text-align: center; }");
     auto* btn_add_task = make_parent_owned<QPushButton>("Создать автооперацию", this);
     btn_add_task->setObjectName("btn_add_schedule_operation");
-    sched_layout->addWidget(state_.widgets.schedule_filter_);
-    sched_layout->addWidget(state_.widgets.schedule_table_widget_);
+    sched_layout->addWidget(state().widgets.schedule_filter_);
+    sched_layout->addWidget(state().widgets.schedule_table_widget_);
     sched_layout->addWidget(btn_add_task);
-    state_.widgets.tab_widget_->addTab(schedule_tab, "Расписание");
+    state().widgets.tab_widget_->addTab(schedule_tab, "Расписание");
 
     main_splitter->addWidget(left_panel);
     main_splitter->addWidget(right_panel);

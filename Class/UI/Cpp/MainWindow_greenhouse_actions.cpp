@@ -101,23 +101,23 @@ bool write_empty_greenhouse_files(const QString& directory, const QString& name,
 
 void MainWindow::on_load_all_clicked() {
     const QString dir = QFileDialog::getExistingDirectory(
-        this, "Выберите папку с исходными данными", state_.paths.current_save_folder_);
+        this, "Выберите папку с исходными данными", state().paths.current_save_folder_);
     if (dir.isEmpty()) return;
 
-    const QString previous_directory = state_.paths.current_save_folder_;
-    const QString previous_operator = state_.model.current_operator_name_;
+    const QString previous_directory = state().paths.current_save_folder_;
+    const QString previous_operator = state().model.current_operator_name_;
     if (!load_source_folder(dir)) return;
     if (!select_operator_dialog(false)) {
         if (!previous_directory.isEmpty()) {
             load_source_folder(previous_directory);
-            state_.model.current_operator_name_ = previous_operator;
-            state_.widgets.operator_label_->setText("Текущий оператор: " + previous_operator);
+            state().model.current_operator_name_ = previous_operator;
+            state().widgets.operator_label_->setText("Текущий оператор: " + previous_operator);
         }
         QMessageBox::warning(this, "Оператор не выбран", "Переключение отменено; предыдущая теплица восстановлена.");
         return;
     }
-    log("Данные повторно загружены. Оператор: " + state_.model.current_operator_name_);
-    if (state_.model.sys_log_) state_.model.sys_log_->log("Повторная загрузка исходных данных: " + dir.toUtf8().toStdString());
+    log("Данные повторно загружены. Оператор: " + state().model.current_operator_name_);
+    if (state().model.sys_log_) state().model.sys_log_->log("Повторная загрузка исходных данных: " + dir.toUtf8().toStdString());
 }
 
 void MainWindow::on_create_greenhouse_clicked() {
@@ -162,7 +162,7 @@ void MainWindow::on_create_greenhouse_clicked() {
         return;
     }
     const QString parent = QFileDialog::getExistingDirectory(
-        this, "Выберите папку для сохранения новой теплицы", state_.paths.current_save_folder_);
+        this, "Выберите папку для сохранения новой теплицы", state().paths.current_save_folder_);
     if (parent.isEmpty()) return;
     const QString greenhouse_id = QString("greenhouse_%1").arg(QDateTime::currentMSecsSinceEpoch());
     const QString dir = QDir(parent).filePath(greenhouse_id);
@@ -176,12 +176,12 @@ void MainWindow::on_create_greenhouse_clicked() {
         QMessageBox::warning(this, "Ошибка создания", "Не удалось корректно создать полный набор пустых файлов новой теплицы.");
         return;
     }
-    const QString active_auth = QDir(state_.paths.farm_data_directory_).filePath("auth.txt");
-    const std::string current_operator = state_.model.current_operator_name_.toUtf8().toStdString();
+    const QString active_auth = QDir(state().paths.farm_data_directory_).filePath("auth.txt");
+    const std::string current_operator = state().model.current_operator_name_.toUtf8().toStdString();
     try {
         Collection<std::unique_ptr<Human>> owner_record;
-        if (!current_operator.empty() && QFileInfo::exists(state_.paths.farm_humans_path_)) {
-            auto existing_people = Human_loader::load(state_.paths.farm_humans_path_.toUtf8().toStdString());
+        if (!current_operator.empty() && QFileInfo::exists(state().paths.farm_humans_path_)) {
+            auto existing_people = Human_loader::load(state().paths.farm_humans_path_.toUtf8().toStdString());
             for (auto& person : existing_people) {
                 if (person && person->get_full_name() == current_operator)
                     owner_record.push_back(std::move(person));
@@ -199,23 +199,23 @@ void MainWindow::on_create_greenhouse_clicked() {
         QMessageBox::warning(this, "Ошибка создания", QString::fromUtf8(error.what()));
         return;
     }
-    if (!state_.model.greenhouse_manager_.add_greenhouse(name.toUtf8().toStdString(), dir.toUtf8().toStdString())) {
+    if (!state().model.greenhouse_manager_.add_greenhouse(name.toUtf8().toStdString(), dir.toUtf8().toStdString())) {
         QDir(dir).removeRecursively();
         QMessageBox::warning(this, "Ошибка", "Не удалось добавить теплицу в реестр.");
         return;
     }
-    if (const auto new_greenhouse_index = state_.model.greenhouse_manager_.all().size() - 1;
+    if (const auto new_greenhouse_index = state().model.greenhouse_manager_.all().size() - 1;
         current_operator.empty() ||
-        !state_.model.greenhouse_manager_.assign_owner(new_greenhouse_index, current_operator)) {
+        !state().model.greenhouse_manager_.assign_owner(new_greenhouse_index, current_operator)) {
         QMessageBox::warning(this, "Ошибка назначения владельца", "Не удалось закрепить новую теплицу за текущим оператором.");
         return;
     }
-    if (!state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString())) {
+    if (!state().model.greenhouse_manager_.save_manifest(state().paths.greenhouse_registry_path_.toUtf8().toStdString())) {
         QMessageBox::warning(this, "Ошибка сохранения каталога", "Файлы теплицы созданы, но каталог теплиц не удалось сохранить. Проверьте права доступа к системной папке.");
         return;
     }
     log("Создана пустая теплица: " + name);
-    if (state_.model.sys_log_) state_.model.sys_log_->log("Создана пустая теплица: " + dir.toUtf8().toStdString());
+    if (state().model.sys_log_) state().model.sys_log_->log("Создана пустая теплица: " + dir.toUtf8().toStdString());
     QMessageBox::information(this, "Теплица создана",
         "Создана пустая теплица без грядок, растений, оборудования и запасов.\nПапка сохранения:\n" + dir +
         "\n\nЧтобы начать работу с ней, выберите её в каталоге теплиц.");
@@ -230,9 +230,9 @@ void MainWindowCore::delete_greenhouse_from_catalog(
         return;
     }
     const auto index = static_cast<std::size_t>(item->data(Qt::UserRole).toULongLong());
-    const auto& entries = state_.model.greenhouse_manager_.all();
+    const auto& entries = state().model.greenhouse_manager_.all();
     if (index >= entries.size()) return;
-    if (index == state_.model.greenhouse_manager_.active_index()) {
+    if (index == state().model.greenhouse_manager_.active_index()) {
         QMessageBox::warning(this, "Нельзя удалить текущую теплицу", "Сначала переключитесь на другую теплицу.");
         return;
     }
@@ -243,15 +243,15 @@ void MainWindowCore::delete_greenhouse_from_catalog(
         answer != QMessageBox::Yes) {
         return;
     }
-    const bool removed = state_.model.greenhouse_manager_.remove_greenhouse(index);
-    if (const bool saved = removed && state_.model.greenhouse_manager_.save_manifest(
-            state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+    const bool removed = state().model.greenhouse_manager_.remove_greenhouse(index);
+    if (const bool saved = removed && state().model.greenhouse_manager_.save_manifest(
+            state().paths.greenhouse_registry_path_.toUtf8().toStdString());
         !saved) {
         QMessageBox::warning(this, "Ошибка", "Не удалось обновить каталог теплиц.");
         return;
     }
-    if (state_.model.sys_log_) {
-        state_.model.sys_log_->log("Теплица удалена из каталога: " + name.toUtf8().toStdString());
+    if (state().model.sys_log_) {
+        state().model.sys_log_->log("Теплица удалена из каталога: " + name.toUtf8().toStdString());
     }
     log("Теплица удалена из каталога: " + name);
     refresh_list();
@@ -267,42 +267,42 @@ void MainWindowCore::select_greenhouse_from_catalog(
         return;
     }
     const auto index = static_cast<std::size_t>(item->data(Qt::UserRole).toULongLong());
-    const auto entries = state_.model.greenhouse_manager_.all();
+    const auto entries = state().model.greenhouse_manager_.all();
     if (index >= entries.size()) return;
     const QString directory = QString::fromStdString(entries[index].data_directory);
-    if (directory == state_.paths.current_save_folder_) {
+    if (directory == state().paths.current_save_folder_) {
         dialog->accept();
         return;
     }
 
-    const QString previous_directory = state_.paths.current_save_folder_;
-    const QString previous_operator = state_.model.current_operator_name_;
-    const std::size_t previous_active = state_.model.greenhouse_manager_.active_index();
+    const QString previous_directory = state().paths.current_save_folder_;
+    const QString previous_operator = state().model.current_operator_name_;
+    const std::size_t previous_active = state().model.greenhouse_manager_.active_index();
     if (!load_folder(directory)) return;
     // Важно: проверка владельца при авторизации должна выполняться для
     // выбранной целевой теплицы, а не для ранее активной записи каталога.
-    state_.model.greenhouse_manager_.set_active(index);
+    state().model.greenhouse_manager_.set_active(index);
     if (!select_operator(false)) {
         if (!previous_directory.isEmpty()) {
             load_folder(previous_directory);
-            if (previous_active < state_.model.greenhouse_manager_.all().size())
-                state_.model.greenhouse_manager_.set_active(previous_active);
-            state_.model.current_operator_name_ = previous_operator;
-            state_.widgets.operator_label_->setText("Текущий оператор: " + previous_operator);
+            if (previous_active < state().model.greenhouse_manager_.all().size())
+                state().model.greenhouse_manager_.set_active(previous_active);
+            state().model.current_operator_name_ = previous_operator;
+            state().widgets.operator_label_->setText("Текущий оператор: " + previous_operator);
         }
         QMessageBox::information(this, "Переключение отменено",
             "Возвращены предыдущая теплица и оператор.");
         return;
     }
 
-    state_.model.greenhouse_manager_.set_active(index);
-    if (!state_.model.greenhouse_manager_.save_manifest(
-            state_.paths.greenhouse_registry_path_.toUtf8().toStdString())) {
+    state().model.greenhouse_manager_.set_active(index);
+    if (!state().model.greenhouse_manager_.save_manifest(
+            state().paths.greenhouse_registry_path_.toUtf8().toStdString())) {
         QMessageBox::warning(this, "Ошибка сохранения каталога", "Теплица открыта, но не удалось сохранить выбор активной теплицы.");
     }
     log("Выполнено переключение на теплицу: " + QString::fromStdString(entries[index].name));
-    if (state_.model.sys_log_) {
-        state_.model.sys_log_->log("Выбрана теплица: " + directory.toUtf8().toStdString());
+    if (state().model.sys_log_) {
+        state().model.sys_log_->log("Выбрана теплица: " + directory.toUtf8().toStdString());
     }
     dialog->accept();
 }
@@ -317,13 +317,13 @@ void MainWindow::on_switch_greenhouse_clicked() {
     layout->addWidget(list);
     auto refresh_list = [this, list]() {
         list->clear();
-        const auto& entries_now = state_.model.greenhouse_manager_.all();
+        const auto& entries_now = state().model.greenhouse_manager_.all();
         for (std::size_t i = 0; i < entries_now.size(); ++i) {
             QString label = QString::fromStdString(entries_now[i].name + " — " + entries_now[i].data_directory);
             if (!entries_now[i].owner_operator.empty())
                 label += "\nЗакреплена за: " + QString::fromStdString(entries_now[i].owner_operator);
             else label += "\nВладелец ещё не назначен";
-            if (i == state_.model.greenhouse_manager_.active_index()) label += " (текущая)";
+            if (i == state().model.greenhouse_manager_.active_index()) label += " (текущая)";
             auto* item = make_parent_owned<QListWidgetItem>(label, list);
             item->setData(Qt::UserRole, static_cast<qulonglong>(i));
         }

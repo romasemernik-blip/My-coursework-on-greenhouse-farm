@@ -770,14 +770,14 @@ void MainWindowCore::refresh_all_views() {
     refresh_equipment_view();
     refresh_humans_view();
     refresh_schedule_view();
-    if (state_.model.current_selected_bed_) state_.model.is_bed_light_on_ = state_.model.current_selected_bed_->get_lighting_on();
-    if (state_.widgets.beds_widget_) {
-        state_.widgets.beds_widget_->set_bed(state_.model.current_selected_bed_,
-            state_.model.is_bed_light_on_, state_.model.time_manager_.get_total_hours());
+    if (state().model.current_selected_bed_) state().model.is_bed_light_on_ = state().model.current_selected_bed_->get_lighting_on();
+    if (state().widgets.beds_widget_) {
+        state().widgets.beds_widget_->set_bed(state().model.current_selected_bed_,
+            state().model.is_bed_light_on_, state().model.time_manager_.get_total_hours());
     }
     refresh_plant_catalog_view();
-    if (state_.widgets.environment_indicators_) {
-        const Bed* bed = state_.model.current_selected_bed_;
+    if (state().widgets.environment_indicators_) {
+        const Bed* bed = state().model.current_selected_bed_;
         double light_intensity = 0.0;
         double moisture = 0.0;
         double soil_ph = 0.0;
@@ -788,32 +788,32 @@ void MainWindowCore::refresh_all_views() {
             soil_ph = bed->get_soil_ph();
             co2_level = bed->get_co2_level();
         }
-        state_.widgets.environment_indicators_->set_values(
+        state().widgets.environment_indicators_->set_values(
             light_intensity, moisture, soil_ph, co2_level);
     }
     schedule_auto_save();
 }
 
 void MainWindowCore::refresh_plant_catalog_view() {
-    auto* catalog = state_.widgets.plant_catalog_widget_;
+    auto* catalog = state().widgets.plant_catalog_widget_;
     if (!catalog) return;
 
-    if (state_.widgets.plant_collect_button_) state_.widgets.plant_collect_button_->setEnabled(false);
-    if (state_.widgets.plant_remove_button_) state_.widgets.plant_remove_button_->setEnabled(false);
+    if (state().widgets.plant_collect_button_) state().widgets.plant_collect_button_->setEnabled(false);
+    if (state().widgets.plant_remove_button_) state().widgets.plant_remove_button_->setEnabled(false);
     const int previous_row = catalog->currentRow();
     const int previous_scroll = catalog->verticalScrollBar()->value();
     catalog->clear();
 
-    if (const Greenhouse* greenhouse = state_.model.greenhouse_; greenhouse != nullptr) {
+    if (const Greenhouse* greenhouse = state().model.greenhouse_; greenhouse != nullptr) {
         for (std::size_t bed_index = 0; bed_index < greenhouse->get_bed_count(); ++bed_index) {
             if (const Bed* bed = greenhouse->get_bed(bed_index)) {
-                append_bed_catalog_entries(state_, *bed, bed_index);
+                append_bed_catalog_entries(state(), *bed, bed_index);
             }
         }
     }
 
-    if (state_.widgets.plant_filter_) {
-        const QString needle = state_.widgets.plant_filter_->text().trimmed();
+    if (state().widgets.plant_filter_) {
+        const QString needle = state().widgets.plant_filter_->text().trimmed();
         for (int index = 0; index < catalog->count(); ++index) {
             QListWidgetItem* item = catalog->item(index);
             item->setHidden(!item->text().contains(needle, Qt::CaseInsensitive));
@@ -823,22 +823,22 @@ void MainWindowCore::refresh_plant_catalog_view() {
     if (catalog->count() > 0) {
         catalog->setCurrentRow(std::clamp(previous_row, 0, catalog->count() - 1));
     } else {
-        if (state_.widgets.plant_details_label_) {
-            state_.widgets.plant_details_label_->setText("<h2>Карточка растения</h2><p>В теплице пока нет растений.</p>");
+        if (state().widgets.plant_details_label_) {
+            state().widgets.plant_details_label_->setText("<h2>Карточка растения</h2><p>В теплице пока нет растений.</p>");
         }
-        if (state_.widgets.plant_visual_label_) {
-            state_.widgets.plant_visual_label_->setPixmap(QPixmap());
-            state_.widgets.plant_visual_label_->setText("Нет растений");
+        if (state().widgets.plant_visual_label_) {
+            state().widgets.plant_visual_label_->setPixmap(QPixmap());
+            state().widgets.plant_visual_label_->setText("Нет растений");
         }
-        if (state_.widgets.plant_collect_button_) state_.widgets.plant_collect_button_->setEnabled(false);
-        if (state_.widgets.plant_remove_button_) state_.widgets.plant_remove_button_->setEnabled(false);
+        if (state().widgets.plant_collect_button_) state().widgets.plant_collect_button_->setEnabled(false);
+        if (state().widgets.plant_remove_button_) state().widgets.plant_remove_button_->setEnabled(false);
     }
     catalog->verticalScrollBar()->setValue(previous_scroll);
 }
 
 void MainWindowCore::refresh_tree() {
-    auto* tree = state_.widgets.tree_widget_;
-    const Greenhouse* greenhouse = state_.model.greenhouse_;
+    auto* tree = state().widgets.tree_widget_;
+    const Greenhouse* greenhouse = state().model.greenhouse_;
     if (!tree) return;
 
     const int previous_scroll = tree->verticalScrollBar()->value();
@@ -849,27 +849,27 @@ void MainWindowCore::refresh_tree() {
     if (greenhouse) append_bed_tree_items(root, *greenhouse);
     tree->expandItem(root);
     tree->verticalScrollBar()->setValue(previous_scroll);
-    update_greenhouse_summary(state_);
-    if (state_.widgets.greenhouse_area_map_) state_.widgets.greenhouse_area_map_->update();
+    update_greenhouse_summary(state());
+    if (state().widgets.greenhouse_area_map_) state().widgets.greenhouse_area_map_->update();
 }
 
 void MainWindowCore::refresh_storage_view() {
-    refresh_primary_storage_widgets(state_);
-    refresh_additional_warehouse_widgets(state_);
-    refresh_procurement_widgets(state_);
+    refresh_primary_storage_widgets(state());
+    refresh_additional_warehouse_widgets(state());
+    refresh_procurement_widgets(state());
 }
 
 void MainWindowCore::refresh_equipment_view() {
-    if (!state_.widgets.equipment_list_widget_) return;
-    if (!state_.model.greenhouse_) {
-        state_.widgets.equipment_list_widget_->clear();
+    if (!state().widgets.equipment_list_widget_) return;
+    if (!state().model.greenhouse_) {
+        state().widgets.equipment_list_widget_->clear();
         return;
     }
-    const int previous_scroll = state_.widgets.equipment_list_widget_->verticalScrollBar()->value();
-    const int previous_row = state_.widgets.equipment_list_widget_->currentRow();
-    state_.widgets.equipment_list_widget_->clear();
-    for (std::size_t index = 0; index < state_.model.greenhouse_->get_equipment_count(); ++index) {
-        const Equipment* equipment = state_.model.greenhouse_->get_equipment(index);
+    const int previous_scroll = state().widgets.equipment_list_widget_->verticalScrollBar()->value();
+    const int previous_row = state().widgets.equipment_list_widget_->currentRow();
+    state().widgets.equipment_list_widget_->clear();
+    for (std::size_t index = 0; index < state().model.greenhouse_->get_equipment_count(); ++index) {
+        const Equipment* equipment = state().model.greenhouse_->get_equipment(index);
         if (equipment == nullptr) continue;
         const bool repairing = equipment->get_repair_in_progress();
         const bool broken = equipment->get_is_broken();
@@ -881,7 +881,7 @@ void MainWindowCore::refresh_equipment_view() {
         const QString row_text = QString("%1  ·  %2%3")
             .arg(equipment_name.toHtmlEscaped(), type_name.toHtmlEscaped(), state_name);
         const bool repairable = broken || equipment->get_wear_level() >= 10.0;
-        auto* item = make_parent_owned<QListWidgetItem>(row_text, state_.widgets.equipment_list_widget_);
+        auto* item = make_parent_owned<QListWidgetItem>(row_text, state().widgets.equipment_list_widget_);
         item->setData(Qt::UserRole + 2, static_cast<int>(std::clamp(equipment->get_wear_level(), 0.0, 100.0)));
         item->setData(Qt::UserRole + 3, static_cast<qulonglong>(index));
         style_equipment_item(*item, broken, repairing);
@@ -891,7 +891,7 @@ void MainWindowCore::refresh_equipment_view() {
             equipment->get_type() == "CO2_sensor";
         EquipmentRowContext row_context;
         row_context.window = this;
-        row_context.list = state_.widgets.equipment_list_widget_;
+        row_context.list = state().widgets.equipment_list_widget_;
         row_context.item = item;
         row_context.row_text = row_text;
         row_context.repairable = repairable;
@@ -900,33 +900,33 @@ void MainWindowCore::refresh_equipment_view() {
         row_context.is_on = equipment->get_is_on();
         row_context.equipment_index = index;
         row_context.edit_handler = [this](std::size_t equipment_index) {
-            edit_equipment_item(this, state_, equipment_index,
+            edit_equipment_item(this, state(), equipment_index,
                 [this]() { refresh_equipment_view(); },
                 [this](bool show_message) { save_current_data(show_message); },
                 [this](const QString& message) { log(message); });
         };
         row_context.delete_handler = [this](std::size_t equipment_index) {
-            delete_equipment_item(this, state_, equipment_index,
+            delete_equipment_item(this, state(), equipment_index,
                 [this]() { refresh_equipment_view(); },
                 [this](bool show_message) { save_current_data(show_message); },
                 [this](const QString& message) { log(message); });
         };
         add_equipment_control_row(row_context);
     }
-    if (previous_row >= 0 && previous_row < state_.widgets.equipment_list_widget_->count())
-        state_.widgets.equipment_list_widget_->setCurrentRow(previous_row);
-    state_.widgets.equipment_list_widget_->verticalScrollBar()->setValue(previous_scroll);
-    if (state_.widgets.equipment_filter_) {
-        const QString needle = state_.widgets.equipment_filter_->text().trimmed();
-        for (int i = 0; i < state_.widgets.equipment_list_widget_->count(); ++i)
-            state_.widgets.equipment_list_widget_->item(i)->setHidden(!state_.widgets.equipment_list_widget_->item(i)->text().contains(needle, Qt::CaseInsensitive));
+    if (previous_row >= 0 && previous_row < state().widgets.equipment_list_widget_->count())
+        state().widgets.equipment_list_widget_->setCurrentRow(previous_row);
+    state().widgets.equipment_list_widget_->verticalScrollBar()->setValue(previous_scroll);
+    if (state().widgets.equipment_filter_) {
+        const QString needle = state().widgets.equipment_filter_->text().trimmed();
+        for (int i = 0; i < state().widgets.equipment_list_widget_->count(); ++i)
+            state().widgets.equipment_list_widget_->item(i)->setHidden(!state().widgets.equipment_list_widget_->item(i)->text().contains(needle, Qt::CaseInsensitive));
     }
     schedule_auto_save();
 }
 
 void MainWindowCore::refresh_humans_view() {
-    auto* operators = state_.widgets.operators_table_widget_;
-    auto* agronomists = state_.widgets.agronomists_table_widget_;
+    auto* operators = state().widgets.operators_table_widget_;
+    auto* agronomists = state().widgets.agronomists_table_widget_;
     if (!operators || !agronomists) return;
 
     const int operators_scroll = operators->verticalScrollBar()->value();
@@ -934,10 +934,10 @@ void MainWindowCore::refresh_humans_view() {
     operators->setRowCount(0);
     agronomists->setRowCount(0);
 
-    const bool can_remove_humans = current_operator_is_admin(state_);
+    const bool can_remove_humans = current_operator_is_admin(state());
     const int current_year = QDate::currentDate().year();
-    for (std::size_t index = 0; index < state_.model.humans_.size(); ++index) {
-        const Human* human = state_.model.humans_[index].get();
+    for (std::size_t index = 0; index < state().model.humans_.size(); ++index) {
+        const Human* human = state().model.humans_[index].get();
         if (!human) continue;
 
         const bool is_operator = human->get_role() == "Operator";
@@ -946,18 +946,18 @@ void MainWindowCore::refresh_humans_view() {
         if (!is_operator) {
             const int rest_seconds = agronomist_rest_seconds(human->get_full_name());
             const bool repairing = is_agronomist_repairing(human->get_full_name());
-            status = agronomist_status_text(state_, *human, rest_seconds, repairing);
+            status = agronomist_status_text(state(), *human, rest_seconds, repairing);
         }
         const HumanTableRowOptions row_options{
             current_year, is_operator, can_remove_humans,
-            state_.model.current_operator_name_, status};
+            state().model.current_operator_name_, status};
         append_human_table_row(destination, *human, index, row_options, this);
     }
 
-    const QString operator_filter = state_.widgets.operators_filter_
-        ? state_.widgets.operators_filter_->text().trimmed() : QString();
-    const QString agronomist_filter = state_.widgets.agronomists_filter_
-        ? state_.widgets.agronomists_filter_->text().trimmed() : QString();
+    const QString operator_filter = state().widgets.operators_filter_
+        ? state().widgets.operators_filter_->text().trimmed() : QString();
+    const QString agronomist_filter = state().widgets.agronomists_filter_
+        ? state().widgets.agronomists_filter_->text().trimmed() : QString();
     configure_human_table(operators, true, operator_filter);
     configure_human_table(agronomists, false, agronomist_filter);
     operators->verticalScrollBar()->setValue(operators_scroll);
@@ -965,26 +965,26 @@ void MainWindowCore::refresh_humans_view() {
 }
 
 void MainWindowCore::refresh_schedule_view() {
-    auto* table = state_.widgets.schedule_table_widget_;
+    auto* table = state().widgets.schedule_table_widget_;
     if (!table) return;
 
     const int previous_scroll = table->verticalScrollBar()->value();
-    const auto operation_count = state_.model.schedule_.get_operation_count();
+    const auto operation_count = state().model.schedule_.get_operation_count();
     table->setRowCount(static_cast<int>(operation_count));
 
     for (std::size_t index = 0; index < operation_count; ++index) {
         const auto* operation = dynamic_cast<const Auto_operation*>(
-            state_.model.schedule_.get_operation(index));
+            state().model.schedule_.get_operation(index));
         if (!operation) continue;
         populate_schedule_table_row(table, static_cast<int>(index),
-            schedule_row_values(*operation, state_.model.greenhouse_));
+            schedule_row_values(*operation, state().model.greenhouse_));
     }
 
     table->resizeColumnsToContents();
     table->horizontalHeader()->setStretchLastSection(true);
     table->resizeRowsToContents();
-    if (state_.widgets.schedule_filter_) {
-        const QString needle = state_.widgets.schedule_filter_->text().trimmed();
+    if (state().widgets.schedule_filter_) {
+        const QString needle = state().widgets.schedule_filter_->text().trimmed();
         apply_table_text_filter(table, needle);
     }
     table->resizeRowsToContents();
@@ -993,36 +993,36 @@ void MainWindowCore::refresh_schedule_view() {
 
 void MainWindowCore::handle_tree_item_clicked(QTreeWidgetItem *item, int column) {
     Q_UNUSED(column)
-    if (!item || !state_.model.greenhouse_) return;
+    if (!item || !state().model.greenhouse_) return;
     const QString kind = item->data(0, Qt::UserRole + 10).toString();
     if (kind == "greenhouse") {
         item->setExpanded(!item->isExpanded());
-        if (state_.model.greenhouse_->get_bed_count() > 0) {
-            state_.model.current_selected_bed_ = state_.model.greenhouse_->get_bed(0);
-            state_.model.is_bed_light_on_ = state_.model.current_selected_bed_->get_lighting_on();
-            if (state_.widgets.beds_widget_) {
-        state_.widgets.beds_widget_->set_bed(state_.model.current_selected_bed_,
-            state_.model.is_bed_light_on_, state_.model.time_manager_.get_total_hours());
+        if (state().model.greenhouse_->get_bed_count() > 0) {
+            state().model.current_selected_bed_ = state().model.greenhouse_->get_bed(0);
+            state().model.is_bed_light_on_ = state().model.current_selected_bed_->get_lighting_on();
+            if (state().widgets.beds_widget_) {
+        state().widgets.beds_widget_->set_bed(state().model.current_selected_bed_,
+            state().model.is_bed_light_on_, state().model.time_manager_.get_total_hours());
     }
-            if (state_.widgets.greenhouse_area_map_) state_.widgets.greenhouse_area_map_->update();
-            if (state_.widgets.tab_widget_) state_.widgets.tab_widget_->setCurrentWidget(state_.widgets.beds_widget_);
+            if (state().widgets.greenhouse_area_map_) state().widgets.greenhouse_area_map_->update();
+            if (state().widgets.tab_widget_) state().widgets.tab_widget_->setCurrentWidget(state().widgets.beds_widget_);
         }
         return;
     }
     const int bed_index = item->data(0, Qt::UserRole).toInt();
-    if (bed_index < 0 || static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) return;
-    state_.model.current_selected_bed_ = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
-    state_.model.is_bed_light_on_ = state_.model.current_selected_bed_->get_lighting_on();
-    if (state_.widgets.beds_widget_) {
-        state_.widgets.beds_widget_->set_bed(state_.model.current_selected_bed_,
-            state_.model.is_bed_light_on_, state_.model.time_manager_.get_total_hours());
+    if (bed_index < 0 || static_cast<std::size_t>(bed_index) >= state().model.greenhouse_->get_bed_count()) return;
+    state().model.current_selected_bed_ = state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+    state().model.is_bed_light_on_ = state().model.current_selected_bed_->get_lighting_on();
+    if (state().widgets.beds_widget_) {
+        state().widgets.beds_widget_->set_bed(state().model.current_selected_bed_,
+            state().model.is_bed_light_on_, state().model.time_manager_.get_total_hours());
     }
-    if (state_.widgets.tab_widget_) state_.widgets.tab_widget_->setCurrentWidget(state_.widgets.beds_widget_);
-    if (state_.widgets.greenhouse_area_map_) state_.widgets.greenhouse_area_map_->update();
+    if (state().widgets.tab_widget_) state().widgets.tab_widget_->setCurrentWidget(state().widgets.beds_widget_);
+    if (state().widgets.greenhouse_area_map_) state().widgets.greenhouse_area_map_->update();
     if (kind == "plant") {
         const int plant_index = item->data(0, Qt::UserRole + 1).toInt();
-        if (plant_index < 0 || static_cast<std::size_t>(plant_index) >= state_.model.current_selected_bed_->get_plant_count()) return;
-        const Plant* plant = state_.model.current_selected_bed_->get_plant(static_cast<std::size_t>(plant_index));
+        if (plant_index < 0 || static_cast<std::size_t>(plant_index) >= state().model.current_selected_bed_->get_plant_count()) return;
+        const Plant* plant = state().model.current_selected_bed_->get_plant(static_cast<std::size_t>(plant_index));
         if (!plant) return;
         QMessageBox::information(this, "Вид и характеристики растения",
             QString("Вид: %1\nСтадия: %2\nЗдоровье: %3%\nВысота: %4 м\nПлощадь: %5 м²\nПотребность в воде: %6\nТемпература: %7 °C\nВлажность: %8%\nОсвещённость: %9%\npH: %10\nCO₂: %11 ppm")
@@ -1041,7 +1041,7 @@ void MainWindowCore::handle_tree_item_clicked(QTreeWidgetItem *item, int column)
 
 
 void MainWindowCore::handle_plant_context_action(int plant_index, const QString& action) {
-    Bed* bed = state_.model.current_selected_bed_;
+    Bed* bed = state().model.current_selected_bed_;
     if (bed == nullptr || plant_index < 0 ||
         static_cast<std::size_t>(plant_index) >= bed->get_plant_count()) return;
     Plant* plant = bed->get_plant(static_cast<std::size_t>(plant_index));
@@ -1113,7 +1113,7 @@ void MainWindowCore::handle_plant_lifecycle_action(int plant_index, Plant& plant
     }
 
     if (action == "remove_rotten") {
-        Bed* selected_bed = state_.model.current_selected_bed_;
+        Bed* selected_bed = state().model.current_selected_bed_;
         if (!selected_bed) return;
         if (!ensure_bed_agronomist_available(selected_bed)) return;
         if (!plant.get_is_dead()) {
@@ -1130,7 +1130,7 @@ void MainWindowCore::handle_plant_lifecycle_action(int plant_index, Plant& plant
     }
 
     if (action == "collect") {
-        Bed* selected_bed = state_.model.current_selected_bed_;
+        Bed* selected_bed = state().model.current_selected_bed_;
         if (!selected_bed) return;
         if (!ensure_bed_agronomist_available(selected_bed)) return;
         if (!plant.get_is_mature() || plant.get_is_dead()) {
@@ -1140,7 +1140,7 @@ void MainWindowCore::handle_plant_lifecycle_action(int plant_index, Plant& plant
         const QString plant_type = QString::fromStdString(plant.get_type());
         try {
             Bed_care_service{}.collect_plant(*selected_bed,
-                static_cast<std::size_t>(plant_index), state_.model.storage_, 1.5,
+                static_cast<std::size_t>(plant_index), state().model.storage_, 1.5,
                 [](Plant*) { /* The owning view refreshes after collection. */ });
             log("Растение собрано и отправлено на склад.");
             log_business_action("Сбор отдельного растения «" + plant_type + "»");
@@ -1156,7 +1156,7 @@ void MainWindowCore::handle_plant_lifecycle_action(int plant_index, Plant& plant
 }
 
 void MainWindowCore::handle_plant_care_action(Plant& plant, const QString& action) {
-    Bed* bed = state_.model.current_selected_bed_;
+    Bed* bed = state().model.current_selected_bed_;
     if (bed == nullptr || (action != "water" && action != "fertilize")) return;
     if (bed->get_agronomist_name().empty()) {
         QMessageBox::warning(this, "Не назначен агроном", "Назначьте агронома этой грядке.");
@@ -1176,9 +1176,9 @@ void MainWindowCore::handle_plant_care_action(Plant& plant, const QString& actio
             log_business_action("Полив отдельного растения «" + plant_type + "»", "Агроном");
         } else {
             constexpr double fertilizer_per_plant_kg = 0.10;
-            if (state_.model.storage_.get_amount("Удобрение") + 1e-9 < fertilizer_per_plant_kg)
+            if (state().model.storage_.get_amount("Удобрение") + 1e-9 < fertilizer_per_plant_kg)
                 throw Invalid_argument_exception("fertilizer_stock", "На складе недостаточно удобрения: на одно растение требуется 0,10 кг.");
-            state_.model.storage_.remove("Удобрение", fertilizer_per_plant_kg);
+            state().model.storage_.remove("Удобрение", fertilizer_per_plant_kg);
             Bed_care_service{}.fertilize_plant(*bed, plant, 10.0, 5.0);
             log("Растение удобрено. Со склада списано 0,10 кг.");
             log_business_action("Удобрение отдельного растения «" + plant_type + "»; расход 0,10 кг", "Агроном");
@@ -1301,33 +1301,33 @@ void MainWindowCore::execute_schedule_action(const QString& type, const QString&
         int bed_index, int equipment_index, double effect, double energy_cost) {
     Equipment* equipment = nullptr;
     try {
-        if (bed_index < 0 || static_cast<std::size_t>(bed_index) >= state_.model.greenhouse_->get_bed_count()) {
+        if (bed_index < 0 || static_cast<std::size_t>(bed_index) >= state().model.greenhouse_->get_bed_count()) {
             throw Invalid_argument_exception("schedule_operation", "Целевая грядка больше не существует.");
         }
-        Bed* bed = state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+        Bed* bed = state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
         if (equipment_index >= 0 &&
-            static_cast<std::size_t>(equipment_index) < state_.model.greenhouse_->get_equipment_count()) {
-            equipment = state_.model.greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index));
+            static_cast<std::size_t>(equipment_index) < state().model.greenhouse_->get_equipment_count()) {
+            equipment = state().model.greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index));
         }
 
         if (type == "Watering" &&
             (!std::isfinite(effect) || effect < 0.0 || bed->get_moisture() >= 100.0)) {
             throw Invalid_argument_exception("schedule_operation", "Эта функция заблокирована, т.к. несет вред растениям.");
         }
-        state_.model.greenhouse_->consume_energy(energy_cost);
+        state().model.greenhouse_->consume_energy(energy_cost);
         if (type == "Watering") {
-            execute_watering_operation(*bed, equipment, effect, state_.model.storage_);
+            execute_watering_operation(*bed, equipment, effect, state().model.storage_);
         } else if (type == "Fertilizer") {
-            execute_fertilizer_operation(*bed, equipment, effect, state_.model.storage_);
+            execute_fertilizer_operation(*bed, equipment, effect, state().model.storage_);
         } else if (type == "VentilationOn" || type == "VentilationOff") {
             execute_ventilation_operation(equipment, type);
         } else {
-            execute_lighting_operation(*bed, equipment, type, state_);
+            execute_lighting_operation(*bed, equipment, type, state());
         }
         log(QString("Автооперация '%1' выполнена.").arg(name));
-        if (state_.model.act_log_) {
-            state_.model.act_log_->log_action("Автоматизация",
-                state_.model.current_operator_name_.toUtf8().toStdString(),
+        if (state().model.act_log_) {
+            state().model.act_log_->log_action("Автоматизация",
+                state().model.current_operator_name_.toUtf8().toStdString(),
                 "Выполнена операция: " + name.toUtf8().toStdString());
         }
         refresh_equipment_view();

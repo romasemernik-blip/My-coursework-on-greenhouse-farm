@@ -130,15 +130,15 @@ void MainWindowCore::save_schedule_operation(const ScheduleOperationConfig& oper
         auto created_operation = std::make_unique<Auto_operation>(
             operation.operation_name.toUtf8().toStdString(), operation.energy_cost,
             nullptr, nullptr, std::move(options));
-        state_.model.schedule_.add_operation(std::move(created_operation));
+        state().model.schedule_.add_operation(std::move(created_operation));
         save_schedule_data();
         log_business_action(QString("Создана автоматическая операция «%1»").arg(operation.operation_name), "Администратор");
         log(QString("Создана автооперация '%1': первый запуск через %2 ч, повтор каждые %3 ч.")
             .arg(operation.operation_name)
             .arg(operation.first_run_delay, 0, 'f', 2)
             .arg(operation.interval, 0, 'f', 2));
-        if (state_.model.sys_log_) {
-            state_.model.sys_log_->log("Создана автооперация: " + operation.operation_name.toUtf8().toStdString() +
+        if (state().model.sys_log_) {
+            state().model.sys_log_->log("Создана автооперация: " + operation.operation_name.toUtf8().toStdString() +
                 "; тип: " + operation.operation_type.toUtf8().toStdString() +
                 "; первый запуск через " + std::to_string(operation.first_run_delay) +
                 " ч; интервал " + std::to_string(operation.interval) + " ч.");
@@ -150,7 +150,7 @@ void MainWindowCore::save_schedule_operation(const ScheduleOperationConfig& oper
 }
 
 void MainWindow::on_add_schedule_operation_clicked() {
-    if (state_.model.greenhouse_->get_bed_count() == 0) {
+    if (state().model.greenhouse_->get_bed_count() == 0) {
         QMessageBox::warning(this, "Нет грядок", "Сначала загрузите или создайте хотя бы одну грядку.");
         return;
     }
@@ -173,13 +173,13 @@ void MainWindow::on_add_schedule_operation_clicked() {
 
     auto* bed_box = make_parent_owned<QComboBox>(&dialog);
     int selected_bed_index = 0;
-    for (std::size_t i = 0; i < state_.model.greenhouse_->get_bed_count(); ++i) {
-        const Bed* bed = state_.model.greenhouse_->get_bed(i);
+    for (std::size_t i = 0; i < state().model.greenhouse_->get_bed_count(); ++i) {
+        const Bed* bed = state().model.greenhouse_->get_bed(i);
         bed_box->addItem(QString("Грядка %1 (рядов: %2)")
                             .arg(static_cast<qulonglong>(i + 1))
                             .arg(bed ? bed->get_numb_row() : 0),
                         static_cast<int>(i));
-        if (bed == state_.model.current_selected_bed_) selected_bed_index = static_cast<int>(i);
+        if (bed == state().model.current_selected_bed_) selected_bed_index = static_cast<int>(i);
     }
     bed_box->setCurrentIndex(selected_bed_index);
 
@@ -229,14 +229,14 @@ void MainWindow::on_add_schedule_operation_clicked() {
     const auto update_energy_estimate = [this, equipment_box, bed_box, energy_spin]() {
         const int equipment_index = equipment_box->currentData().toInt();
         const int bed_index = bed_box->currentData().toInt();
-        const Equipment* equipment = equipment_index >= 0 ? state_.model.greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index)) : nullptr;
-        const Bed* bed = bed_index >= 0 ? state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index)) : nullptr;
+        const Equipment* equipment = equipment_index >= 0 ? state().model.greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index)) : nullptr;
+        const Bed* bed = bed_index >= 0 ? state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index)) : nullptr;
         const double plants = bed ? static_cast<double>(bed->get_plant_count()) : 0.0;
         const double load_factor = 1.0 + plants * 0.01;
         energy_spin->setValue(equipment ? equipment->get_energy_requirement() * load_factor : 0.0);
     };
     const auto update_equipment_options = [&, this]() {
-        populate_equipment_options(*state_.model.greenhouse_, equipment_box, type_box, effect_spin, form);
+        populate_equipment_options(*state().model.greenhouse_, equipment_box, type_box, effect_spin, form);
         update_energy_estimate();
     };
     connect(type_box, QOverload<int>::of(&QComboBox::currentIndexChanged),
@@ -270,14 +270,14 @@ void MainWindow::on_add_schedule_operation_clicked() {
     const QString operation_type = type_box->currentData().toString();
     const int bed_index = bed_box->currentData().toInt();
     if (const Bed* target_bed = (bed_index >= 0)
-            ? state_.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index)) : nullptr;
+            ? state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index)) : nullptr;
         !target_bed) {
         QMessageBox::warning(this, "Грядка не выбрана", "Выберите существующую грядку.");
         return;
     }
 
     const int equipment_index = equipment_box->currentData().toInt();
-    if (equipment_index < 0 || !state_.model.greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index))) {
+    if (equipment_index < 0 || !state().model.greenhouse_->get_equipment(static_cast<std::size_t>(equipment_index))) {
         QMessageBox::warning(this, "Не выбрано оборудование", "Для автооперации необходимо выбрать подходящее оборудование.");
         return;
     }

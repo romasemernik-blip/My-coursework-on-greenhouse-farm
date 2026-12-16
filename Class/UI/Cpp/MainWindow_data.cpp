@@ -162,33 +162,33 @@ void report_save_error(QWidget* parent, const MainWindowState& state, const QStr
 }
 
 void MainWindowCore::save_current_data(bool show_message) {
-    if (state_.paths.current_save_folder_.isEmpty() || !state_.model.greenhouse_) return;
+    if (state().paths.current_save_folder_.isEmpty() || !state().model.greenhouse_) return;
     try {
-        persist_current_data(state_, [this]() { save_farm_shared_state(); },
+        persist_current_data(state(), [this]() { save_farm_shared_state(); },
             [this]() { save_schedule_data(); });
-        if (state_.model.sys_log_) state_.model.sys_log_->log(
+        if (state().model.sys_log_) state().model.sys_log_->log(
             "Автоматическое сохранение и контрольная проверка файлов: " +
-            state_.paths.current_save_folder_.toUtf8().toStdString());
-        if (show_message && state_.widgets.bottom_panel_)
-            state_.widgets.bottom_panel_->log_message(
+            state().paths.current_save_folder_.toUtf8().toStdString());
+        if (show_message && state().widgets.bottom_panel_)
+            state().widgets.bottom_panel_->log_message(
                 "Изменения сохранены, все обязательные файлы прошли контрольную проверку.");
     } catch (const Greenhouse_exception& error) {
-        report_save_error(this, state_, QString::fromUtf8(error.what()),
+        report_save_error(this, state(), QString::fromUtf8(error.what()),
             QString("ОШИБКА АВТОСОХРАНЕНИЯ: %1").arg(QString::fromUtf8(error.what())),
             QString("Ошибка автосохранения: %1").arg(QString::fromUtf8(error.what())),
             show_message, "Ошибка автосохранения");
     } catch (const std::filesystem::filesystem_error& error) {
-        report_save_error(this, state_, QString::fromUtf8(error.what()),
+        report_save_error(this, state(), QString::fromUtf8(error.what()),
             QString("ОШИБКА ФАЙЛОВОЙ СИСТЕМЫ: %1").arg(QString::fromUtf8(error.what())),
             QString("Ошибка пути автосохранения: %1").arg(QString::fromUtf8(error.what())),
             show_message, "Ошибка пути сохранения");
     } catch (const std::invalid_argument& error) {
-        report_save_error(this, state_, QString::fromUtf8(error.what()),
+        report_save_error(this, state(), QString::fromUtf8(error.what()),
             QString("НЕКОРРЕКТНЫЕ ДАННЫЕ АВТОСОХРАНЕНИЯ: %1").arg(QString::fromUtf8(error.what())),
             QString("Некорректные данные автосохранения: %1").arg(QString::fromUtf8(error.what())),
             show_message, "Некорректные данные сохранения");
     } catch (const std::out_of_range& error) {
-        report_save_error(this, state_, QString::fromUtf8(error.what()),
+        report_save_error(this, state(), QString::fromUtf8(error.what()),
             QString("ЧИСЛОВОЕ ЗНАЧЕНИЕ ВНЕ ДИАПАЗОНА: %1").arg(QString::fromUtf8(error.what())),
             QString("Числовое значение вне диапазона: %1").arg(QString::fromUtf8(error.what())),
             show_message, "Ошибка диапазона сохранения");
@@ -203,10 +203,10 @@ void load_procurement_orders(MainWindowState& state, const QMap<QString, QString
 }
 
 void MainWindowCore::load_farm_shared_state() {
-    state_.model.additional_warehouses_.clear();
-    reset_additional_warehouse_tabs(state_);
+    state().model.additional_warehouses_.clear();
+    reset_additional_warehouse_tabs(state());
 
-    QFile file(state_.paths.farm_state_path_);
+    QFile file(state().paths.farm_state_path_);
     if (!file.exists() || !file.open(QIODevice::ReadOnly | QIODevice::Text)) return;
 
     QMap<QString, QString> values;
@@ -219,9 +219,9 @@ void MainWindowCore::load_farm_shared_state() {
     }
     file.close();
 
-    load_primary_storage(state_, values);
-    load_additional_warehouses(state_, values);
-    load_procurement_orders(state_, values);
+    load_primary_storage(state(), values);
+    load_additional_warehouses(state(), values);
+    load_procurement_orders(state(), values);
 }
 
 namespace {
@@ -263,11 +263,11 @@ void load_primary_storage(MainWindowState& state, const QMap<QString, QString>& 
 
 void build_additional_warehouse_tab(MainWindowState& state, MainWindowWarehouse& warehouse) {
     if (!state.widgets.warehouses_tabs_) return;
-    auto* page = new QWidget(state.widgets.warehouses_tabs_);
-    auto* layout = new QVBoxLayout(page);
-    warehouse.capacity_label = new QLabel(page);
-    warehouse.list = new QListWidget(page);
-    auto* filter = new QLineEdit(page);
+    auto* page = make_parent_owned<QWidget>(state.widgets.warehouses_tabs_);
+    auto* layout = make_parent_owned<QVBoxLayout>(page);
+    warehouse.capacity_label = make_parent_owned<QLabel>(page);
+    warehouse.list = make_parent_owned<QListWidget>(page);
+    auto* filter = make_parent_owned<QLineEdit>(page);
     filter->setPlaceholderText("Поиск ресурса на этом складе…");
     layout->addWidget(warehouse.capacity_label);
     layout->addWidget(filter);
@@ -354,27 +354,27 @@ void load_procurement_orders(MainWindowState& state, const QMap<QString, QString
 }
 
 void MainWindowCore::save_farm_shared_state() const {
-    QSaveFile file(state_.paths.farm_state_path_);
+    QSaveFile file(state().paths.farm_state_path_);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
-        throw File_open_exception(state_.paths.farm_state_path_.toUtf8().toStdString(), "writing");
+        throw File_open_exception(state().paths.farm_state_path_.toUtf8().toStdString(), "writing");
     QTextStream out(&file);
-    out << "capacity=" << state_.model.storage_.get_capacity() << "\n";
-    out << "total_hours=" << state_.model.time_manager_.get_total_hours() << "\n";
-    out << "speed=" << state_.model.time_manager_.get_speed_multiplier() << "\n";
-    for (const auto& [crop_name, amount] : state_.model.storage_.get_contents())
+    out << "capacity=" << state().model.storage_.get_capacity() << "\n";
+    out << "total_hours=" << state().model.time_manager_.get_total_hours() << "\n";
+    out << "speed=" << state().model.time_manager_.get_speed_multiplier() << "\n";
+    for (const auto& [crop_name, amount] : state().model.storage_.get_contents())
         out << "item_" << QString::fromStdString(crop_name) << "=" << amount << "\n";
-    out << "warehouse_count=" << state_.model.additional_warehouses_.size() << "\n";
-    for (std::size_t wi = 0; wi < state_.model.additional_warehouses_.size(); ++wi) {
-        const auto& warehouse = state_.model.additional_warehouses_[wi];
+    out << "warehouse_count=" << state().model.additional_warehouses_.size() << "\n";
+    for (std::size_t wi = 0; wi < state().model.additional_warehouses_.size(); ++wi) {
+        const auto& warehouse = state().model.additional_warehouses_[wi];
         const QString prefix = QString("warehouse_%1_").arg(wi);
         out << prefix << "name=" << QString::fromLatin1(warehouse.name.toUtf8().toBase64()) << "\n";
         out << prefix << "capacity=" << warehouse.storage.get_capacity() << "\n";
         for (const auto& [resource, amount] : warehouse.storage.get_contents())
             out << prefix << "item_" << QString::fromStdString(resource) << "=" << amount << "\n";
     }
-    out << "order_count=" << state_.runtime.procurement_orders_.size() << "\n";
-    for (std::size_t i = 0; i < state_.runtime.procurement_orders_.size(); ++i) {
-        const auto& order = state_.runtime.procurement_orders_[i];
+    out << "order_count=" << state().runtime.procurement_orders_.size() << "\n";
+    for (std::size_t i = 0; i < state().runtime.procurement_orders_.size(); ++i) {
+        const auto& order = state().runtime.procurement_orders_[i];
         const QString prefix = QString("order_%1_").arg(i);
         out << prefix << "resource=" << QString::fromStdString(order.resource) << "\n";
         out << prefix << "agronomist=" << QString::fromStdString(order.agronomist) << "\n";
@@ -385,7 +385,7 @@ void MainWindowCore::save_farm_shared_state() const {
     }
     out.flush();
     if (!file.commit())
-        throw File_open_exception(state_.paths.farm_state_path_.toUtf8().toStdString(), "committing");
+        throw File_open_exception(state().paths.farm_state_path_.toUtf8().toStdString(), "committing");
 }
 
 void MainWindow::on_export_storage_clicked() {
@@ -397,9 +397,9 @@ void MainWindow::on_export_storage_clicked() {
                 "Вода", "Вода для систем полива", "Раствор pH", "Запчасти",
                 "Семена", "Топливо", "Электроэнергия"
             };
-            Storage crops(state_.model.storage_.get_capacity());
+            Storage crops(state().model.storage_.get_capacity());
             std::vector<std::pair<std::string, double>> exported;
-            for (const auto& [name, amount] : state_.model.storage_.get_contents()) {
+            for (const auto& [name, amount] : state().model.storage_.get_contents()) {
                 if (resources.count(name) == 0) {
                     crops.add(name, amount);
                     exported.emplace_back(name, amount);
@@ -412,24 +412,24 @@ void MainWindow::on_export_storage_clicked() {
             const QString file = QFileDialog::getSaveFileName(this, "Выгрузить культуры", "crops_export.txt", "Text (*.txt)");
             if (file.isEmpty()) return;
             Storage_loader::save_to_file(file.toUtf8().toStdString(), crops);
-            for (const auto& [name, amount] : exported) state_.model.storage_.remove(name, amount);
+            for (const auto& [name, amount] : exported) state().model.storage_.remove(name, amount);
             refresh_storage_view();
             save_current_data(false);
             log(QString("Выгружено культурных запасов: %1 позиций.").arg(exported.size()));
             log_business_action(QString("Выгружены только культуры: %1 товарных позиций").arg(exported.size()), "Оператор");
-            if (state_.model.sys_log_) state_.model.sys_log_->log("Экспорт культур в файл: " + file.toUtf8().toStdString());
+            if (state().model.sys_log_) state().model.sys_log_->log("Экспорт культур в файл: " + file.toUtf8().toStdString());
             return;
         }
 
         const QString file = QFileDialog::getSaveFileName(this, "Выгрузить весь склад", "storage.txt", "Text (*.txt)");
         if (file.isEmpty()) return;
-        Storage_loader::save_to_file(file.toUtf8().toStdString(), state_.model.storage_);
-        state_.model.storage_.clear();
+        Storage_loader::save_to_file(file.toUtf8().toStdString(), state().model.storage_);
+        state().model.storage_.clear();
         refresh_storage_view();
         save_current_data(false);
         log("Весь склад экспортирован. Внутриигровые запасы очищены.");
         log_business_action("Экспортирован весь склад; остатки текущего склада очищены", "Оператор");
-        if (state_.model.sys_log_) state_.model.sys_log_->log("Экспорт всего склада в файл: " + file.toUtf8().toStdString());
+        if (state().model.sys_log_) state().model.sys_log_->log("Экспорт всего склада в файл: " + file.toUtf8().toStdString());
     } catch (const Greenhouse_exception& error) {
         handle_exception(error, "Экспорт склада");
     } catch (const std::filesystem::filesystem_error& error) {
@@ -439,14 +439,14 @@ void MainWindow::on_export_storage_clicked() {
 
 
 void MainWindowCore::schedule_auto_save() {
-    if (state_.paths.current_save_folder_.isEmpty()) return;
+    if (state().paths.current_save_folder_.isEmpty()) return;
     QTimer::singleShot(350, this, [this]() { save_current_data(false); });
 }
 
 
 
 void MainWindowCore::create_resource_order() {
-    if (!state_.model.greenhouse_) return;
+    if (!state().model.greenhouse_) return;
     QDialog dialog(this);
     dialog.setWindowTitle("Заказ ресурсов");
     dialog.setMinimumWidth(420);
@@ -459,7 +459,7 @@ void MainWindowCore::create_resource_order() {
     resource_box->addItem("Запчасти для оборудования", "Запчасти");
     auto* warehouse_box = make_parent_owned<QComboBox>(&dialog);
     warehouse_box->addItem("Основной склад", "Основной склад");
-    for (const auto& warehouse : state_.model.additional_warehouses_)
+    for (const auto& warehouse : state().model.additional_warehouses_)
         warehouse_box->addItem(warehouse.name, warehouse.name);
     auto* amount = make_parent_owned<QDoubleSpinBox>(&dialog);
     amount->setRange(0.1, 5000.0);
@@ -478,32 +478,32 @@ void MainWindowCore::create_resource_order() {
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted) return;
 
-    if (state_.runtime.procurement_orders_.size() >= 20) {
+    if (state().runtime.procurement_orders_.size() >= 20) {
         QMessageBox::warning(this, "Лимит заказов", "Одновременно допускается не более 20 активных заказов.");
         return;
     }
     const QString resource = resource_box->currentData().toString();
     const QString destination = warehouse_box->currentData().toString();
-    const Storage* destination_storage = &state_.model.storage_;
+    const Storage* destination_storage = &state().model.storage_;
     if (destination != "Основной склад") {
         const auto warehouse = std::find_if(
-            state_.model.additional_warehouses_.cbegin(),
-            state_.model.additional_warehouses_.cend(),
+            state().model.additional_warehouses_.cbegin(),
+            state().model.additional_warehouses_.cend(),
             [&destination](const MainWindowWarehouse& item) { return item.name == destination; });
-        if (warehouse != state_.model.additional_warehouses_.cend()) {
+        if (warehouse != state().model.additional_warehouses_.cend()) {
             destination_storage = &warehouse->storage;
         }
     }
     const double quantity = amount->value();
     double reserved = 0.0;
-    for (const auto& order : state_.runtime.procurement_orders_)
+    for (const auto& order : state().runtime.procurement_orders_)
         if (order.destination_warehouse == destination.toUtf8().toStdString()) reserved += order.amount;
     if (quantity > destination_storage->get_free_space() - reserved + 1e-9) {
         QMessageBox::warning(this, "Недостаточно места", QString("На складе «%1» нет свободного места для этого заказа с учётом уже оформленных поставок.").arg(destination));
         return;
     }
     QStringList available_agronomists;
-    for (const auto& person : state_.model.humans_) {
+    for (const auto& person : state().model.humans_) {
         if (person && person->get_role() == "Agronomist" && !is_agronomist_repairing(person->get_full_name()))
             available_agronomists << QString::fromStdString(person->get_full_name());
     }
@@ -521,7 +521,7 @@ void MainWindowCore::create_resource_order() {
     order.agronomist = agronomist.toUtf8().toStdString();
     order.destination_warehouse = destination.toUtf8().toStdString();
     order.remaining_hours = 0.75 + quantity / 40.0;
-    state_.runtime.procurement_orders_.push_back(order);
+    state().runtime.procurement_orders_.push_back(order);
     register_agronomist_action(order.agronomist);
     log(QString("Агроном %1 отправлен за ресурсом «%2»: %3 кг. Склад назначения: %4. Доставка через %5 игровых ч.")
         .arg(agronomist, resource).arg(quantity,0,'f',2).arg(destination).arg(order.remaining_hours,0,'f',1));

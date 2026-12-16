@@ -480,28 +480,28 @@ MainWindowCore::MainWindowCore(QWidget *parent) : QMainWindow(parent) {
     }
     const QString system_log_path = log_dir + "/system_log.txt";
     const QString actions_log_path = log_dir + "/actions_log.txt";
-    state_.model.sys_log_ = std::make_unique<System_logger>(system_log_path.toUtf8().toStdString());
-    state_.model.act_log_ = std::make_unique<Action_logger>(actions_log_path.toUtf8().toStdString());
-    state_.model.sys_log_->log("=== ЗАПУСК ПРОГРАММЫ ===");
+    state().model.sys_log_ = std::make_unique<System_logger>(system_log_path.toUtf8().toStdString());
+    state().model.act_log_ = std::make_unique<Action_logger>(actions_log_path.toUtf8().toStdString());
+    state().model.sys_log_->log("=== ЗАПУСК ПРОГРАММЫ ===");
     const QString app_data_dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir().mkpath(app_data_dir);
-    state_.paths.greenhouse_registry_path_ = QDir(app_data_dir).filePath("greenhouses_registry.txt");
-    state_.paths.farm_data_directory_ = QDir(app_data_dir).filePath("farm_data");
-    QDir().mkpath(state_.paths.farm_data_directory_);
+    state().paths.greenhouse_registry_path_ = QDir(app_data_dir).filePath("greenhouses_registry.txt");
+    state().paths.farm_data_directory_ = QDir(app_data_dir).filePath("farm_data");
+    QDir().mkpath(state().paths.farm_data_directory_);
     const QString people_directory = QDir(app_data_dir).filePath("people");
     const QString plants_directory = QDir(app_data_dir).filePath("plants");
     QDir().mkpath(people_directory);
     QDir().mkpath(plants_directory);
-    state_.paths.farm_humans_path_ = QDir(people_directory).filePath("humans.txt");
-    state_.paths.farm_plants_path_ = QDir(plants_directory).filePath("plant_types.txt");
+    state().paths.farm_humans_path_ = QDir(people_directory).filePath("humans.txt");
+    state().paths.farm_plants_path_ = QDir(plants_directory).filePath("plant_types.txt");
     if (const QString shipped_plants = QDir(QCoreApplication::applicationDirPath()).filePath("project_data/plants/plant_types.txt");
-        !QFileInfo::exists(state_.paths.farm_plants_path_) && QFileInfo::exists(shipped_plants)) {
-        QFile::copy(shipped_plants, state_.paths.farm_plants_path_);
+        !QFileInfo::exists(state().paths.farm_plants_path_) && QFileInfo::exists(shipped_plants)) {
+        QFile::copy(shipped_plants, state().paths.farm_plants_path_);
     }
-    state_.paths.farm_state_path_ = QDir(state_.paths.farm_data_directory_).filePath("farm_state.txt");
-    state_.model.greenhouse_manager_.load_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+    state().paths.farm_state_path_ = QDir(state().paths.farm_data_directory_).filePath("farm_state.txt");
+    state().model.greenhouse_manager_.load_manifest(state().paths.greenhouse_registry_path_.toUtf8().toStdString());
 
-    state_.model.current_weather_ = std::make_unique<Clear>();
+    state().model.current_weather_ = std::make_unique<Clear>();
 
     setup_ui();
     // Загрузка исходных файлов и выбор оператора выполняются из main.cpp
@@ -510,9 +510,9 @@ MainWindowCore::MainWindowCore(QWidget *parent) : QMainWindow(parent) {
 
 MainWindow::MainWindow(QWidget* parent) : MainWindowCore(parent) {
     recovery_callback_ = [this]() {
-        if (recovery_in_progress_ || state_.paths.current_save_folder_.isEmpty()) return false;
+        if (recovery_in_progress_ || state().paths.current_save_folder_.isEmpty()) return false;
         recovery_in_progress_ = true;
-        const bool restored = load_source_folder(state_.paths.current_save_folder_);
+        const bool restored = load_source_folder(state().paths.current_save_folder_);
         recovery_in_progress_ = false;
         return restored;
     };
@@ -521,9 +521,9 @@ MainWindow::MainWindow(QWidget* parent) : MainWindowCore(parent) {
 }
 
 bool MainWindow::initialize_startup() {
-    if (!QFileInfo::exists(state_.paths.farm_state_path_)) {
+    if (!QFileInfo::exists(state().paths.farm_state_path_)) {
         QString state_error;
-        if (!write_text_atomically(state_.paths.farm_state_path_,
+        if (!write_text_atomically(state().paths.farm_state_path_,
                 "capacity=500\ntotal_hours=0\nspeed=1\nwarehouse_count=0\norder_count=0\n", &state_error)) {
             QMessageBox::critical(this, "Ошибка системного файла", state_error);
             return false;
@@ -540,8 +540,8 @@ bool MainWindow::initialize_startup() {
     choice.addButton("Выход", QMessageBox::RejectRole);
     choice.exec();
     const QAbstractButton* selected = choice.clickedButton();
-    if (QFileInfo::exists(state_.paths.greenhouse_registry_path_) &&
-        !state_.model.greenhouse_manager_.load_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString())) {
+    if (QFileInfo::exists(state().paths.greenhouse_registry_path_) &&
+        !state().model.greenhouse_manager_.load_manifest(state().paths.greenhouse_registry_path_.toUtf8().toStdString())) {
         QMessageBox::critical(this, "Повреждён каталог теплиц",
             "Файл greenhouses_registry.txt повреждён или имеет неизвестный формат. Программа не будет изменять каталог, пока он не будет восстановлен.");
         return false;
@@ -550,14 +550,14 @@ bool MainWindow::initialize_startup() {
     if (selected == fresh_button) {
         if (!create_initial_farm_without_files()) return false;
         start_simulation_timer();
-        state_.runtime.auto_save_manager_.start(5000, [this]() { save_current_data(false); });
+        state().runtime.auto_save_manager_.start(5000, [this]() { save_current_data(false); });
         log("Новое тепличное хозяйство создано без импорта исходных файлов.");
-        if (state_.model.sys_log_) state_.model.sys_log_->log("Первичная настройка завершена: хозяйство создано с нуля.");
+        if (state().model.sys_log_) state().model.sys_log_->log("Первичная настройка завершена: хозяйство создано с нуля.");
         return true;
     }
 
     if (selected == continue_button) {
-        const auto entries = state_.model.greenhouse_manager_.all();
+        const auto entries = state().model.greenhouse_manager_.all();
         if (entries.empty()) {
             QMessageBox::information(this, "Нет сохранённых теплиц",
                 "Сохранённых теплиц пока нет. Создайте новую теплицу.");
@@ -578,9 +578,9 @@ bool MainWindow::initialize_startup() {
         }
         if (!select_operator_dialog(true)) return false;
         start_simulation_timer();
-        state_.runtime.auto_save_manager_.start(5000, [this]() { save_current_data(false); });
+        state().runtime.auto_save_manager_.start(5000, [this]() { save_current_data(false); });
         log("Работа продолжена из сохранённых данных.");
-        if (state_.model.sys_log_) state_.model.sys_log_->log("Продолжена работа с ранее сохранённой теплицей.");
+        if (state().model.sys_log_) state().model.sys_log_->log("Продолжена работа с ранее сохранённой теплицей.");
         return true;
     }
 
@@ -665,9 +665,9 @@ bool MainWindow::create_initial_farm_without_files() {
     }
 
     const QString greenhouse_title = greenhouse_name.text().trimmed();
-    state_.paths.farm_data_directory_ = dir;
-    state_.paths.farm_humans_path_ = QDir(dir).filePath("humans.txt");
-    state_.paths.farm_state_path_ = QDir(dir).filePath("farm_state.txt");
+    state().paths.farm_data_directory_ = dir;
+    state().paths.farm_humans_path_ = QDir(dir).filePath("humans.txt");
+    state().paths.farm_state_path_ = QDir(dir).filePath("farm_state.txt");
     const double energy_limit = 10000.0;
     const QString progress = QString(
         "[TIME]\ntotal_hours=0\nspeed=1\n\n[GREENHOUSE]\nname=%1\nlength=%2\nwidth=%3\nheight=4\nmax_energy=%4\ncurrent_energy=%4\n\n[STORAGE]\ncapacity=%5\n")
@@ -704,8 +704,8 @@ bool MainWindow::create_initial_farm_without_files() {
     try {
         // В новой теплице создаётся только введённый пользователем администратор.
         // Грядки, растения, оборудование, агрономы и складские запасы не заполняются автоматически.
-        Human_loader::save(state_.paths.farm_humans_path_.toUtf8().toStdString(), initial_people);
-        Authorization_manager auth(QDir(state_.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
+        Human_loader::save(state().paths.farm_humans_path_.toUtf8().toStdString(), initial_people);
+        Authorization_manager auth(QDir(state().paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
         const std::string full_name = initial_people.front()->get_full_name();
         const std::string login_value = login.text().trimmed().toUtf8().toStdString();
         const std::string password_value = password.text().toUtf8().toStdString();
@@ -727,46 +727,46 @@ bool MainWindow::create_initial_farm_without_files() {
         // Никакие общие остатки, сотрудники или учётные записи старых хозяйств не подмешиваются.
         if (const QString clean_shared_state = QString("capacity=%1\ntotal_hours=0\nspeed=1\nwarehouse_count=0\norder_count=0\n")
                 .arg(capacity.value(), 0, 'f', 1);
-            !write_text_atomically(state_.paths.farm_state_path_, clean_shared_state.toUtf8(), &file_error))
-            throw File_open_exception(state_.paths.farm_state_path_.toUtf8().toStdString(), file_error.toStdString());
+            !write_text_atomically(state().paths.farm_state_path_, clean_shared_state.toUtf8(), &file_error))
+            throw File_open_exception(state().paths.farm_state_path_.toUtf8().toStdString(), file_error.toStdString());
 
         // Реестр прежних теплиц сохраняем: новая запись получает отдельную папку
         // и отдельный набор пустых файлов, старые модели не используются повторно.
-        state_.paths.current_save_folder_.clear();
+        state().paths.current_save_folder_.clear();
         if (!load_source_folder(dir)) {
-            state_.paths.current_save_folder_.clear();
-            state_.model.greenhouse_manager_.load_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+            state().paths.current_save_folder_.clear();
+            state().model.greenhouse_manager_.load_manifest(state().paths.greenhouse_registry_path_.toUtf8().toStdString());
             QMessageBox::warning(this, "Ошибка создания", "Новая теплица не прошла проверку файлов. Предыдущие сохранения не изменены.");
             return false;
         }
-        state_.model.greenhouse_->set_name(greenhouse_title.toUtf8().toStdString());
-        state_.model.greenhouse_->set_length(greenhouse_length.value());
-        state_.model.greenhouse_->set_width(greenhouse_width.value());
-        state_.model.greenhouse_->set_height(4.0);
-        state_.model.greenhouse_->set_max_energy(energy_limit);
-        state_.model.greenhouse_->set_current_energy(energy_limit);
-        state_.model.storage_.set_capacity(capacity.value());
+        state().model.greenhouse_->set_name(greenhouse_title.toUtf8().toStdString());
+        state().model.greenhouse_->set_length(greenhouse_length.value());
+        state().model.greenhouse_->set_width(greenhouse_width.value());
+        state().model.greenhouse_->set_height(4.0);
+        state().model.greenhouse_->set_max_energy(energy_limit);
+        state().model.greenhouse_->set_current_energy(energy_limit);
+        state().model.storage_.set_capacity(capacity.value());
         save_current_data(false);
         save_farm_shared_state();
         if (QString save_validation_error; !validate_text_file(QDir(dir).filePath("progress.txt"),
                 {"[TIME]", "[GREENHOUSE]", "[STORAGE]", "capacity="}, false, &save_validation_error) ||
             !validate_text_file(QDir(dir).filePath("schedule.txt"), {"GREENHOUSE_SCHEDULE_V1"}, false, &save_validation_error) ||
-            !validate_text_file(state_.paths.farm_humans_path_, {"[HUMAN]", "[/HUMAN]"}, false, &save_validation_error) ||
-            !validate_text_file(state_.paths.farm_state_path_, {"capacity=", "total_hours=", "speed="}, false, &save_validation_error)) {
+            !validate_text_file(state().paths.farm_humans_path_, {"[HUMAN]", "[/HUMAN]"}, false, &save_validation_error) ||
+            !validate_text_file(state().paths.farm_state_path_, {"capacity=", "total_hours=", "speed="}, false, &save_validation_error)) {
             throw File_open_exception(dir.toUtf8().toStdString(), save_validation_error.toUtf8().toStdString());
         }
-        if (!state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString()))
-            throw File_open_exception(state_.paths.greenhouse_registry_path_.toUtf8().toStdString(), "writing greenhouse registry");
+        if (!state().model.greenhouse_manager_.save_manifest(state().paths.greenhouse_registry_path_.toUtf8().toStdString()))
+            throw File_open_exception(state().paths.greenhouse_registry_path_.toUtf8().toStdString(), "writing greenhouse registry");
 
-        state_.model.current_operator_name_ = QString::fromStdString(verified_operator);
-        if (const auto active_greenhouse = state_.model.greenhouse_manager_.active_index();
-            active_greenhouse < state_.model.greenhouse_manager_.all().size()) {
-            state_.model.greenhouse_manager_.assign_owner(active_greenhouse, verified_operator);
-            if (!state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString()))
-                throw File_open_exception(state_.paths.greenhouse_registry_path_.toUtf8().toStdString(), "updating greenhouse registry");
+        state().model.current_operator_name_ = QString::fromStdString(verified_operator);
+        if (const auto active_greenhouse = state().model.greenhouse_manager_.active_index();
+            active_greenhouse < state().model.greenhouse_manager_.all().size()) {
+            state().model.greenhouse_manager_.assign_owner(active_greenhouse, verified_operator);
+            if (!state().model.greenhouse_manager_.save_manifest(state().paths.greenhouse_registry_path_.toUtf8().toStdString()))
+                throw File_open_exception(state().paths.greenhouse_registry_path_.toUtf8().toStdString(), "updating greenhouse registry");
         }
-        if (state_.widgets.operator_label_) state_.widgets.operator_label_->setText("Текущий оператор: " + state_.model.current_operator_name_ + " (Администратор)");
-        if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->set_speed_control_enabled(true);
+        if (state().widgets.operator_label_) state().widgets.operator_label_->setText("Текущий оператор: " + state().model.current_operator_name_ + " (Администратор)");
+        if (state().widgets.bottom_panel_) state().widgets.bottom_panel_->set_speed_control_enabled(true);
         QMessageBox::information(this, "Новая теплица создана",
             "Создана полностью пустая теплица. В ней нет грядок, растений, оборудования, агрономов и складских запасов.\n\nПапка сохранения:\n" + dir);
         return true;
@@ -790,36 +790,36 @@ bool MainWindow::create_initial_farm_without_files() {
 
 bool MainWindow::load_source_folder(const QString& dir) {
     if (!validate_source_folder(this, dir)) return false;
-    if (!state_.paths.current_save_folder_.isEmpty() && state_.paths.current_save_folder_ != dir)
+    if (!state().paths.current_save_folder_.isEmpty() && state().paths.current_save_folder_ != dir)
         save_current_data(false);
 
-    const QString previous_farm_data_directory = state_.paths.farm_data_directory_;
-    const QString previous_humans_path = state_.paths.farm_humans_path_;
-    const QString previous_state_path = state_.paths.farm_state_path_;
+    const QString previous_farm_data_directory = state().paths.farm_data_directory_;
+    const QString previous_humans_path = state().paths.farm_humans_path_;
+    const QString previous_state_path = state().paths.farm_state_path_;
     const auto restore_shared_paths = [this, &previous_farm_data_directory, &previous_humans_path, &previous_state_path]() {
-        state_.paths.farm_data_directory_ = previous_farm_data_directory;
-        state_.paths.farm_humans_path_ = previous_humans_path;
-        state_.paths.farm_state_path_ = previous_state_path;
+        state().paths.farm_data_directory_ = previous_farm_data_directory;
+        state().paths.farm_humans_path_ = previous_humans_path;
+        state().paths.farm_state_path_ = previous_state_path;
     };
     QString path_setup_error;
-    if (!configure_greenhouse_shared_files(state_, dir, &path_setup_error)) {
+    if (!configure_greenhouse_shared_files(state(), dir, &path_setup_error)) {
         restore_shared_paths();
         QMessageBox::warning(this, "Ошибка подготовки системных файлов", path_setup_error);
         return false;
     }
-    if (!ensure_shared_human_file(this, state_, dir)) {
+    if (!ensure_shared_human_file(this, state(), dir)) {
         restore_shared_paths();
         return false;
     }
     QString shared_error;
-    if (!validate_text_file(state_.paths.farm_humans_path_, {"[HUMAN]", "[/HUMAN]"}, false, &shared_error) ||
-        !validate_section_file(state_.paths.farm_humans_path_, "[HUMAN]", "[/HUMAN]", &shared_error) ||
-        !validate_numeric_fields(state_.paths.farm_humans_path_, {"birth", "start_year", "exp", "worked_hours", "access"}, &shared_error) ||
-        !validate_text_file(state_.paths.farm_plants_path_, {}, false, &shared_error) ||
-        !validate_section_file(state_.paths.farm_plants_path_, "[TYPE]", "[/TYPE]", &shared_error) ||
-        !validate_numeric_fields(state_.paths.farm_plants_path_, {"temp", "hum", "water", "speed", "occupied_area", "optimal_light"}, &shared_error) ||
-        !validate_text_file(state_.paths.farm_state_path_, {"capacity=", "total_hours=", "speed="}, false, &shared_error) ||
-        !validate_numeric_fields(state_.paths.farm_state_path_, {"capacity", "total_hours", "speed", "warehouse_count", "order_count"}, &shared_error)) {
+    if (!validate_text_file(state().paths.farm_humans_path_, {"[HUMAN]", "[/HUMAN]"}, false, &shared_error) ||
+        !validate_section_file(state().paths.farm_humans_path_, "[HUMAN]", "[/HUMAN]", &shared_error) ||
+        !validate_numeric_fields(state().paths.farm_humans_path_, {"birth", "start_year", "exp", "worked_hours", "access"}, &shared_error) ||
+        !validate_text_file(state().paths.farm_plants_path_, {}, false, &shared_error) ||
+        !validate_section_file(state().paths.farm_plants_path_, "[TYPE]", "[/TYPE]", &shared_error) ||
+        !validate_numeric_fields(state().paths.farm_plants_path_, {"temp", "hum", "water", "speed", "occupied_area", "optimal_light"}, &shared_error) ||
+        !validate_text_file(state().paths.farm_state_path_, {"capacity=", "total_hours=", "speed="}, false, &shared_error) ||
+        !validate_numeric_fields(state().paths.farm_state_path_, {"capacity", "total_hours", "speed", "warehouse_count", "order_count"}, &shared_error)) {
         restore_shared_paths();
         QMessageBox::warning(this, "Проверка системных файлов не пройдена",
             "Загрузка остановлена, чтобы не использовать повреждённые данные этой теплицы.\n\n" + shared_error);
@@ -827,53 +827,53 @@ bool MainWindow::load_source_folder(const QString& dir) {
     }
 
     try {
-        activate_greenhouse_directory(state_, dir);
+        activate_greenhouse_directory(state(), dir);
 
-        if (!QFileInfo::exists(state_.paths.farm_plants_path_)) {
-            throw File_open_exception(state_.paths.farm_plants_path_.toUtf8().toStdString(), "reading");
+        if (!QFileInfo::exists(state().paths.farm_plants_path_)) {
+            throw File_open_exception(state().paths.farm_plants_path_.toUtf8().toStdString(), "reading");
         }
-        state_.model.file_manager_.load_plant_types(state_.paths.farm_plants_path_.toUtf8().toStdString());
-        if (state_.model.file_manager_.get_plant_types().empty())
+        state().model.file_manager_.load_plant_types(state().paths.farm_plants_path_.toUtf8().toStdString());
+        if (state().model.file_manager_.get_plant_types().empty())
             throw Invalid_argument_exception("plant_types", "Справочник культур пуст или не содержит корректных записей [TYPE].");
-        load_greenhouse_configuration(*state_.model.greenhouse_, dir);
-        state_.model.file_manager_.load_all(dir.toUtf8().toStdString(), *state_.model.greenhouse_,
-            state_.model.storage_, state_.model.time_manager_);
-        state_.paths.current_save_folder_ = dir;
-        restore_legacy_plant_visuals(state_);
+        load_greenhouse_configuration(*state().model.greenhouse_, dir);
+        state().model.file_manager_.load_all(dir.toUtf8().toStdString(), *state().model.greenhouse_,
+            state().model.storage_, state().model.time_manager_);
+        state().paths.current_save_folder_ = dir;
+        restore_legacy_plant_visuals(state());
         load_schedule_data();
-        preload_bed_visuals(state_);
+        preload_bed_visuals(state());
 
-        auto loaded_humans = Human_loader::load(state_.paths.farm_humans_path_.toUtf8().toStdString());
+        auto loaded_humans = Human_loader::load(state().paths.farm_humans_path_.toUtf8().toStdString());
         for (auto& human : loaded_humans) {
-            if (human != nullptr) state_.model.humans_.push_back(std::move(human));
+            if (human != nullptr) state().model.humans_.push_back(std::move(human));
         }
-        if (state_.model.humans_.empty()) {
+        if (state().model.humans_.empty()) {
             QMessageBox::warning(this, "Пустой файл персонала",
                 "Файл people/humans.txt обязателен и должен содержать сотрудников. Запуск остановлен.");
             return false;
         }
         load_farm_shared_state();
-        const auto [operator_count, agronomist_count] = count_staff(state_.model.humans_);
+        const auto [operator_count, agronomist_count] = count_staff(state().model.humans_);
         if (operator_count == 0) {
             QMessageBox::warning(this, "Нет операторов",
                 "В файле humans.txt этой теплицы не найден ни один сотрудник с role=Operator.");
             return false;
         }
 
-        if (!state_.model.greenhouse_manager_.save_manifest(
-                state_.paths.greenhouse_registry_path_.toUtf8().toStdString())) {
-            throw File_open_exception(state_.paths.greenhouse_registry_path_.toUtf8().toStdString(), "writing greenhouse registry");
+        if (!state().model.greenhouse_manager_.save_manifest(
+                state().paths.greenhouse_registry_path_.toUtf8().toStdString())) {
+            throw File_open_exception(state().paths.greenhouse_registry_path_.toUtf8().toStdString(), "writing greenhouse registry");
         }
-        state_.widgets.operator_label_->setText("Текущий оператор: Не выбран");
+        state().widgets.operator_label_->setText("Текущий оператор: Не выбран");
         refresh_all_views();
-        if (state_.model.sys_log_) {
-            state_.model.sys_log_->log("Загружена папка исходных данных: " + dir.toUtf8().toStdString());
-            state_.model.sys_log_->log("Загружено сотрудников: " + std::to_string(state_.model.humans_.size()) +
+        if (state().model.sys_log_) {
+            state().model.sys_log_->log("Загружена папка исходных данных: " + dir.toUtf8().toStdString());
+            state().model.sys_log_->log("Загружено сотрудников: " + std::to_string(state().model.humans_.size()) +
                 ", операторов: " + std::to_string(operator_count) +
                 ", агрономов: " + std::to_string(agronomist_count));
         }
         log(QString("Исходные данные загружены. Персонал: %1, операторы: %2, агрономы: %3.")
-            .arg(state_.model.humans_.size()).arg(operator_count).arg(agronomist_count));
+            .arg(state().model.humans_.size()).arg(operator_count).arg(agronomist_count));
         return true;
     } catch (const Greenhouse_exception& error) {
         restore_shared_paths();
@@ -896,10 +896,10 @@ bool MainWindow::load_source_folder(const QString& dir) {
 
 
 void MainWindow::recover_after_unhandled_error(const QString& message) {
-    if (state_.model.sys_log_) {
-        state_.model.sys_log_->log("Перехвачена ошибка интерфейса: " + message.toUtf8().toStdString());
+    if (state().model.sys_log_) {
+        state().model.sys_log_->log("Перехвачена ошибка интерфейса: " + message.toUtf8().toStdString());
     }
-    const QString checkpoint = state_.paths.current_save_folder_;
+    const QString checkpoint = state().paths.current_save_folder_;
     if (checkpoint.isEmpty()) {
         QMessageBox::warning(this, "Ошибка обработана",
             "Программа продолжит работу. Сохранённая контрольная точка ещё не создана, поэтому автоматический откат данных невозможен.\n\n" + message);
@@ -912,7 +912,7 @@ void MainWindow::recover_after_unhandled_error(const QString& message) {
         refresh_all_views();
         QMessageBox::warning(this, "Операция отменена",
             "Произошла ошибка. Данные восстановлены из последней сохранённой контрольной точки.\n\n" + message);
-        if (state_.model.sys_log_) state_.model.sys_log_->log("Состояние восстановлено из последней контрольной точки.");
+        if (state().model.sys_log_) state().model.sys_log_->log("Состояние восстановлено из последней контрольной точки.");
         return;
     }
     QMessageBox::critical(this, "Ошибка обработана",
@@ -920,23 +920,23 @@ void MainWindow::recover_after_unhandled_error(const QString& message) {
 }
 
 void MainWindow::start_simulation_timer() {
-    if (state_.runtime.game_timer_) return;
-    state_.runtime.game_timer_ = make_parent_owned<QTimer>(this);
-    connect(state_.runtime.game_timer_, &QTimer::timeout, this, &MainWindow::on_game_tick);
-    state_.runtime.game_timer_->start(1000);
+    if (state().runtime.game_timer_) return;
+    state().runtime.game_timer_ = make_parent_owned<QTimer>(this);
+    connect(state().runtime.game_timer_, &QTimer::timeout, this, &MainWindow::on_game_tick);
+    state().runtime.game_timer_->start(1000);
 }
 
 MainWindowCore::~MainWindowCore() {
-    if (state_.model.sys_log_) state_.model.sys_log_->log("=== ЗАВЕРШЕНИЕ ПРОГРАММЫ ===");
+    if (state().model.sys_log_) state().model.sys_log_->log("=== ЗАВЕРШЕНИЕ ПРОГРАММЫ ===");
 }
 
 void MainWindow::closeEvent(QCloseEvent *event) {
-    state_.runtime.auto_save_manager_.stop();
+    state().runtime.auto_save_manager_.stop();
     save_current_data(false);
-    if (!state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString())) {
+    if (!state().model.greenhouse_manager_.save_manifest(state().paths.greenhouse_registry_path_.toUtf8().toStdString())) {
         QMessageBox::critical(this, "Ошибка сохранения каталога", "Не удалось сохранить список теплиц. Проверьте права доступа к системной папке.");
     }
-    if (state_.model.sys_log_) state_.model.sys_log_->log("Пользователь закрыл окно программы.");
+    if (state().model.sys_log_) state().model.sys_log_->log("Пользователь закрыл окно программы.");
     event->accept();
 }
 
@@ -960,21 +960,21 @@ void MainWindow::connect_ui_signals() {
     connect_button("btn_add_human", &MainWindow::on_add_human_clicked);
     connect_button("btn_add_schedule_operation", &MainWindow::on_add_schedule_operation_clicked);
 
-    if (state_.widgets.tree_widget_) connect(state_.widgets.tree_widget_, &QTreeWidget::itemClicked, this, &MainWindow::on_tree_item_clicked);
-    if (state_.widgets.beds_widget_) {
-        connect(state_.widgets.beds_widget_, &BedsWidget::add_bed_clicked, this, &MainWindow::on_add_bed_clicked);
-        connect(state_.widgets.beds_widget_, &BedsWidget::remove_bed_clicked, this, &MainWindow::on_remove_bed_clicked);
-        connect(state_.widgets.beds_widget_, &BedsWidget::plant_clicked, this, &MainWindow::on_plant_clicked);
-        connect(state_.widgets.beds_widget_, &BedsWidget::collect_clicked, this, &MainWindow::on_collect_to_storage_clicked);
-        connect(state_.widgets.beds_widget_, &BedsWidget::water_clicked, this, &MainWindow::on_water_clicked);
-        connect(state_.widgets.beds_widget_, &BedsWidget::fertilize_clicked, this, &MainWindow::on_fertilize_clicked);
-        connect(state_.widgets.beds_widget_, &BedsWidget::toggle_light_clicked, this, &MainWindow::on_toggle_bed_light_clicked);
-        connect(state_.widgets.beds_widget_, &BedsWidget::remove_dead_clicked, this, &MainWindow::on_remove_dead_clicked);
-        connect(state_.widgets.beds_widget_, &BedsWidget::change_agronomist_clicked, this, &MainWindow::on_change_bed_agronomist_clicked);
-        connect(state_.widgets.beds_widget_, &BedsWidget::toggle_greenhouse_conditioner_clicked,
+    if (state().widgets.tree_widget_) connect(state().widgets.tree_widget_, &QTreeWidget::itemClicked, this, &MainWindow::on_tree_item_clicked);
+    if (state().widgets.beds_widget_) {
+        connect(state().widgets.beds_widget_, &BedsWidget::add_bed_clicked, this, &MainWindow::on_add_bed_clicked);
+        connect(state().widgets.beds_widget_, &BedsWidget::remove_bed_clicked, this, &MainWindow::on_remove_bed_clicked);
+        connect(state().widgets.beds_widget_, &BedsWidget::plant_clicked, this, &MainWindow::on_plant_clicked);
+        connect(state().widgets.beds_widget_, &BedsWidget::collect_clicked, this, &MainWindow::on_collect_to_storage_clicked);
+        connect(state().widgets.beds_widget_, &BedsWidget::water_clicked, this, &MainWindow::on_water_clicked);
+        connect(state().widgets.beds_widget_, &BedsWidget::fertilize_clicked, this, &MainWindow::on_fertilize_clicked);
+        connect(state().widgets.beds_widget_, &BedsWidget::toggle_light_clicked, this, &MainWindow::on_toggle_bed_light_clicked);
+        connect(state().widgets.beds_widget_, &BedsWidget::remove_dead_clicked, this, &MainWindow::on_remove_dead_clicked);
+        connect(state().widgets.beds_widget_, &BedsWidget::change_agronomist_clicked, this, &MainWindow::on_change_bed_agronomist_clicked);
+        connect(state().widgets.beds_widget_, &BedsWidget::toggle_greenhouse_conditioner_clicked,
                 this, &MainWindow::on_apply_soil_conditioner_clicked);
-        connect(state_.widgets.beds_widget_, &BedsWidget::plant_context_action, this, &MainWindow::on_plant_context_action);
+        connect(state().widgets.beds_widget_, &BedsWidget::plant_context_action, this, &MainWindow::on_plant_context_action);
     }
-    if (state_.widgets.bottom_panel_) connect(state_.widgets.bottom_panel_, &BottomPanelWidget::speed_changed, this, &MainWindow::on_speed_changed);
+    if (state().widgets.bottom_panel_) connect(state().widgets.bottom_panel_, &BottomPanelWidget::speed_changed, this, &MainWindow::on_speed_changed);
 }
 

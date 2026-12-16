@@ -88,13 +88,13 @@ void apply_schedule_field(MainWindowScheduleRecord& record,
 }
 
 void MainWindowCore::save_schedule_data() const {
-    if (state_.paths.current_save_folder_.isEmpty()) return;
-    const std::string schedule_path = QDir(state_.paths.current_save_folder_).filePath("schedule.txt").toUtf8().toStdString();
+    if (state().paths.current_save_folder_.isEmpty()) return;
+    const std::string schedule_path = QDir(state().paths.current_save_folder_).filePath("schedule.txt").toUtf8().toStdString();
     std::ofstream out(path_from_utf8(schedule_path), std::ios::trunc);
     if (!out) throw File_open_exception(schedule_path, "writing");
     out << "GREENHOUSE_SCHEDULE_V1\n";
-    for (std::size_t i = 0; i < state_.model.schedule_.get_operation_count(); ++i) {
-        const auto* op = dynamic_cast<const Auto_operation*>(state_.model.schedule_.get_operation(i));
+    for (std::size_t i = 0; i < state().model.schedule_.get_operation_count(); ++i) {
+        const auto* op = dynamic_cast<const Auto_operation*>(state().model.schedule_.get_operation(i));
         if (!op) continue;
         out << "[OPERATION]\n"
             << "name=" << op->get_name() << "\n"
@@ -115,8 +115,8 @@ void MainWindowCore::save_schedule_data() const {
 }
 
 void MainWindowCore::restore_schedule_operation(const MainWindowScheduleRecord& record) {
-    if (record.name.empty() || record.bed_index < 0 || state_.model.greenhouse_ == nullptr ||
-        static_cast<std::size_t>(record.bed_index) >= state_.model.greenhouse_->get_bed_count()) {
+    if (record.name.empty() || record.bed_index < 0 || state().model.greenhouse_ == nullptr ||
+        static_cast<std::size_t>(record.bed_index) >= state().model.greenhouse_->get_bed_count()) {
         return;
     }
     auto action = build_schedule_action(QString::fromStdString(record.type),
@@ -134,13 +134,13 @@ void MainWindowCore::restore_schedule_operation(const MainWindowScheduleRecord& 
     auto operation = std::make_unique<Auto_operation>(record.name, record.energy,
         nullptr, nullptr, std::move(options));
     operation->restore_timer_state(record.elapsed, record.pending != 0);
-    state_.model.schedule_.add_operation(std::move(operation));
+    state().model.schedule_.add_operation(std::move(operation));
 }
 
 void MainWindowCore::load_schedule_data() {
-    state_.model.schedule_.clear_operations();
-    if (state_.paths.current_save_folder_.isEmpty()) return;
-    const QString schedule_path = QDir(state_.paths.current_save_folder_).filePath("schedule.txt");
+    state().model.schedule_.clear_operations();
+    if (state().paths.current_save_folder_.isEmpty()) return;
+    const QString schedule_path = QDir(state().paths.current_save_folder_).filePath("schedule.txt");
     std::ifstream input(path_from_utf8(schedule_path.toUtf8().toStdString()));
     if (!input) return;
 
@@ -171,22 +171,22 @@ void MainWindowCore::load_schedule_data() {
 }
 
 void MainWindowCore::refresh_weather_visual() {
-    if (!state_.widgets.weather_visual_label_ || !state_.model.current_weather_) return;
-    const QString name = QString::fromStdString(state_.model.current_weather_->get_name()).toLower();
+    if (!state().widgets.weather_visual_label_ || !state().model.current_weather_) return;
+    const QString name = QString::fromStdString(state().model.current_weather_->get_name()).toLower();
     QString key = "clear";
     if (name.contains("rain") || name.contains("дожд")) key = "rain";
     else if (name.contains("storm") || name.contains("гроз")) key = "storm";
     else if (name.contains("snow") || name.contains("снег")) key = "snow";
-    QString path = Weather_visual_loader::image_path(QDir(state_.paths.current_save_folder_).filePath("visuals"), key);
+    QString path = Weather_visual_loader::image_path(QDir(state().paths.current_save_folder_).filePath("visuals"), key);
     if (path.isEmpty()) path = Weather_visual_loader::image_path(QCoreApplication::applicationDirPath() + "/visuals", key);
     QPixmap pixmap(path);
     if (!pixmap.isNull()) {
-        state_.widgets.weather_visual_label_->setPixmap(pixmap.scaled(150, 72, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-        state_.widgets.weather_visual_label_->setToolTip(QString("Погода: %1").arg(QString::fromStdString(state_.model.current_weather_->get_name())));
+        state().widgets.weather_visual_label_->setPixmap(pixmap.scaled(150, 72, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        state().widgets.weather_visual_label_->setToolTip(QString("Погода: %1").arg(QString::fromStdString(state().model.current_weather_->get_name())));
     } else {
-        state_.widgets.weather_visual_label_->setPixmap(QPixmap());
-        state_.widgets.weather_visual_label_->setText(QString("Погода: %1\n(изображение %2.jpg не найдено)")
-            .arg(QString::fromStdString(state_.model.current_weather_->get_name()), key));
+        state().widgets.weather_visual_label_->setPixmap(QPixmap());
+        state().widgets.weather_visual_label_->setText(QString("Погода: %1\n(изображение %2.jpg не найдено)")
+            .arg(QString::fromStdString(state().model.current_weather_->get_name()), key));
     }
 }
 
@@ -196,12 +196,12 @@ bool MainWindowCore::restore_checkpoint_after_error() {
 
 void MainWindowCore::handle_exception(const std::exception& e, const QString& action_name) {
     const QString reason = QString::fromUtf8(e.what());
-    if (state_.model.sys_log_) {
-        state_.model.sys_log_->log("ИСКЛЮЧЕНИЕ: " + std::string(e.what()) + " (при " + action_name.toUtf8().toStdString() + ")");
+    if (state().model.sys_log_) {
+        state().model.sys_log_->log("ИСКЛЮЧЕНИЕ: " + std::string(e.what()) + " (при " + action_name.toUtf8().toStdString() + ")");
     }
     const bool restored = restore_checkpoint_after_error();
-    if (state_.widgets.bottom_panel_) {
-        state_.widgets.bottom_panel_->log_message(QString("Ошибка: %1. %2")
+    if (state().widgets.bottom_panel_) {
+        state().widgets.bottom_panel_->log_message(QString("Ошибка: %1. %2")
             .arg(action_name, restored ? "Восстановлена последняя контрольная точка." : "Программа продолжает работу."));
     }
     QMessageBox::warning(this, "Ошибка операции",
@@ -213,18 +213,18 @@ void MainWindowCore::handle_exception(const std::exception& e, const QString& ac
 }
 
 void MainWindowCore::log(const QString& message) {
-    if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->log_message(message);
+    if (state().widgets.bottom_panel_) state().widgets.bottom_panel_->log_message(message);
     // Изменения, сопровождаемые пользовательским событием, сразу фиксируются на диске.
     // Периодический таймер и closeEvent служат дополнительной страховкой.
-    if (!state_.paths.current_save_folder_.isEmpty()) save_current_data(false);
+    if (!state().paths.current_save_folder_.isEmpty()) save_current_data(false);
 }
 
 void MainWindowCore::log_business_action(const QString& action, const QString& role) {
-    if (!state_.model.act_log_) return;
+    if (!state().model.act_log_) return;
     const QString actor_role = role.isEmpty() ? QStringLiteral("Оператор") : role;
-    const QString actor_name = state_.model.current_operator_name_.isEmpty()
-        ? QStringLiteral("Не указан") : state_.model.current_operator_name_;
-    state_.model.act_log_->log_action(actor_role.toUtf8().toStdString(),
+    const QString actor_name = state().model.current_operator_name_.isEmpty()
+        ? QStringLiteral("Не указан") : state().model.current_operator_name_;
+    state().model.act_log_->log_action(actor_role.toUtf8().toStdString(),
                          actor_name.toUtf8().toStdString(),
                          action.toUtf8().toStdString());
 }

@@ -125,6 +125,7 @@ set(SOURCES
 # Файлы заголовков
 set(HEADERS
     Class/UI/Header/MainWindow.h
+    Class/UI/Header/MainWindow_state.h
     Class/Base/Header/Plant_environment.h
     Class/Base/Header/Bed_environment.h
     Class/Base/Header/Greenhouse_properties.h
@@ -148,11 +149,22 @@ target_include_directories(GreenhouseSimulator PRIVATE ${CMAKE_CURRENT_SOURCE_DI
 target_link_libraries(GreenhouseSimulator PRIVATE ${QT_LIBRARIES})
 
 # Шаблон теплицы, отдельный каталог растений и служебные данные поставляются рядом с приложением.
-add_custom_command(TARGET GreenhouseSimulator POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_CURRENT_SOURCE_DIR}/project_data"
-        "$<TARGET_FILE_DIR:GreenhouseSimulator>/project_data"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_CURRENT_SOURCE_DIR}/visuals"
-        "$<TARGET_FILE_DIR:GreenhouseSimulator>/visuals"
-)
+# Дополнительные ресурсы копируются только если они присутствуют в исходном проекте.
+# Это позволяет собирать приложение даже при передаче исходников без внешних ресурсов.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/project_data")
+    add_custom_command(TARGET GreenhouseSimulator POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/project_data"
+            "$<TARGET_FILE_DIR:GreenhouseSimulator>/project_data")
+else()
+    message(STATUS "project_data directory not found; runtime data will need to be supplied separately.")
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/visuals")
+    add_custom_command(TARGET GreenhouseSimulator POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/visuals"
+            "$<TARGET_FILE_DIR:GreenhouseSimulator>/visuals")
+else()
+    message(STATUS "visuals directory not found; visual assets will need to be supplied separately.")
+endif()

@@ -323,8 +323,8 @@ void yield_from_dead_plant(MainWindowState& state) {
 }
 
 void MainWindow::on_tree_item_clicked(QTreeWidgetItem* item, int column) {
-    if (item && item->data(0, Qt::UserRole + 10).toString() == "greenhouse" && state_.model.greenhouse_) {
-        if (state_.widgets.tab_widget_) state_.widgets.tab_widget_->setCurrentIndex(0);
+    if (item && item->data(0, Qt::UserRole + 10).toString() == "greenhouse" && state().model.greenhouse_) {
+        if (state().widgets.tab_widget_) state().widgets.tab_widget_->setCurrentIndex(0);
         return;
     }
 
@@ -332,21 +332,24 @@ void MainWindow::on_tree_item_clicked(QTreeWidgetItem* item, int column) {
 }
 
 void MainWindow::on_add_bed_clicked() {
-    if (!state_.model.greenhouse_) return;
-    const Greenhouse& greenhouse = *state_.model.greenhouse_;
-    double length = 0.0, width = 0.0, x = 0.0, y = 0.0;
+    if (!state().model.greenhouse_) return;
+    const Greenhouse& greenhouse = *state().model.greenhouse_;
+    double length = 0.0;
+    double width = 0.0;
+    double x = 0.0;
+    double y = 0.0;
     if (!create_bed_dialog(this, greenhouse, length, width, x, y)) return;
     QString agronomist_name;
     if (!assign_agronomist_dialog(&agronomist_name)) return;
     try {
         Bed_management_service bed_service;
-        bed_service.create_bed(*state_.model.greenhouse_, length, width,
+        bed_service.create_bed(*state().model.greenhouse_, length, width,
             agronomist_name.toUtf8().toStdString(), x, y);
         log(QString("Добавлена грядка %1 × %2 м в точке (%3; %4).")
             .arg(length).arg(width).arg(x).arg(y));
         log_business_action(QString("Добавлена нарисованная грядка %1×%2 м; координаты (%3; %4); агроном: %5")
             .arg(length).arg(width).arg(x).arg(y).arg(agronomist_name));
-        if (state_.model.act_log_) state_.model.act_log_->log_action("Оператор", state_.model.current_operator_name_.toUtf8().toStdString(), "Нарисовал грядку на интерактивном плане теплицы");
+        if (state().model.act_log_) state().model.act_log_->log_action("Оператор", state().model.current_operator_name_.toUtf8().toStdString(), "Нарисовал грядку на интерактивном плане теплицы");
         refresh_all_views();
         save_current_data(false);
     } catch (const Greenhouse_full_exception& e) {
@@ -357,16 +360,16 @@ void MainWindow::on_add_bed_clicked() {
 }
 
 void MainWindow::on_remove_bed_clicked() {
-    if (!state_.model.greenhouse_ || state_.model.greenhouse_->get_bed_count() == 0) {
+    if (!state().model.greenhouse_ || state().model.greenhouse_->get_bed_count() == 0) {
         QMessageBox::information(this, "Удаление грядки", "В теплице пока нет грядок.");
         return;
     }
-    const int selected_bed_index = select_bed_for_removal(this, *state_.model.greenhouse_);
+    const int selected_bed_index = select_bed_for_removal(this, *state().model.greenhouse_);
     if (selected_bed_index < 0) return;
     try {
         Bed_management_service bed_service;
         const auto index_to_remove = static_cast<std::size_t>(selected_bed_index);
-        const auto* bed_to_remove = state_.model.greenhouse_->get_bed(index_to_remove);
+        const auto* bed_to_remove = state().model.greenhouse_->get_bed(index_to_remove);
         if (!bed_to_remove) return;
 
         // Растительная масса перерабатывается в компост: 0,10 кг на каждое растение.
@@ -374,11 +377,11 @@ void MainWindow::on_remove_bed_clicked() {
         // чтобы при переполненном складе растения не потерялись.
         std::size_t plant_count = 0;
         double compost_amount = 0.0;
-        if (!recycle_bed_plants_to_compost(this, *bed_to_remove, state_.model.storage_,
+        if (!recycle_bed_plants_to_compost(this, *bed_to_remove, state().model.storage_,
                                            plant_count, compost_amount)) return;
 
-        auto removed_bed = bed_service.remove_bed(*state_.model.greenhouse_, index_to_remove);
-        state_.model.current_selected_bed_ = nullptr;
+        auto removed_bed = bed_service.remove_bed(*state().model.greenhouse_, index_to_remove);
+        state().model.current_selected_bed_ = nullptr;
         log(QString("Грядка удалена. %1 растений переработано в %2 кг органического удобрения.")
             .arg(plant_count).arg(compost_amount, 0, 'f', 2));
         log_business_action(QString("Удалена грядка; %1 растений переработано в %2 кг компоста")
@@ -391,23 +394,23 @@ void MainWindow::on_remove_bed_clicked() {
 }
 
 void MainWindow::on_plant_clicked(int slot_index) {
-    if (!state_.model.current_selected_bed_) return;
+    if (!state().model.current_selected_bed_) return;
     Planting_service planting_service;
     constexpr double plant_cell_area = Planting_service::plant_footprint_area;
-    const auto total_slots = static_cast<int>(std::floor((state_.model.current_selected_bed_->get_area() + 1e-9) / plant_cell_area));
-    const auto occupied_slots = static_cast<int>(state_.model.current_selected_bed_->get_plant_count());
+    const auto total_slots = static_cast<int>(std::floor((state().model.current_selected_bed_->get_area() + 1e-9) / plant_cell_area));
+    const auto occupied_slots = static_cast<int>(state().model.current_selected_bed_->get_plant_count());
     const int max_count = std::max(0, total_slots - occupied_slots);
     if (max_count <= 0) {
         QMessageBox::warning(this, "Нет свободного места", QString("Свободная площадь: %1 м². Для одного растения требуется %2 м².")
-            .arg(state_.model.current_selected_bed_->get_free_plant_area(), 0, 'f', 2).arg(plant_cell_area, 0, 'f', 2));
+            .arg(state().model.current_selected_bed_->get_free_plant_area(), 0, 'f', 2).arg(plant_cell_area, 0, 'f', 2));
         return;
     }
-    const auto& types = state_.model.file_manager_.get_plant_types();
+    const auto& types = state().model.file_manager_.get_plant_types();
     QStringList items;
     QMap<QString, const Plant_type_data*> available_types;
     for (const auto& type : types) {
         const QString visual_id = QString::fromStdString(type.get_visual_id());
-        if (state_.widgets.beds_widget_ && state_.widgets.beds_widget_->has_plant_visuals(visual_id)) {
+        if (state().widgets.beds_widget_ && state().widgets.beds_widget_->has_plant_visuals(visual_id)) {
             const QString display = QString::fromStdString(type.get_type_name());
             items << display;
             available_types.insert(display, &type);
@@ -428,15 +431,15 @@ void MainWindow::on_plant_clicked(int slot_index) {
     count_spin->setRange(1, max_count);
     count_spin->setValue(std::min(4, max_count));
     auto* agronomist_box = make_parent_owned<QComboBox>(&dialog);
-    for (const auto& person : state_.model.humans_) {
+    for (const auto& person : state().model.humans_) {
         if (person && person->get_role() == "Agronomist" && !is_agronomist_repairing(person->get_full_name()))
             agronomist_box->addItem(QString::fromStdString(person->get_full_name()));
     }
-    if (!state_.model.current_selected_bed_->get_agronomist_name().empty())
-        agronomist_box->setCurrentText(QString::fromStdString(state_.model.current_selected_bed_->get_agronomist_name()));
+    if (!state().model.current_selected_bed_->get_agronomist_name().empty())
+        agronomist_box->setCurrentText(QString::fromStdString(state().model.current_selected_bed_->get_agronomist_name()));
     auto* capacity_label = make_parent_owned<QLabel>(&dialog);
     capacity_label->setText(QString("Максимум: %1 растений | Размер одного растения: %2 м² | Свободно: %3 м²")
-        .arg(max_count).arg(plant_cell_area, 0, 'f', 2).arg(state_.model.current_selected_bed_->get_free_plant_area(), 0, 'f', 2));
+        .arg(max_count).arg(plant_cell_area, 0, 'f', 2).arg(state().model.current_selected_bed_->get_free_plant_area(), 0, 'f', 2));
     form->addRow("Культура:", crop_box);
     form->addRow("Количество:", count_spin);
     form->addRow("Ответственный агроном:", agronomist_box);
@@ -453,12 +456,12 @@ void MainWindow::on_plant_clicked(int slot_index) {
     const auto* selected_data = available_types.value(crop_box->currentText(), nullptr);
     if (!selected_data) return;
     const int count = count_spin->value();
-    if (!state_.model.current_selected_bed_->can_fit_plants(static_cast<std::size_t>(count), plant_cell_area)) {
+    if (!state().model.current_selected_bed_->can_fit_plants(static_cast<std::size_t>(count), plant_cell_area)) {
         QMessageBox::warning(this, "Недостаточно места", QString("Можно посадить не более %1 растений.").arg(max_count));
         return;
     }
     try {
-        const auto planted = planting_service.plant(*state_.model.current_selected_bed_, *selected_data,
+        const auto planted = planting_service.plant(*state().model.current_selected_bed_, *selected_data,
             static_cast<std::size_t>(count), agronomist_box->currentText().toUtf8().toStdString(),
             slot_index < 0 ? 0u : static_cast<std::size_t>(slot_index));
         log(QString("Посажено %1 растений культуры «%2». Агроном: %3.").arg(count).arg(crop_box->currentText()).arg(agronomist_box->currentText()));
@@ -470,9 +473,9 @@ void MainWindow::on_plant_clicked(int slot_index) {
 }
 
 void MainWindow::on_change_bed_agronomist_clicked() {
-    if (!state_.model.current_selected_bed_) return;
+    if (!state().model.current_selected_bed_) return;
     QStringList names;
-    for (const auto& person : state_.model.humans_) {
+    for (const auto& person : state().model.humans_) {
         if (person && person->get_role() == "Agronomist" &&
             !is_agronomist_repairing(person->get_full_name()))
             names << QString::fromStdString(person->get_full_name());
@@ -483,11 +486,11 @@ void MainWindow::on_change_bed_agronomist_clicked() {
         return;
     }
     bool ok = false;
-    const QString current = QString::fromStdString(state_.model.current_selected_bed_->get_agronomist_name());
+    const QString current = QString::fromStdString(state().model.current_selected_bed_->get_agronomist_name());
     const QString selected = QInputDialog::getItem(this, "Ответственный агроном",
         "Выберите агронома для грядки:", names, std::max(0, static_cast<int>(names.indexOf(current))), false, &ok);
     if (!ok || selected.isEmpty()) return;
-    state_.model.current_selected_bed_->set_agronomist_name(selected.toUtf8().toStdString());
+    state().model.current_selected_bed_->set_agronomist_name(selected.toUtf8().toStdString());
     log("Для грядки назначен агроном: " + selected);
     log_business_action("Назначен агроном грядки: " + selected, "Администратор");
     refresh_all_views();
@@ -495,15 +498,15 @@ void MainWindow::on_change_bed_agronomist_clicked() {
 }
 
 void MainWindow::on_water_clicked() {
-    if (!state_.model.current_selected_bed_) return;
-    if (state_.model.current_selected_bed_->get_moisture() >= 100.0) {
+    if (!state().model.current_selected_bed_) return;
+    if (state().model.current_selected_bed_->get_moisture() >= 100.0) {
         QMessageBox::information(this, "Полив заблокирован", "Эта функция заблокирована, т.к. несет вред растениям.");
         return;
     }
-    if (!ensure_bed_agronomist_available(state_.model.current_selected_bed_)) return;
-    if (state_.model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
+    if (!ensure_bed_agronomist_available(state().model.current_selected_bed_)) return;
+    if (state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
     const auto equipment_selection = select_single_use_equipment(
-        this, state_.model.greenhouse_, "Watering_equipment", "Выбор системы полива");
+        this, state().model.greenhouse_, "Watering_equipment", "Выбор системы полива");
     if (equipment_selection.cancelled) return;
     Single_use_equipment* selected_equipment = equipment_selection.equipment;
     try {
@@ -511,20 +514,20 @@ void MainWindow::on_water_clicked() {
             throw Invalid_argument_exception("watering_equipment", "Выбранная система полива неисправна или находится на ремонте.");
         if (selected_equipment && selected_equipment->get_resource_left() + 1e-9 < selected_equipment->get_resource_consumption()) {
             const double refill = selected_equipment->get_resource_consumption() - selected_equipment->get_resource_left();
-            if (state_.model.storage_.get_amount("Вода") + 1e-9 < refill)
+            if (state().model.storage_.get_amount("Вода") + 1e-9 < refill)
                 throw Invalid_argument_exception("watering_resource", "В системе полива мало воды. Закажите воду и пополните склад.");
             selected_equipment->add_resource(refill);
-            state_.model.storage_.remove("Вода", refill);
+            state().model.storage_.remove("Вода", refill);
         }
         if (selected_equipment) selected_equipment->turn_on();
-        Bed_care_service{}.water_bed(*state_.model.current_selected_bed_, 15.0);
+        Bed_care_service{}.water_bed(*state().model.current_selected_bed_, 15.0);
         if (selected_equipment) {
             selected_equipment->use(selected_equipment->get_resource_consumption());
-            selected_equipment->apply_wear(static_cast<double>(std::max<std::size_t>(1, state_.model.current_selected_bed_->get_plant_count())) - 1.0);
+            selected_equipment->apply_wear(static_cast<double>(std::max<std::size_t>(1, state().model.current_selected_bed_->get_plant_count())) - 1.0);
         }
         log("Грядка полита.");
-        log_business_action("Полив грядки; агроном: " + QString::fromStdString(state_.model.current_selected_bed_->get_agronomist_name()), "Агроном");
-        register_agronomist_action(state_.model.current_selected_bed_->get_agronomist_name());
+        log_business_action("Полив грядки; агроном: " + QString::fromStdString(state().model.current_selected_bed_->get_agronomist_name()), "Агроном");
+        register_agronomist_action(state().model.current_selected_bed_->get_agronomist_name());
         refresh_all_views();
     } catch (const Greenhouse_exception& e) {
         if (selected_equipment) selected_equipment->turn_off();
@@ -533,17 +536,17 @@ void MainWindow::on_water_clicked() {
 }
 
 void MainWindow::on_fertilize_clicked() {
-    if (!state_.model.current_selected_bed_) return;
-    if (!ensure_bed_agronomist_available(state_.model.current_selected_bed_)) return;
-    if (state_.model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
+    if (!state().model.current_selected_bed_) return;
+    if (!ensure_bed_agronomist_available(state().model.current_selected_bed_)) return;
+    if (state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
     const auto equipment_selection = select_single_use_equipment(
-        this, state_.model.greenhouse_, "Fertilizer_equipment", "Выбор дозатора удобрений");
+        this, state().model.greenhouse_, "Fertilizer_equipment", "Выбор дозатора удобрений");
     if (equipment_selection.cancelled) return;
     Single_use_equipment* selected_equipment = equipment_selection.equipment;
     constexpr double fertilizer_per_plant_kg = 0.10;
     std::size_t fertilizable_plants = 0;
-    for (std::size_t i = 0; i < state_.model.current_selected_bed_->get_plant_count(); ++i) {
-        const Plant* plant = state_.model.current_selected_bed_->get_plant(i);
+    for (std::size_t i = 0; i < state().model.current_selected_bed_->get_plant_count(); ++i) {
+        const Plant* plant = state().model.current_selected_bed_->get_plant(i);
         if (plant && !plant->get_is_dead() && !plant->get_is_mature()) ++fertilizable_plants;
     }
     if (fertilizable_plants == 0) {
@@ -552,32 +555,32 @@ void MainWindow::on_fertilize_clicked() {
     }
     const double warehouse_fertilizer_required = fertilizer_per_plant_kg * static_cast<double>(fertilizable_plants);
     try {
-        if (state_.model.storage_.get_amount("Удобрение") + 1e-9 < warehouse_fertilizer_required) {
+        if (state().model.storage_.get_amount("Удобрение") + 1e-9 < warehouse_fertilizer_required) {
             throw Invalid_argument_exception("fertilizer_stock",
                 QString("На складе недостаточно удобрения. Нужно %1 кг, в наличии %2 кг.")
                     .arg(warehouse_fertilizer_required,0,'f',2)
-                    .arg(state_.model.storage_.get_amount("Удобрение"),0,'f',2).toStdString());
+                    .arg(state().model.storage_.get_amount("Удобрение"),0,'f',2).toStdString());
         }
         if (selected_equipment && (selected_equipment->get_is_broken() || selected_equipment->get_repair_in_progress()))
             throw Invalid_argument_exception("fertilizer_equipment", "Выбранный дозатор неисправен или находится на ремонте.");
         if (selected_equipment && selected_equipment->get_resource_left() + 1e-9 < selected_equipment->get_resource_consumption()) {
             const double refill = selected_equipment->get_resource_consumption() - selected_equipment->get_resource_left();
-            if (state_.model.storage_.get_amount("Концентрат для дозатора") + 1e-9 < refill)
+            if (state().model.storage_.get_amount("Концентрат для дозатора") + 1e-9 < refill)
                 throw Invalid_argument_exception("fertilizer_resource", "В дозаторе мало концентрата. Закажите концентрат и пополните склад.");
             selected_equipment->add_resource(refill);
-            state_.model.storage_.remove("Концентрат для дозатора", refill);
+            state().model.storage_.remove("Концентрат для дозатора", refill);
         }
         if (selected_equipment) selected_equipment->turn_on();
-        Bed_care_service{}.fertilize_bed(*state_.model.current_selected_bed_, 0.5);
-        state_.model.storage_.remove("Удобрение", warehouse_fertilizer_required);
+        Bed_care_service{}.fertilize_bed(*state().model.current_selected_bed_, 0.5);
+        state().model.storage_.remove("Удобрение", warehouse_fertilizer_required);
         if (selected_equipment) {
             selected_equipment->use(selected_equipment->get_resource_consumption());
-            selected_equipment->apply_wear(static_cast<double>(std::max<std::size_t>(1, state_.model.current_selected_bed_->get_plant_count())) - 1.0);
+            selected_equipment->apply_wear(static_cast<double>(std::max<std::size_t>(1, state().model.current_selected_bed_->get_plant_count())) - 1.0);
         }
         log(QString("Грядка удобрена: %1 растений, по %2 кг. Со склада списано %3 кг.")
             .arg(fertilizable_plants).arg(fertilizer_per_plant_kg,0,'f',2).arg(warehouse_fertilizer_required,0,'f',2));
-        log_business_action(QString("Удобрение грядки; растений: %1; расход со склада: %2 кг; агроном: ").arg(fertilizable_plants).arg(warehouse_fertilizer_required) + QString::fromStdString(state_.model.current_selected_bed_->get_agronomist_name()), "Агроном");
-        register_agronomist_action(state_.model.current_selected_bed_->get_agronomist_name());
+        log_business_action(QString("Удобрение грядки; растений: %1; расход со склада: %2 кг; агроном: ").arg(fertilizable_plants).arg(warehouse_fertilizer_required) + QString::fromStdString(state().model.current_selected_bed_->get_agronomist_name()), "Агроном");
+        register_agronomist_action(state().model.current_selected_bed_->get_agronomist_name());
         refresh_all_views();
     } catch (const Greenhouse_exception& e) {
         if (selected_equipment) selected_equipment->turn_off();
@@ -586,29 +589,29 @@ void MainWindow::on_fertilize_clicked() {
 }
 
 void MainWindow::on_toggle_bed_light_clicked() {
-    if (!state_.model.current_selected_bed_) return;
-    state_.model.is_bed_light_on_ = !state_.model.current_selected_bed_->get_lighting_on();
-    state_.model.current_selected_bed_->set_lighting_on(state_.model.is_bed_light_on_);
-    if (state_.model.is_bed_light_on_) {
+    if (!state().model.current_selected_bed_) return;
+    state().model.is_bed_light_on_ = !state().model.current_selected_bed_->get_lighting_on();
+    state().model.current_selected_bed_->set_lighting_on(state().model.is_bed_light_on_);
+    if (state().model.is_bed_light_on_) {
         bool ok = false;
         const double intensity = QInputDialog::getDouble(this, "Освещённость грядки",
-            "Интенсивность освещения (%):", state_.model.current_selected_bed_->get_light_intensity(), 0.0, 100.0, 1, &ok);
-        if (!ok) { state_.model.is_bed_light_on_ = false; return; }
-        state_.model.current_selected_bed_->set_light_intensity(intensity);
+            "Интенсивность освещения (%):", state().model.current_selected_bed_->get_light_intensity(), 0.0, 100.0, 1, &ok);
+        if (!ok) { state().model.is_bed_light_on_ = false; return; }
+        state().model.current_selected_bed_->set_light_intensity(intensity);
     }
-    log_business_action(QString("Освещение грядки: %1; интенсивность: %2%").arg(state_.model.is_bed_light_on_ ? "ВКЛ" : "ВЫКЛ").arg(state_.model.is_bed_light_on_ ? state_.model.current_selected_bed_->get_light_intensity() : 0.0));
+    log_business_action(QString("Освещение грядки: %1; интенсивность: %2%").arg(state().model.is_bed_light_on_ ? "ВКЛ" : "ВЫКЛ").arg(state().model.is_bed_light_on_ ? state().model.current_selected_bed_->get_light_intensity() : 0.0));
     log(QString("Свет на грядке: %1; интенсивность: %2%")
-        .arg(state_.model.is_bed_light_on_ ? "ВКЛ" : "ВЫКЛ").arg(state_.model.is_bed_light_on_ ? state_.model.current_selected_bed_->get_light_intensity() : 0.0));
+        .arg(state().model.is_bed_light_on_ ? "ВКЛ" : "ВЫКЛ").arg(state().model.is_bed_light_on_ ? state().model.current_selected_bed_->get_light_intensity() : 0.0));
     refresh_all_views();
 }
 
 void MainWindow::on_collect_to_storage_clicked() {
-    if (!state_.model.current_selected_bed_) return;
-    if (!ensure_bed_agronomist_available(state_.model.current_selected_bed_)) return;
-    if (state_.model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
+    if (!state().model.current_selected_bed_) return;
+    if (!ensure_bed_agronomist_available(state().model.current_selected_bed_)) return;
+    if (state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
 
     try {
-        const auto harvested = Bed_care_service{}.collect_mature(*state_.model.current_selected_bed_, state_.model.storage_, 1.5,
+        const auto harvested = Bed_care_service{}.collect_mature(*state().model.current_selected_bed_, state().model.storage_, 1.5,
             [](Plant*) { /* No per-plant callback is needed; the owning view refreshes after the batch operation. */ });
         if (harvested == 0) {
             log("Нет созревших растений.");
@@ -616,7 +619,7 @@ void MainWindow::on_collect_to_storage_clicked() {
         }
         log(QString("Собрано растений: %1.").arg(harvested));
         log_business_action(QString("Сбор урожая: %1 растений со грядки").arg(harvested), "Агроном");
-        register_agronomist_action(state_.model.current_selected_bed_->get_agronomist_name());
+        register_agronomist_action(state().model.current_selected_bed_->get_agronomist_name());
         refresh_all_views();
     } catch (const Storage_overflow_exception& e) {
         handle_exception(e, "Сбор урожая (склад переполнен)");
@@ -624,15 +627,15 @@ void MainWindow::on_collect_to_storage_clicked() {
 }
 
 void MainWindow::on_remove_dead_clicked() {
-    if (!state_.model.current_selected_bed_) return;
-    if (!ensure_bed_agronomist_available(state_.model.current_selected_bed_)) return;
+    if (!state().model.current_selected_bed_) return;
+    if (!ensure_bed_agronomist_available(state().model.current_selected_bed_)) return;
     try {
-        const auto removed = static_cast<int>(Bed_care_service{}.remove_dead(*state_.model.current_selected_bed_,
-            [this](Plant*) { yield_from_dead_plant(state_); }));
+        const auto removed = static_cast<int>(Bed_care_service{}.remove_dead(*state().model.current_selected_bed_,
+            [this](Plant*) { yield_from_dead_plant(state()); }));
         if (removed > 0) {
             log(QString("Собрано погибших растений: %1. Получено удобрения: %2 ед.").arg(removed).arg(removed * 0.25, 0, 'f', 2));
             log_business_action(QString("Удаление погибших растений: %1; получено удобрения: %2 ед.").arg(removed).arg(removed * 0.25, 0, 'f', 2), "Агроном");
-            register_agronomist_action(state_.model.current_selected_bed_->get_agronomist_name());
+            register_agronomist_action(state().model.current_selected_bed_->get_agronomist_name());
             refresh_all_views();
         }
     } catch (const Greenhouse_exception& e) {
@@ -643,7 +646,7 @@ void MainWindow::on_remove_dead_clicked() {
 
 
 void MainWindow::on_apply_soil_conditioner_clicked() {
-    Bed* bed = state_.model.current_selected_bed_;
+    Bed* bed = state().model.current_selected_bed_;
     if (!bed) return;
     if (!ensure_bed_agronomist_available(bed)) return;
     if (bed->get_agronomist_name().empty()) {
@@ -652,8 +655,8 @@ void MainWindow::on_apply_soil_conditioner_clicked() {
     }
     std::vector<Soil_conditioner_equipment*> devices;
     QStringList names;
-    for (std::size_t i = 0; state_.model.greenhouse_ && i < state_.model.greenhouse_->get_equipment_count(); ++i) {
-        Equipment* equipment = state_.model.greenhouse_->get_equipment(i);
+    for (std::size_t i = 0; state().model.greenhouse_ && i < state().model.greenhouse_->get_equipment_count(); ++i) {
+        Equipment* equipment = state().model.greenhouse_->get_equipment(i);
         if (auto* device = dynamic_cast<Soil_conditioner_equipment*>(equipment)) {
             devices.push_back(device);
             names << QString::fromStdString(device->get_name());
@@ -678,10 +681,10 @@ void MainWindow::on_apply_soil_conditioner_clicked() {
     try {
         if (device->get_resource_left() + 1e-9 < dose) {
             const double refill = dose - device->get_resource_left();
-            if (state_.model.storage_.get_amount("Раствор pH") + 1e-9 < refill)
+            if (state().model.storage_.get_amount("Раствор pH") + 1e-9 < refill)
                 throw Invalid_argument_exception("soil_solution", "Недостаточно раствора pH в дозаторе и на складе. Закажите раствор.");
             device->add_resource(refill);
-            state_.model.storage_.remove("Раствор pH", refill);
+            state().model.storage_.remove("Раствор pH", refill);
         }
         device->turn_on();
         device->apply_to_bed(*bed, dose);

@@ -38,7 +38,7 @@ int main(int argc, char* argv[]) {
         }
 
         window.show();
-        return app.exec();
+        return QApplication::exec();
     }
     // 1. Самое конкретное исключение проекта: переполнение теплицы/склада.
     catch (const Greenhouse_full_exception& error) {

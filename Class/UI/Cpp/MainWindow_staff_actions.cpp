@@ -221,8 +221,8 @@ bool has_duplicate_employee_name(const std::vector<std::unique_ptr<Human>>& huma
 
 void MainWindow::on_add_human_clicked() {
     const bool current_user_is_admin = is_current_operator_admin(
-        state_.model.humans_, state_.model.current_operator_name_);
-    if (state_.model.current_operator_name_.isEmpty()) {
+        state().model.humans_, state().model.current_operator_name_);
+    if (state().model.current_operator_name_.isEmpty()) {
         QMessageBox::warning(this, "Требуется вход", "Сначала выполните вход под учётной записью оператора.");
         return;
     }
@@ -354,7 +354,7 @@ void MainWindow::on_add_human_clicked() {
         const QString hired_name = QString::fromStdString(new_person->get_full_name());
         const QString hired_role = role_box->currentText();
         if (new_person->get_role() == "Operator") {
-            Authorization_manager authorization(QDir(state_.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
+            Authorization_manager authorization(QDir(state().paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
             if (std::string auth_error; !authorization.create_account(
                     hired_name.toUtf8().toStdString(),
                     login_edit->text().trimmed().toUtf8().toStdString(),
@@ -363,18 +363,18 @@ void MainWindow::on_add_human_clicked() {
                 return;
             }
         }
-        state_.model.humans_.push_back(std::move(new_person));
+        state().model.humans_.push_back(std::move(new_person));
 
         // Сразу сохраняем список кадров в тот же humans.txt, откуда он был загружен.
-        if (!state_.paths.current_save_folder_.isEmpty()) {
-            Human_loader::save(state_.paths.farm_humans_path_.toUtf8().toStdString(), state_.model.humans_);
+        if (!state().paths.current_save_folder_.isEmpty()) {
+            Human_loader::save(state().paths.farm_humans_path_.toUtf8().toStdString(), state().model.humans_);
         }
 
         log(QString("Нанят новый сотрудник: %1 (%2). Данные сохранены.").arg(hired_name, hired_role));
         log_business_action(QString("Найм сотрудника: %1 (%2)").arg(hired_name, hired_role), "Администратор");
-        if (state_.model.act_log_) state_.model.act_log_->log_action("Оператор", state_.model.current_operator_name_.toUtf8().toStdString(),
+        if (state().model.act_log_) state().model.act_log_->log_action("Оператор", state().model.current_operator_name_.toUtf8().toStdString(),
             "Найм нового сотрудника: " + hired_name.toUtf8().toStdString() + " (" + hired_role.toUtf8().toStdString() + ")");
-        if (state_.model.sys_log_) state_.model.sys_log_->log("В штат добавлен сотрудник: " + hired_name.toUtf8().toStdString() + " / " + hired_role.toUtf8().toStdString());
+        if (state().model.sys_log_) state().model.sys_log_->log("В штат добавлен сотрудник: " + hired_name.toUtf8().toStdString() + " / " + hired_role.toUtf8().toStdString());
         refresh_humans_view();
         save_current_data(false);
     } catch (const Greenhouse_exception& error) {
@@ -387,12 +387,12 @@ void MainWindow::on_add_human_clicked() {
 
 void MainWindow::on_edit_human_clicked(int human_index) {
     if (const bool is_admin = is_current_operator_admin(
-            state_.model.humans_, state_.model.current_operator_name_); !is_admin) {
+            state().model.humans_, state().model.current_operator_name_); !is_admin) {
         QMessageBox::warning(this, "Недостаточно прав", "Редактировать персонал может только администратор с высшим уровнем доступа (5).");
         return;
     }
-    if (human_index < 0 || static_cast<std::size_t>(human_index) >= state_.model.humans_.size()) return;
-    Human* person = state_.model.humans_[static_cast<std::size_t>(human_index)].get();
+    if (human_index < 0 || static_cast<std::size_t>(human_index) >= state().model.humans_.size()) return;
+    Human* person = state().model.humans_[static_cast<std::size_t>(human_index)].get();
     if (!person) return;
 
     QDialog dialog(this);
@@ -463,18 +463,18 @@ void MainWindow::on_edit_human_clicked(int human_index) {
     const std::string old_full_name = person->get_full_name();
     const QString proposed_full_name = (first->text().trimmed() + " " + last->text().trimmed() +
         (middle->text().trimmed().isEmpty() ? QString() : " " + middle->text().trimmed())).simplified();
-    if (has_duplicate_employee_name(state_.model.humans_, human_index, proposed_full_name)) {
+    if (has_duplicate_employee_name(state().model.humans_, human_index, proposed_full_name)) {
         QMessageBox::warning(this, "Сотрудник уже существует", "Сотрудник с таким ФИО уже есть в списке.");
         return;
     }
-    if (operator_person && QString::fromStdString(old_full_name) == state_.model.current_operator_name_ && access && access->value() < 5) {
+    if (operator_person && QString::fromStdString(old_full_name) == state().model.current_operator_name_ && access && access->value() < 5) {
         QMessageBox::warning(this, "Ограничение прав", "Нельзя понизить уровень доступа текущего главного оператора ниже 5.");
         return;
     }
     const std::string new_full_name = proposed_full_name.toUtf8().toStdString();
     if (operator_person) {
-        Authorization_manager authorization(QDir(state_.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
-        if (QString::fromStdString(old_full_name) == state_.model.current_operator_name_) {
+        Authorization_manager authorization(QDir(state().paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
+        if (QString::fromStdString(old_full_name) == state().model.current_operator_name_) {
             bool login_ok = false;
             const QString current_login = QInputDialog::getText(this, "Подтверждение владельца теплицы",
                 "Введите текущий логин этого оператора:", QLineEdit::Normal, QString(), &login_ok).trimmed();
@@ -510,10 +510,10 @@ void MainWindow::on_edit_human_clicked(int human_index) {
             }
         }
         if (old_full_name != new_full_name) {
-            state_.model.greenhouse_manager_.rename_owner(old_full_name, new_full_name);
-            state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
-            if (state_.model.current_operator_name_ == QString::fromStdString(old_full_name))
-                state_.model.current_operator_name_ = QString::fromStdString(new_full_name);
+            state().model.greenhouse_manager_.rename_owner(old_full_name, new_full_name);
+            state().model.greenhouse_manager_.save_manifest(state().paths.greenhouse_registry_path_.toUtf8().toStdString());
+            if (state().model.current_operator_name_ == QString::fromStdString(old_full_name))
+                state().model.current_operator_name_ = QString::fromStdString(new_full_name);
         }
     }
     person->set_first_name(first->text().trimmed().toUtf8().toStdString());
@@ -527,9 +527,9 @@ void MainWindow::on_edit_human_clicked(int human_index) {
     }
     if (operator_person) { operator_person->set_shift(shift->currentData().toString().toUtf8().toStdString()); operator_person->set_access_level(access->value()); }
     try {
-        Human_loader::save(state_.paths.farm_humans_path_.toUtf8().toStdString(), state_.model.humans_);
-        if (state_.widgets.operator_label_ && operator_person)
-            state_.widgets.operator_label_->setText("Текущий оператор: " + state_.model.current_operator_name_ + " (Администратор)");
+        Human_loader::save(state().paths.farm_humans_path_.toUtf8().toStdString(), state().model.humans_);
+        if (state().widgets.operator_label_ && operator_person)
+            state().widgets.operator_label_->setText("Текущий оператор: " + state().model.current_operator_name_ + " (Администратор)");
         refresh_humans_view();
         log("Кадровые данные сотрудника изменены администратором.");
         log_business_action("Изменены кадровые данные сотрудника", "Администратор");
@@ -545,17 +545,17 @@ void MainWindow::on_edit_human_clicked(int human_index) {
 
 void MainWindow::on_remove_human_clicked(int human_index) {
     if (const bool is_admin = is_current_operator_admin(
-            state_.model.humans_, state_.model.current_operator_name_); !is_admin) {
+            state().model.humans_, state().model.current_operator_name_); !is_admin) {
         QMessageBox::warning(this, "Недостаточно прав", "Удалять сотрудников может только администратор (уровень доступа 5).");
         return;
     }
-    if (human_index < 0 || static_cast<std::size_t>(human_index) >= state_.model.humans_.size()) return;
-    Human* person = state_.model.humans_[static_cast<std::size_t>(human_index)].get();
+    if (human_index < 0 || static_cast<std::size_t>(human_index) >= state().model.humans_.size()) return;
+    Human* person = state().model.humans_[static_cast<std::size_t>(human_index)].get();
     QString full_name;
-    if (!validate_employee_removal(this, state_, person, full_name)) return;
+    if (!validate_employee_removal(this, state(), person, full_name)) return;
     try {
         if (dynamic_cast<Operator*>(person)) {
-            Authorization_manager authorization(QDir(state_.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
+            Authorization_manager authorization(QDir(state().paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
             std::string auth_error;
             if (authorization.has_account(person->get_full_name()) &&
                 !authorization.remove_account(person->get_full_name(), &auth_error)) {
@@ -565,16 +565,16 @@ void MainWindow::on_remove_human_clicked(int human_index) {
         }
         if (person->get_role() == "Agronomist") {
             const std::string removed_name = person->get_full_name();
-            clear_agronomist_bed_assignments(state_.model.greenhouse_manager_, removed_name);
-            const auto previous_order_count = state_.runtime.procurement_orders_.size();
-            cancel_agronomist_orders(state_, removed_name);
-            if (state_.runtime.procurement_orders_.size() != previous_order_count)
+            clear_agronomist_bed_assignments(state().model.greenhouse_manager_, removed_name);
+            const auto previous_order_count = state().runtime.procurement_orders_.size();
+            cancel_agronomist_orders(state(), removed_name);
+            if (state().runtime.procurement_orders_.size() != previous_order_count)
                 log("Незавершённые заказы удалённого агронома отменены.");
         }
-        state_.model.humans_.erase(state_.model.humans_.begin() + human_index);
-        Human_loader::save(state_.paths.farm_humans_path_.toUtf8().toStdString(), state_.model.humans_);
-        state_.runtime.agronomist_action_times_.erase(full_name.toUtf8().toStdString());
-        state_.runtime.agronomist_rest_until_.erase(full_name.toUtf8().toStdString());
+        state().model.humans_.erase(state().model.humans_.begin() + human_index);
+        Human_loader::save(state().paths.farm_humans_path_.toUtf8().toStdString(), state().model.humans_);
+        state().runtime.agronomist_action_times_.erase(full_name.toUtf8().toStdString());
+        state().runtime.agronomist_rest_until_.erase(full_name.toUtf8().toStdString());
         refresh_humans_view();
         save_current_data(false);
         log(QString("Сотрудник удалён администратором: %1").arg(full_name));

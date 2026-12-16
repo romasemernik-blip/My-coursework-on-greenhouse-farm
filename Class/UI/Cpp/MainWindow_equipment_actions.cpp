@@ -237,20 +237,20 @@ void MainWindow::on_add_equipment_clicked() {
             brightness_spin->value(), spectrum_spin->value(), resource_spin->value(), generation_rate);
 
         const QString display_type = type_box->currentText();
-        state_.model.greenhouse_->add_equipment(std::move(new_equipment));
+        state().model.greenhouse_->add_equipment(std::move(new_equipment));
         refresh_equipment_view();
         log(QString("Добавлено оборудование: %1 (%2).").arg(name_edit->text().trimmed(), display_type));
         log_business_action(QString("Добавлено оборудование: %1 (%2)").arg(name_edit->text().trimmed(), display_type), "Администратор");
-        if (state_.model.sys_log_) {
-            state_.model.sys_log_->log("Добавлено оборудование: " + name + " (" + type.toUtf8().toStdString() + ").");
+        if (state().model.sys_log_) {
+            state().model.sys_log_->log("Добавлено оборудование: " + name + " (" + type.toUtf8().toStdString() + ").");
         }
 
         // Если исходная папка уже выбрана, обновляем equipment.txt сразу.
         // Изменение немедленно фиксируется в активной теплице.
-        if (!state_.paths.current_save_folder_.isEmpty()) {
-            state_.model.file_manager_.save_equipment(
-                QDir(state_.paths.current_save_folder_).filePath("equipment.txt").toUtf8().toStdString(),
-                state_.model.greenhouse_->get_equipment_collection());
+        if (!state().paths.current_save_folder_.isEmpty()) {
+            state().model.file_manager_.save_equipment(
+                QDir(state().paths.current_save_folder_).filePath("equipment.txt").toUtf8().toStdString(),
+                state().model.greenhouse_->get_equipment_collection());
         }
     } catch (const Greenhouse_exception& error) {
         handle_exception(error, "Добавление оборудования");
@@ -260,18 +260,18 @@ void MainWindow::on_add_equipment_clicked() {
 }
 
 void MainWindow::on_repair_equipment_clicked() {
-    if (state_.widgets.equipment_list_widget_->currentRow() < 0) {
+    if (state().widgets.equipment_list_widget_->currentRow() < 0) {
         QMessageBox::information(this, "Ремонт", "Выберите оборудование, которое требуется починить.");
         return;
     }
-    const auto index = static_cast<std::size_t>(state_.widgets.equipment_list_widget_->currentRow());
-    if (index >= state_.model.greenhouse_->get_equipment_count()) return;
-    Equipment* equipment = state_.model.greenhouse_->get_equipment(index);
+    const auto index = static_cast<std::size_t>(state().widgets.equipment_list_widget_->currentRow());
+    if (index >= state().model.greenhouse_->get_equipment_count()) return;
+    Equipment* equipment = state().model.greenhouse_->get_equipment(index);
     if (!equipment->get_is_broken() && equipment->get_wear_level() < 10.0) {
         QMessageBox::information(this, "Ремонт", "Плановый ремонт доступен при износе от 10%.");
         return;
     }
-    const QStringList agronomists = eligible_repair_agronomists(state_.model.humans_, *equipment,
+    const QStringList agronomists = eligible_repair_agronomists(state().model.humans_, *equipment,
         [this](const std::string& name) { return is_agronomist_repairing(name); });
     if (agronomists.isEmpty()) {
         QMessageBox::warning(this, "Нет агрономов", "Для ремонта необходимо нанять агронома.");
@@ -301,22 +301,22 @@ void MainWindow::on_repair_equipment_clicked() {
     }
     const double spare_parts_per_repair = equipment->get_required_spare_parts();
     const bool repair_was_in_progress = equipment->get_repair_in_progress();
-    if (!repair_was_in_progress && state_.model.storage_.get_amount("Запчасти") + 1e-9 < spare_parts_per_repair) {
+    if (!repair_was_in_progress && state().model.storage_.get_amount("Запчасти") + 1e-9 < spare_parts_per_repair) {
         QMessageBox::warning(this, "Недостаточно запчастей",
             QString("Для ремонта оборудования «%1» требуется %2 кг запчастей. На складе: %3 кг Закажите недостающее количество на вкладке «Заказы».")
                 .arg(QString::fromStdString(equipment->get_name()))
                 .arg(spare_parts_per_repair, 0, 'f', 2)
-                .arg(state_.model.storage_.get_amount("Запчасти"), 0, 'f', 2));
+                .arg(state().model.storage_.get_amount("Запчасти"), 0, 'f', 2));
         return;
     }
     try {
         std::vector<Equipment*> equipment_items;
-        for (std::size_t i = 0; i < state_.model.greenhouse_->get_equipment_count(); ++i) equipment_items.push_back(state_.model.greenhouse_->get_equipment(i));
+        for (std::size_t i = 0; i < state().model.greenhouse_->get_equipment_count(); ++i) equipment_items.push_back(state().model.greenhouse_->get_equipment(i));
         Equipment_repair_service repair_service;
         for (const QString& name : selected)
             repair_service.start_repair(*equipment, name.toUtf8().toStdString(), equipment_items, 8.0);
         if (!repair_was_in_progress && !equipment->get_repair_agronomists().empty() && spare_parts_per_repair > 0.0)
-            state_.model.storage_.remove("Запчасти", spare_parts_per_repair);
+            state().model.storage_.remove("Запчасти", spare_parts_per_repair);
         refresh_equipment_view();
         log(QString("К ремонту оборудования «%1» назначены: %2.").arg(QString::fromStdString(equipment->get_name()), selected.join(", ")));
         log_business_action(QString("Начат ремонт оборудования «%1»; ремонтники: %2").arg(QString::fromStdString(equipment->get_name()), selected.join(", ")), "Агроном");
@@ -332,9 +332,9 @@ void MainWindow::on_repair_equipment_clicked() {
 
 
 void MainWindow::on_toggle_selected_equipment_clicked() {
-    const int row = state_.widgets.equipment_list_widget_->currentRow();
-    if (row < 0 || static_cast<std::size_t>(row) >= state_.model.greenhouse_->get_equipment_count()) return;
-    Equipment* equipment = state_.model.greenhouse_->get_equipment(static_cast<std::size_t>(row));
+    const int row = state().widgets.equipment_list_widget_->currentRow();
+    if (row < 0 || static_cast<std::size_t>(row) >= state().model.greenhouse_->get_equipment_count()) return;
+    Equipment* equipment = state().model.greenhouse_->get_equipment(static_cast<std::size_t>(row));
     if (!equipment || (equipment->get_type() != "Lighting" &&
                        equipment->get_type() != "Solar_panel" &&
                        equipment->get_type() != "Sensor" &&
