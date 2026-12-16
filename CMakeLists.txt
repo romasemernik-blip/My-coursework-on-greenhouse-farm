@@ -109,6 +109,7 @@ set(SOURCES
     
     # UI
     Class/UI/Cpp/MainWindow_startup.cpp
+    Class/UI/Cpp/MainWindow_runtime_actions.cpp
     Class/UI/Controller/Cpp/StartupController.cpp
     Class/UI/Controller/Cpp/StaffController.cpp
     Class/UI/Controller/Cpp/EquipmentController.cpp

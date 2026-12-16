@@ -37,6 +37,7 @@ public:
     void refresh_equipment_view();
     void refresh_humans_view();
     void refresh_schedule_view();
+    void refresh_weather_visual();
     void handle_tree_item_clicked(QTreeWidgetItem* item, int column);
     void handle_plant_context_action(int plant_index, const QString& action);
     void handle_plant_lifecycle_action(int plant_index, Plant& plant, const QString& action);

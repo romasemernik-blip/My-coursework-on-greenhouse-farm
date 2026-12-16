@@ -97,6 +97,26 @@ void apply_schedule_field(MainWindowScheduleRecord& record,
 
 
 
+void MainWindowCore::refresh_weather_visual() {
+    if (!state().widgets.weather_visual_label_ || !state().model.current_weather_) return;
+    const QString name = QString::fromStdString(state().model.current_weather_->get_name()).toLower();
+    QString key = "clear";
+    if (name.contains("rain") || name.contains("дожд")) key = "rain";
+    else if (name.contains("storm") || name.contains("гроз")) key = "storm";
+    else if (name.contains("snow") || name.contains("снег")) key = "snow";
+    QString path = Weather_visual_loader::image_path(QDir(state().paths.current_save_folder_).filePath("visuals"), key);
+    if (path.isEmpty()) path = Weather_visual_loader::image_path(QCoreApplication::applicationDirPath() + "/visuals", key);
+    QPixmap pixmap(path);
+    if (!pixmap.isNull()) {
+        state().widgets.weather_visual_label_->setPixmap(pixmap.scaled(150, 72, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        state().widgets.weather_visual_label_->setToolTip(QString("Погода: %1").arg(QString::fromStdString(state().model.current_weather_->get_name())));
+    } else {
+        state().widgets.weather_visual_label_->setPixmap(QPixmap());
+        state().widgets.weather_visual_label_->setText(QString("Погода: %1\n(изображение %2.jpg не найдено)")
+            .arg(QString::fromStdString(state().model.current_weather_->get_name()), key));
+    }
+}
+
 void MainWindowCore::handle_exception(const std::exception& e, const QString& action_name) {
     const QString reason = QString::fromUtf8(e.what());
     if (state().model.sys_log_) {

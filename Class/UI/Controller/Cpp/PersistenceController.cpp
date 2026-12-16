@@ -551,7 +551,7 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
         const double load_factor = 1.0 + plants * 0.01;
         energy_spin->setValue(equipment ? equipment->get_energy_requirement() * load_factor : 0.0);
     };
-    const auto update_equipment_options = [&, &window]() {
+    const auto update_equipment_options = [&]() {
         populate_equipment_options(*window.state().model.greenhouse_, equipment_box, type_box, effect_spin, form);
         update_energy_estimate();
     };
