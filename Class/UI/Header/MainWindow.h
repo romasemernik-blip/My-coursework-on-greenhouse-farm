@@ -40,7 +40,7 @@ public:
     void refresh_weather_visual();
     void handle_tree_item_clicked(QTreeWidgetItem* item, int column);
     void handle_plant_context_action(int plant_index, const QString& action);
-    void handle_plant_lifecycle_action(int plant_index, Plant& plant, const QString& action);
+    void handle_plant_lifecycle_action(int plant_index, const Plant& plant, const QString& action);
     void handle_plant_care_action(Plant& plant, const QString& action);
     std::function<void()> build_schedule_action(const QString& type, const QString& name,
         int bed_index, int equipment_index, double effect, double energy_cost);

@@ -122,66 +122,94 @@ void restore_repair_state(Equipment& equipment, const Equipment_record& record) 
     }
 }
 
-std::unique_ptr<Equipment> create_equipment(const Equipment_record& record) {
-    std::unique_ptr<Equipment> equipment;
-    if (record.type.empty() || record.name.empty())
-        throw Invalid_argument_exception("equipment", "Не указаны тип или название оборудования.");
-    if (record.type == "Air_conditioner") {
-        equipment = std::make_unique<Air_conditioner>(record.name, record.energy, record.target_value > 0.0 ? record.target_value : 22.0);
-    } else if (record.type == "CO2_regulator") {
-        equipment = std::make_unique<CO2_regulator>(record.name, record.energy, record.target_value > 0.0 ? record.target_value : 800.0);
-    } else if (record.type == "CO2_generator") {
-        equipment = std::make_unique<CO2_generator>(record.name, record.energy, record.consumption);
-    } else if (record.type == "Ventilation_equipment") {
-        equipment = std::make_unique<Ventilation_equipment>(record.name, record.energy);
-    } else if (record.type == "Lighting") {
-        auto light = std::make_unique<Lighting>(record.name, record.energy,
-                                               record.brightness, record.spectrum);
-        light->set_spectrum(record.spectrum);
-        equipment = std::move(light);
-    } else if (record.type == "Light_sensor") {
+std::unique_ptr<Equipment> create_sensor_equipment(const Equipment_record& record) {
+    if (record.type == "Light_sensor") {
         auto sensor = std::make_unique<Light_sensor>(record.name, record.energy);
         sensor->set_environment_value(record.sensor_value);
         sensor->read();
-        equipment = std::move(sensor);
-    } else if (record.type == "CO2_sensor") {
+        return sensor;
+    }
+    if (record.type == "CO2_sensor") {
         auto sensor = std::make_unique<CO2_sensor>(record.name, record.energy);
         sensor->set_environment_value(record.sensor_value);
         sensor->read();
-        equipment = std::move(sensor);
-    } else if (record.type == "Humidity_sensor") {
+        return sensor;
+    }
+    if (record.type == "Humidity_sensor") {
         auto sensor = std::make_unique<Humidity_sensor>(record.name, record.energy);
         sensor->set_environment_value(record.sensor_value);
         sensor->read();
-        equipment = std::move(sensor);
-    } else if (record.type == "Solar_panel") {
-        equipment = std::make_unique<Solar_panel>(record.name, record.generation_rate);
-    } else if (record.type == "Soil_conditioner_equipment") {
-        equipment = std::make_unique<Soil_conditioner_equipment>(record.name, record.energy, record.resource, record.consumption);
-    } else if (record.type == "Watering_equipment") {
-        equipment = std::make_unique<Watering_equipment>(record.name, record.energy,
-                                                         record.resource, record.consumption);
-    } else if (record.type == "Fertilizer_equipment") {
-        equipment = std::make_unique<Fertilizer_equipment>(record.name, record.energy,
-                                                           record.resource, record.consumption);
+        return sensor;
     }
-    if (equipment) {
-        double default_parts = 1.0;
-        if (record.type == "Lighting" || record.type == "Soil_conditioner_equipment" || record.type == "CO2_regulator") default_parts = 2.0;
-        else if (record.type == "Air_conditioner") default_parts = 2.5;
-        else if (record.type == "CO2_generator") default_parts = 2.0;
-        else if (record.type == "Ventilation_equipment") default_parts = 1.5;
-        else if (record.type == "Light_sensor" || record.type == "CO2_sensor" || record.type == "Humidity_sensor") default_parts = 0.5;
-        else if (record.type == "Solar_panel") default_parts = 3.0;
-        else if (record.type == "Fertilizer_equipment") default_parts = 1.5;
-        equipment->set_required_spare_parts(record.required_spare_parts >= 0.0 ? record.required_spare_parts : default_parts);
-        restore_repair_state(*equipment, record);
+    return nullptr;
+}
+
+std::unique_ptr<Equipment> create_permanent_equipment(const Equipment_record& record) {
+    if (record.type == "Air_conditioner") {
+        const double target = record.target_value > 0.0 ? record.target_value : 22.0;
+        return std::make_unique<Air_conditioner>(record.name, record.energy, target);
     }
+    if (record.type == "CO2_regulator") {
+        const double target = record.target_value > 0.0 ? record.target_value : 800.0;
+        return std::make_unique<CO2_regulator>(record.name, record.energy, target);
+    }
+    if (record.type == "CO2_generator")
+        return std::make_unique<CO2_generator>(record.name, record.energy, record.consumption);
+    if (record.type == "Ventilation_equipment")
+        return std::make_unique<Ventilation_equipment>(record.name, record.energy);
+    if (record.type == "Lighting") {
+        auto light = std::make_unique<Lighting>(record.name, record.energy,
+                                                record.brightness, record.spectrum);
+        light->set_spectrum(record.spectrum);
+        return light;
+    }
+    if (record.type == "Solar_panel")
+        return std::make_unique<Solar_panel>(record.name, record.generation_rate);
+    return create_sensor_equipment(record);
+}
+
+std::unique_ptr<Equipment> create_resource_equipment(const Equipment_record& record) {
+    if (record.type == "Soil_conditioner_equipment")
+        return std::make_unique<Soil_conditioner_equipment>(record.name, record.energy,
+            record.resource, record.consumption);
+    if (record.type == "Watering_equipment")
+        return std::make_unique<Watering_equipment>(record.name, record.energy,
+            record.resource, record.consumption);
+    if (record.type == "Fertilizer_equipment")
+        return std::make_unique<Fertilizer_equipment>(record.name, record.energy,
+            record.resource, record.consumption);
+    return nullptr;
+}
+
+double default_spare_parts_for_type(const std::string& type) {
+    if (type == "Lighting" || type == "Soil_conditioner_equipment" || type == "CO2_regulator") return 2.0;
+    if (type == "Air_conditioner") return 2.5;
+    if (type == "CO2_generator") return 2.0;
+    if (type == "Ventilation_equipment") return 1.5;
+    if (type == "Light_sensor" || type == "CO2_sensor" || type == "Humidity_sensor") return 0.5;
+    if (type == "Solar_panel") return 3.0;
+    if (type == "Fertilizer_equipment") return 1.5;
+    return 1.0;
+}
+
+std::unique_ptr<Equipment> create_equipment(const Equipment_record& record) {
+    if (record.type.empty() || record.name.empty()) {
+        throw Invalid_argument_exception("equipment", "Не указаны тип или название оборудования.");
+    }
+
+    auto equipment = create_permanent_equipment(record);
+    if (!equipment) equipment = create_resource_equipment(record);
     if (!equipment) {
         throw Invalid_argument_exception("equipment_type", "Неизвестный тип оборудования: " + record.type);
     }
+
+    const double spare_parts = record.required_spare_parts >= 0.0
+        ? record.required_spare_parts : default_spare_parts_for_type(record.type);
+    equipment->set_required_spare_parts(spare_parts);
+    restore_repair_state(*equipment, record);
     return equipment;
 }
+
 void process_equipment_line(std::string_view line, const std::string& path,
                             std::size_t line_number,
                             Collection<std::unique_ptr<Equipment>>& result,

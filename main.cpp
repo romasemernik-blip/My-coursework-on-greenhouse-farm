@@ -5,6 +5,9 @@
 #include <QCoreApplication>
 #include <QStandardPaths>
 #include <QDebug>
+#include <QLibraryInfo>
+#include <QLocale>
+#include <QTranslator>
 
 #include <exception>
 #include <filesystem>
@@ -25,9 +28,27 @@ int report_fatal(const QString& title, const QString& text) {
 } // namespace
 
 int main(int argc, char* argv[]) {
+    // Используем диалоги Qt, чтобы их подписи также переводились на русский.
+    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication app(argc, argv);
     QCoreApplication::setOrganizationName("GreenhouseSimulator");
     QCoreApplication::setApplicationName("GreenhouseSimulator");
+    QLocale::setDefault(QLocale(QLocale::Russian, QLocale::Russia));
+
+    // Переводим стандартные диалоги Qt: «Открыть», «Сохранить», «Да», «Нет»,
+    // «ОК», названия месяцев и системные подсказки. Объект живёт до завершения main().
+    QTranslator qt_translator;
+    const QString qt_translation_path = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
+    bool qt_translation_loaded = qt_translator.load("qtbase_ru", qt_translation_path);
+    if (!qt_translation_loaded) {
+        qt_translation_loaded = qt_translator.load(
+            "qtbase_ru", QDir(QCoreApplication::applicationDirPath()).filePath("translations"));
+    }
+    if (qt_translation_loaded) {
+        app.installTranslator(&qt_translator);
+    } else {
+        qWarning() << "Не найден файл русской локализации Qt. Проверьте наличие qtbase_ru.qm в каталоге переводов.";
+    }
 
     try {
         MainWindow window;

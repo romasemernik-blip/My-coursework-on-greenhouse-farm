@@ -3,6 +3,7 @@
 #include <string>
 #include <cstddef>
 #include <sstream>
+#include <utility>
 
 class File_format_exception : public Greenhouse_exception {
 private:
@@ -28,8 +29,31 @@ private:
                                     std::size_t line,
                                     const std::string& details) {
         std::ostringstream os;
-        os << "Format error in file \"" << path
-           << "\", line " << line << ": " << details;
+        std::string localized_details = details;
+        const std::pair<const char*, const char*> replacements[] = {
+            {"invalid value for key ", "недопустимое значение поля "},
+            {"invalid value: ", "недопустимое значение: "},
+            {"invalid numeric value: ", "недопустимое числовое значение: "},
+            {"Invalid type data: ", "Некорректные данные типа культуры: "},
+            {"Type data is out of range: ", "Данные типа культуры вне допустимого диапазона: "},
+            {"numeric value is out of range: ", "числовое значение вне допустимого диапазона: "},
+            {"value is out of range: ", "значение вне допустимого диапазона: "},
+            {"invalid equipment data: ", "некорректные данные оборудования: "},
+            {"equipment value is out of range: ", "значение параметра оборудования вне допустимого диапазона: "},
+            {"Error creating human: ", "Не удалось создать сотрудника: "},
+            {"Invalid human data: ", "Некорректные данные сотрудника: "},
+            {"Human data is out of range: ", "Данные сотрудника вне допустимого диапазона: "},
+            {"Error creating type: ", "Не удалось создать тип культуры: "}
+        };
+        for (const auto& replacement : replacements) {
+            const std::string prefix = replacement.first;
+            if (localized_details.rfind(prefix, 0) == 0) {
+                localized_details.replace(0, prefix.size(), replacement.second);
+                break;
+            }
+        }
+        os << "Ошибка формата файла «" << path
+           << "», строка " << line << ": " << localized_details;
         return os.str();
     }
 };

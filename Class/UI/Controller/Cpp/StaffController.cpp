@@ -1,383 +1,40 @@
 #include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/UI/Header/MainWindow_runtime_support.h"
-#include "Class/Manager/File_manager/Header/Storage_loader.h"
+#include "Class/UI/Header/MainWindow_validation.h"
+#include "Class/UI/Controller/Header/StaffController.h"
+#include "Class/UI/Controller/Header/PersistenceController.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
+#include "Class/Manager/Authorization/Header/Authorization_manager.h"
 #include "Class/Exception/Header/All_exception.h"
-#include "Class/Inheritor/Weather/Header/Clear.h"
-#include "Class/Inheritor/Weather/Header/Rain.h"
-#include "Class/Inheritor/Weather/Header/Storm.h"
-#include "Class/Inheritor/Weather/Header/Snow.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
-#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h"
-#include "Class/Inheritor/Operation/Header/Auto_Operation.h"
 #include "Class/Inheritor/Human/Header/Agronomist.h"
 #include "Class/Inheritor/Human/Header/Operator.h"
-#include "Class/Manager/Authorization/Header/Authorization_manager.h"
-#include "Class/Manager/Visual_loader/Header/Visual_asset_loader.h"
-#include "Class/Manager/Planting/Header/Planting_service.h"
 #include "Class/Manager/Equipment_service/Header/Equipment_repair_service.h"
-#include "Class/Manager/Bed_care/Header/Bed_care_service.h"
-#include "Class/Manager/Bed_management/Header/Bed_management_service.h"
-#include "Class/Manager/Simulation/Header/Simulation_service.h"
-#include "Class/Manager/Factory/Header/Equipment_factory.h"
-#include "Class/Manager/Factory/Header/Human_factory.h"
-#include <QObject>
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QPushButton>
-#include <QComboBox>
-#include <QMap>
-#include <QFileDialog>
+
+#include <QDate>
+#include <QDir>
 #include <QMessageBox>
-#include <QSplitter>
 #include <QInputDialog>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QPushButton>
 #include <QFormLayout>
 #include <QLineEdit>
+#include <QComboBox>
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
 #include <QSpinBox>
-#include <QDoubleSpinBox>
-#include <QDate>
-#include <QFileInfo>
-#include <QFile>
+#include <QStringList>
 #include <QLabel>
-#include <QPixmap>
-#include <QMenu>
-#include <QTableWidgetItem>
-#include <QHeaderView>
-#include <QTimer>
-#include <QCloseEvent>
-#include <cmath>
-#include <QDateTime>
-#include <QCoreApplication>
-#include <QStandardPaths>
-#include <QDir>
-#include <QDebug>
-#include <QColor>
-#include <QFont>
-#include <fstream>
-#include <filesystem>
+#include <QObject>
+
 #include <algorithm>
 #include <array>
-#include <QRandomGenerator>
-#include <stdexcept>
-#include <QStringList>
-#include <QTextStream>
+#include <filesystem>
+#include <string>
 #include <string_view>
-#include <functional>
 #include <utility>
 #include <vector>
-#include "Class/UI/Header/MainWindow_validation.h"
-#include <random>
-#include "Class/UI/Controller/Header/StaffController.h"
-
-namespace {
-using Plant_state_snapshot = std::vector<std::pair<bool, bool>>;
-
-void choose_daily_weather(MainWindowState& state) {
-    const auto day = static_cast<int>(std::fmod(
-        std::max(0.0, state.model.time_manager_.get_total_hours()) / 24.0, 360.0));
-    const bool cold_season = day < 60 || day >= 300;
-    const int choice = QRandomGenerator::system()->bounded(100);
-    if (cold_season) {
-        if (choice < 55) state.model.current_weather_ = std::make_unique<Clear>();
-        else if (choice < 77) state.model.current_weather_ = std::make_unique<Rain>();
-        else if (choice < 85) state.model.current_weather_ = std::make_unique<Storm>();
-        else state.model.current_weather_ = std::make_unique<Snow>();
-        return;
-    }
-    if (choice < 58) state.model.current_weather_ = std::make_unique<Clear>();
-    else if (choice < 88) state.model.current_weather_ = std::make_unique<Rain>();
-    else if (choice < 98) state.model.current_weather_ = std::make_unique<Storm>();
-    else state.model.current_weather_ = std::make_unique<Snow>();
-}
-
-template <typename LogMessage, typename RefreshWeather>
-void update_daily_weather(MainWindowState& state, double simulated_hours,
-                          LogMessage&& log_message, RefreshWeather&& refresh_weather) {
-    state.runtime.weather_timer_ += simulated_hours;
-    while (state.runtime.weather_timer_ >= 24.0) {
-        state.runtime.weather_timer_ -= 24.0;
-        choose_daily_weather(state);
-        log_message("Погода изменилась на: " + QString::fromStdString(state.model.current_weather_->get_name()));
-        refresh_weather();
-    }
-}
-
-void apply_weather_to_beds(MainWindowState& state, double simulated_hours) {
-    for (std::size_t index = 0; index < state.model.greenhouse_->get_bed_count(); ++index) {
-        Bed* bed = state.model.greenhouse_->get_bed(index);
-        if (bed == nullptr) continue;
-        const double moisture_delta = state.model.current_weather_->get_moisture_effect() * simulated_hours;
-        bed->set_moisture(std::clamp(bed->get_moisture() + moisture_delta, 0.0, 100.0));
-        bed->set_soil_ph(std::clamp(bed->get_soil_ph() +
-            state.model.current_weather_->get_ph_effect() * simulated_hours, 0.0, 14.0));
-        bed->set_weather_growth_factor(state.model.current_weather_->get_growth_modifier());
-    }
-}
-
-Plant_state_snapshot capture_plant_states(const Greenhouse& greenhouse, std::size_t& plant_count) {
-    Plant_state_snapshot states;
-    plant_count = 0;
-    for (std::size_t bed_index = 0; bed_index < greenhouse.get_bed_count(); ++bed_index) {
-        const Bed* bed = greenhouse.get_bed(bed_index);
-        if (bed == nullptr) continue;
-        plant_count += bed->get_plant_count();
-        for (std::size_t plant_index = 0; plant_index < bed->get_plant_count(); ++plant_index) {
-            const Plant* plant = bed->get_plant(plant_index);
-            if (plant != nullptr) states.emplace_back(plant->get_is_mature(), plant->get_is_dead());
-        }
-    }
-    return states;
-}
-
-bool plant_states_changed(const Greenhouse& greenhouse,
-                          const Plant_state_snapshot& previous_states,
-                          std::size_t previous_count) {
-    std::size_t current_count = 0;
-    std::size_t state_index = 0;
-    bool changed = false;
-    for (std::size_t bed_index = 0; bed_index < greenhouse.get_bed_count(); ++bed_index) {
-        const Bed* bed = greenhouse.get_bed(bed_index);
-        if (bed == nullptr) continue;
-        current_count += bed->get_plant_count();
-        for (std::size_t plant_index = 0; plant_index < bed->get_plant_count(); ++plant_index) {
-            const Plant* plant = bed->get_plant(plant_index);
-            if (plant == nullptr) continue;
-            if (const auto current_state = std::make_pair(plant->get_is_mature(), plant->get_is_dead());
-                state_index < previous_states.size() && previous_states[state_index] != current_state) {
-                changed = true;
-            }
-            ++state_index;
-        }
-    }
-    return changed || current_count != previous_count;
-}
-
-void refresh_plant_card_remaining_time(MainWindowState& state) {
-    QListWidget* catalog = state.widgets.plant_catalog_widget_;
-    Greenhouse* greenhouse = state.model.greenhouse_;
-    if (catalog == nullptr || greenhouse == nullptr) return;
-    for (int row = 0; row < catalog->count(); ++row) {
-        QListWidgetItem* item = catalog->item(row);
-        if (item == nullptr) continue;
-        const int bed_index = item->data(Qt::UserRole).toInt();
-        const int plant_index = item->data(Qt::UserRole + 1).toInt();
-        if (bed_index < 0 || plant_index < 0 ||
-            static_cast<std::size_t>(bed_index) >= greenhouse->get_bed_count()) continue;
-        const Bed* bed = greenhouse->get_bed(static_cast<std::size_t>(bed_index));
-        const Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
-            ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
-        if (plant == nullptr) continue;
-        QString plant_state;
-        if (plant->get_is_dead()) plant_state = "сгнило";
-        else if (plant->get_is_mature()) plant_state = "взрослое растение — можно собрать";
-        else plant_state = QString("до созревания %1 ч.").arg(
-            static_cast<int>(std::ceil(plant->get_hours_until_mature())));
-        item->setText(QString("Грядка %1 — %2 (%3)").arg(bed_index + 1)
-            .arg(QString::fromStdString(plant->get_type()), plant_state));
-    }
-    const int selected_row = catalog->currentRow();
-    if (selected_row >= 0) {
-        catalog->setCurrentRow(-1);
-        catalog->setCurrentRow(selected_row);
-    }
-}
-
-void refresh_selected_bed_widgets(MainWindowState& state) {
-    if (state.model.current_selected_bed_ == nullptr) return;
-    state.model.is_bed_light_on_ = state.model.current_selected_bed_->get_lighting_on();
-    if (state.widgets.beds_widget_ != nullptr) {
-        state.widgets.beds_widget_->set_bed(state.model.current_selected_bed_,
-            state.model.is_bed_light_on_, state.model.time_manager_.get_total_hours());
-    }
-    if (state.widgets.environment_indicators_ != nullptr) {
-        const Bed& bed = *state.model.current_selected_bed_;
-        state.widgets.environment_indicators_->set_values(
-            bed.get_light_intensity(), bed.get_moisture(), bed.get_soil_ph(),
-            bed.get_co2_level(), bed.get_temperature());
-    }
-}
-}
-
-namespace {
-struct RuntimeTickCallbacks {
-    std::function<void()> refresh_humans_view;
-    std::function<void()> refresh_storage_view;
-    std::function<void()> refresh_all_views;
-    std::function<void()> refresh_equipment_view;
-    std::function<void()> refresh_weather_visual;
-    std::function<void()> refresh_schedule_view;
-    std::function<void()> schedule_auto_save;
-    std::function<void(const QString&)> log;
-    std::function<void(const QString&, const QString&)> log_business_action;
-    std::function<void(bool)> save_current_data;
-    std::function<void()> save_schedule_data;
-};
-
-Storage* find_order_destination(MainWindowState& state, const std::string& warehouse_name) {
-    if (warehouse_name == "Основной склад") return &state.model.storage_;
-    const auto warehouse = std::find_if(state.model.additional_warehouses_.begin(),
-        state.model.additional_warehouses_.end(), [&warehouse_name](const MainWindowWarehouse& item) {
-            return item.name.toUtf8().toStdString() == warehouse_name;
-        });
-    return warehouse == state.model.additional_warehouses_.end()
-        ? &state.model.storage_ : &warehouse->storage;
-}
-
-class RuntimeTickProcessor {
-public:
-    RuntimeTickProcessor(MainWindowState& state, RuntimeTickCallbacks callbacks)
-        : state_(state), ui_(std::move(callbacks)) {}
-    bool expire_agronomist_rests();
-    void advance_agronomist_experience(double simulated_hours) const;
-    void process_procurement_orders(double simulated_hours) const;
-    void advance_greenhouse_simulation(double simulated_hours);
-    void refresh_game_tick_views();
-    void tick();
-private:
-    MainWindowState& state_;
-    RuntimeTickCallbacks ui_;
-};
-
-bool RuntimeTickProcessor::expire_agronomist_rests() {
-    const qint64 now_ms = QDateTime::currentMSecsSinceEpoch();
-    bool changed = false;
-    for (auto it = state_.runtime.agronomist_rest_until_.begin();
-         it != state_.runtime.agronomist_rest_until_.end();) {
-        if (it->second <= now_ms) {
-            it = state_.runtime.agronomist_rest_until_.erase(it);
-            changed = true;
-        } else {
-            ++it;
-        }
-    }
-    return changed;
-}
-
-void RuntimeTickProcessor::advance_agronomist_experience(double simulated_hours) const {
-    bool experience_changed = false;
-    for (const auto& person : state_.model.humans_) {
-        auto* agronomist = dynamic_cast<Agronomist*>(person.get());
-        if (!agronomist) continue;
-        const int previous_experience = agronomist->get_experience_years();
-        agronomist->accrue_work_hours(simulated_hours);
-        experience_changed = experience_changed || previous_experience != agronomist->get_experience_years();
-    }
-    if (experience_changed) ui_.refresh_humans_view();
-}
-
-void RuntimeTickProcessor::process_procurement_orders(double simulated_hours) const {
-    bool changed = false;
-    for (auto it = state_.runtime.procurement_orders_.begin(); it != state_.runtime.procurement_orders_.end();) {
-        if (it->remaining_hours > 0.0) {
-            it->remaining_hours = std::max(0.0, it->remaining_hours - simulated_hours);
-        }
-        if (it->remaining_hours > 0.0) {
-            ++it;
-            continue;
-        }
-
-        Storage* destination = find_order_destination(state_, it->destination_warehouse);
-        if (destination->get_free_space() + 1e-9 < it->amount) {
-            it->waiting_for_space = true;
-            it->remaining_hours = 0.0;
-            if (!it->wait_message_logged) {
-                ui_.log("Поставка ожидает свободного места на складе. Агроном остаётся занятым приёмкой.");
-                it->wait_message_logged = true;
-            }
-            ++it;
-            continue;
-        }
-
-        destination->add(it->resource, it->amount);
-        ui_.log(QString("Заказ доставлен: %1 кг ресурса «%2» на склад «%3». Агроном %4 вернулся.")
-            .arg(it->amount, 0, 'f', 2).arg(QString::fromStdString(it->resource))
-            .arg(QString::fromStdString(it->destination_warehouse))
-            .arg(QString::fromStdString(it->agronomist)));
-        ui_.log_business_action(QString("Принята поставка «%1», %2 кг; агроном: %3")
-            .arg(QString::fromStdString(it->resource)).arg(it->amount, 0, 'f', 2)
-            .arg(QString::fromStdString(it->agronomist)), "Агроном");
-        it = state_.runtime.procurement_orders_.erase(it);
-        changed = true;
-    }
-    if (!changed) return;
-    ui_.refresh_storage_view();
-    ui_.refresh_humans_view();
-    ui_.save_current_data(false);
-}
-
-void RuntimeTickProcessor::advance_greenhouse_simulation(double simulated_hours) {
-    std::size_t plant_count_before = 0;
-    const Plant_state_snapshot previous_states = capture_plant_states(
-        *state_.model.greenhouse_, plant_count_before);
-    Simulation_service simulation_service;
-    const auto tick_result = simulation_service.advance(*state_.model.greenhouse_,
-        state_.model.schedule_, simulated_hours,
-        state_.model.time_manager_.get_total_hours(), state_.model.is_bed_light_on_);
-
-    if (plant_states_changed(*state_.model.greenhouse_, previous_states, plant_count_before)) {
-        ui_.refresh_all_views();
-    } else {
-        refresh_plant_card_remaining_time(state_);
-    }
-    if (tick_result.sensor_updated || tick_result.repair_state_changed) ui_.refresh_equipment_view();
-    if (tick_result.repair_state_changed) ui_.refresh_humans_view();
-    for (const auto& equipment_name : tick_result.completed_repairs) {
-        const QString name = QString::fromStdString(equipment_name);
-        ui_.log("Ремонт оборудования «" + name + "» завершён.");
-        ui_.log_business_action("Завершён ремонт оборудования «" + name + "»", "Агроном");
-    }
-    ui_.save_schedule_data();
-}
-
-void RuntimeTickProcessor::refresh_game_tick_views() {
-    if (state_.widgets.bottom_panel_) {
-        state_.widgets.bottom_panel_->set_time_text(
-            QString::fromStdString(state_.model.time_manager_.get_formatted_time()));
-        if (state_.model.current_weather_) {
-            state_.widgets.bottom_panel_->set_weather_text(
-                "Погода: " + QString::fromStdString(state_.model.current_weather_->get_name()));
-        }
-    }
-    ui_.refresh_weather_visual();
-    refresh_selected_bed_widgets(state_);
-    if (!state_.runtime.agronomist_rest_until_.empty() || !state_.runtime.procurement_orders_.empty()) {
-        ui_.refresh_humans_view();
-    }
-    if (!state_.runtime.procurement_orders_.empty()) ui_.refresh_storage_view();
-    if (state_.widgets.tab_widget_ && state_.widgets.tab_widget_->currentIndex() == 5) ui_.refresh_schedule_view();
-    ui_.schedule_auto_save();
-}
-
-
-void RuntimeTickProcessor::tick() {
-    if (expire_agronomist_rests()) ui_.refresh_humans_view();
-    const double previous_time = state_.model.time_manager_.get_total_hours();
-    state_.model.time_manager_.tick(1.0);
-    if (const double simulated_hours =
-            state_.model.time_manager_.get_total_hours() - previous_time;
-        simulated_hours > 0.0) {
-        advance_agronomist_experience(simulated_hours);
-        ui_.schedule_auto_save();
-        update_daily_weather(state_, simulated_hours,
-            [this](const QString& message) { ui_.log(message); },
-            [this]() { ui_.refresh_weather_visual(); });
-        apply_weather_to_beds(state_, simulated_hours);
-        process_procurement_orders(simulated_hours);
-        advance_greenhouse_simulation(simulated_hours);
-    }
-    refresh_game_tick_views();
-}
-}
 
 namespace {
 class OperatorLoginWorkflow {

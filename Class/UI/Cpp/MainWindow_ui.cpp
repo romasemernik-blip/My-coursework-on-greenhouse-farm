@@ -251,6 +251,7 @@ void show_equipment_details(QWidget* parent, const MainWindowState& state, const
         details.setWindowTitle("Характеристики оборудования");
         details.setTextFormat(Qt::RichText);
         details.setText(html);
+        details.setMinimumWidth(560);
         details.setIcon(QMessageBox::NoIcon);
         details.exec();
     
