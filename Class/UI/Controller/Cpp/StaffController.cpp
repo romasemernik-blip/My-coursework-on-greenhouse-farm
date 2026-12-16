@@ -385,7 +385,7 @@ void RuntimeTickProcessor::process_procurement_orders(double simulated_hours) co
     if (!changed) return;
     ui_.refresh_storage_view();
     ui_.refresh_humans_view();
-    PersistenceController::save_current_data(ui_, false);
+    ui_.save_current_data(false);
 }
 
 void RuntimeTickProcessor::advance_greenhouse_simulation(double simulated_hours) {
@@ -409,7 +409,7 @@ void RuntimeTickProcessor::advance_greenhouse_simulation(double simulated_hours)
         ui_.log("Ремонт оборудования «" + name + "» завершён.");
         ui_.log_business_action("Завершён ремонт оборудования «" + name + "»", "Агроном");
     }
-    PersistenceController::save_schedule_data(ui_);
+    ui_.save_schedule_data();
 }
 
 void RuntimeTickProcessor::refresh_game_tick_views() {
@@ -428,7 +428,7 @@ void RuntimeTickProcessor::refresh_game_tick_views() {
     }
     if (!state_.runtime.procurement_orders_.empty()) ui_.refresh_storage_view();
     if (state_.widgets.tab_widget_ && state_.widgets.tab_widget_->currentIndex() == 5) ui_.refresh_schedule_view();
-    PersistenceController::schedule_auto_save(ui_);
+    ui_.schedule_auto_save();
 }
 
 
@@ -440,7 +440,7 @@ void RuntimeTickProcessor::tick() {
             state_.model.time_manager_.get_total_hours() - previous_time;
         simulated_hours > 0.0) {
         advance_agronomist_experience(simulated_hours);
-        PersistenceController::schedule_auto_save(ui_);
+        ui_.schedule_auto_save();
         update_daily_weather(state_, simulated_hours,
             [this](const QString& message) { ui_.log(message); },
             [this]() { ui_.refresh_weather_visual(); });
@@ -1197,7 +1197,7 @@ void StaffController::on_add_human_clicked(MainWindowCore& window) {
 
     if (dialog.exec() != QDialog::Accepted) return;
 
-    persist_new_employee(&window, window.state(), {current_user_is_admin, role_box, first_name,
+    persist_new_employee(window, window.state(), {current_user_is_admin, role_box, first_name,
         last_name, middle_name, gender_box, shift_box, access_level, birth_year,
         start_year, experience, login_edit, password_edit});
 }
@@ -1272,15 +1272,15 @@ void StaffController::on_edit_human_clicked(MainWindowCore& window, int human_in
     QString proposed_full_name;
     if (const EmployeeEditData edit_data{human_index, person, operator_person, agronomist_person,
             first, last, middle, birth, start_year, experience, access};
-        !validate_employee_edit(&window, window.state(), edit_data, &proposed_full_name)) {
+        !validate_employee_edit(window, window.state(), edit_data, &proposed_full_name)) {
         return;
     }
     const std::string old_full_name = person->get_full_name();
     if (const std::string new_full_name = proposed_full_name.toUtf8().toStdString();
-        operator_person && !update_operator_account(&window, window.state(), operator_person,
+        operator_person && !update_operator_account(window, window.state(), operator_person,
             account_login, account_password, old_full_name, new_full_name)) return;
     const std::string new_full_name = proposed_full_name.toUtf8().toStdString();
-    persist_employee_profile(&window, window.state(), {person, agronomist_person, operator_person,
+    persist_employee_profile(window, window.state(), {person, agronomist_person, operator_person,
         first, last, middle, gender, birth, start_year, experience, shift, access});
 }
 
