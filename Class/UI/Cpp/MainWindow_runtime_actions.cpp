@@ -610,7 +610,7 @@ bool OperatorLoginWorkflow::run(bool is_startup) {
 }
 
 bool MainWindow::select_operator_dialog(bool is_startup) {
-    OperatorLoginWorkflow workflow(state_, this);
+    OperatorLoginWorkflow workflow(state(), this);
     return workflow.run(is_startup);
 }
 

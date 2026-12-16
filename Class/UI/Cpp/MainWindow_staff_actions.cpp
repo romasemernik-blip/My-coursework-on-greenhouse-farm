@@ -66,6 +66,7 @@
 #include <fstream>
 #include <filesystem>
 #include <algorithm>
+#include <array>
 #include <random>
 #include <stdexcept>
 #include <string_view>
@@ -220,8 +221,8 @@ bool has_duplicate_employee_name(const std::vector<std::unique_ptr<Human>>& huma
 
 
 bool update_operator_account(MainWindow& window, MainWindowState& state,
-                             Operator* operator_person, QLineEdit* account_login,
-                             QLineEdit* account_password, const std::string& old_full_name,
+                             const Operator* operator_person, const QLineEdit* account_login,
+                             const QLineEdit* account_password, const std::string& old_full_name,
                              const std::string& new_full_name) {
     if (operator_person) {
         Authorization_manager authorization(QDir(state.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
@@ -273,11 +274,11 @@ bool update_operator_account(MainWindow& window, MainWindowState& state,
 
 
 void persist_new_employee(MainWindow& window, MainWindowState& state,
-                          bool current_user_is_admin, QComboBox* role_box,
-                          QLineEdit* first_name, QLineEdit* last_name, QLineEdit* middle_name,
-                          QComboBox* gender_box, QComboBox* shift_box, QSpinBox* access_level,
-                          QSpinBox* birth_year, QSpinBox* start_year, QSpinBox* experience,
-                          QLineEdit* login_edit, QLineEdit* password_edit) {
+                          bool current_user_is_admin, const QComboBox* role_box,
+                          const QLineEdit* first_name, const QLineEdit* last_name, const QLineEdit* middle_name,
+                          const QComboBox* gender_box, const QComboBox* shift_box, const QSpinBox* access_level,
+                          const QSpinBox* birth_year, const QSpinBox* start_year, const QSpinBox* experience,
+                          const QLineEdit* login_edit, const QLineEdit* password_edit) {
     try {
         const std::string first = first_name->text().trimmed().toUtf8().toStdString();
         const std::string last = last_name->text().trimmed().toUtf8().toStdString();
@@ -335,9 +336,9 @@ void persist_new_employee(MainWindow& window, MainWindowState& state,
 
 
 bool validate_employee_edit(MainWindow& window, const MainWindowState& state, int human_index,
-        Human* person, Operator* operator_person, Agronomist* agronomist_person,
-        QLineEdit* first, QLineEdit* last, QLineEdit* middle, QSpinBox* birth,
-        QSpinBox* start_year, QSpinBox* experience, QSpinBox* access,
+        const Human* person, const Operator* operator_person, const Agronomist* agronomist_person,
+        const QLineEdit* first, const QLineEdit* last, const QLineEdit* middle, const QSpinBox* birth,
+        const QSpinBox* start_year, const QSpinBox* experience, const QSpinBox* access,
         QString* proposed_full_name) {
     if (first->text().trimmed().isEmpty() || last->text().trimmed().isEmpty()) {
         QMessageBox::warning(&window, "Проверка данных", "Имя и фамилия обязательны.");
@@ -357,9 +358,9 @@ bool validate_employee_edit(MainWindow& window, const MainWindowState& state, in
             "Сотрудник с таким ФИО уже есть в списке.");
         return false;
     }
-    const bool editing_current_operator = operator_person &&
+    if (const bool editing_current_operator = operator_person &&
         QString::fromStdString(person->get_full_name()) == state.model.current_operator_name_;
-    if (editing_current_operator && access && access->value() < 5) {
+        editing_current_operator && access && access->value() < 5) {
         QMessageBox::warning(&window, "Ограничение прав",
             "Нельзя понизить уровень доступа текущего главного оператора ниже 5.");
         return false;
@@ -417,14 +418,14 @@ void set_employee_role_visibility(QComboBox* role_box, QComboBox* shift_box,
     login_edit->setVisible(is_operator);
     password_edit->setVisible(is_operator);
     confirmation_edit->setVisible(is_operator);
-    const std::pair<QWidget*, bool> field_visibility[] = {
+    const std::array<std::pair<QWidget*, bool>, 7> field_visibility{{
         {shift_box, is_operator}, {access_level, is_operator},
         {start_year, !is_operator}, {experience, !is_operator},
         {login_edit, is_operator}, {password_edit, is_operator},
         {confirmation_edit, is_operator}
-    };
-    for (const auto& field : field_visibility) {
-        if (QWidget* label = form->labelForField(field.first)) label->setVisible(field.second);
+    }};
+    for (const auto& [widget, visible] : field_visibility) {
+        if (QWidget* label = form->labelForField(widget)) label->setVisible(visible);
     }
 }
 

@@ -444,11 +444,11 @@ bool write_initial_greenhouse_files(QWidget* parent, const QString& directory,
         QDir(directory).removeRecursively();
         return false;
     }
-    const bool files_written =
+    if (const bool files_written =
         write_text_atomically(QDir(directory).filePath("progress.txt"), progress.toUtf8(), error) &&
         write_text_atomically(QDir(directory).filePath("schedule.txt"), "GREENHOUSE_SCHEDULE_V1\n", error) &&
         write_text_atomically(QDir(directory).filePath("greenhouse.txt"), greenhouse_config.toUtf8(), error);
-    if (files_written) return true;
+        files_written) return true;
     QMessageBox::critical(parent, "Ошибка создания файлов", *error);
     QDir(directory).removeRecursively();
     return false;
@@ -464,9 +464,9 @@ std::string create_initial_admin_account(MainWindowState& state,
     const std::string login_value = login.trimmed().toUtf8().toStdString();
     const std::string password_value = password.toUtf8().toStdString();
     std::string verified_operator;
-    const bool account_ready = authorization.authenticate_by_login(
+    if (const bool account_ready = authorization.authenticate_by_login(
         login_value, password_value, &verified_operator) && verified_operator == full_name;
-    if (!account_ready) {
+        !account_ready) {
         std::string auth_error;
         const bool saved = authorization.has_account(full_name)
             ? authorization.update_account(full_name, login_value, password_value, &auth_error)
@@ -478,10 +478,10 @@ std::string create_initial_admin_account(MainWindowState& state,
         verified_operator != full_name) {
         throw Invalid_argument_exception("account", "Контрольная проверка созданной учётной записи не пройдена.");
     }
-    const QString shared_state = QString(
+    if (const QString shared_state = QString(
         "capacity=%1\ntotal_hours=0\nspeed=1\nwarehouse_count=0\norder_count=0\n")
         .arg(capacity, 0, 'f', 1);
-    if (!write_text_atomically(state.paths.farm_state_path_, shared_state.toUtf8(), file_error)) {
+        !write_text_atomically(state.paths.farm_state_path_, shared_state.toUtf8(), file_error)) {
         throw File_open_exception(state.paths.farm_state_path_.toUtf8().toStdString(),
                                   file_error->toStdString());
     }
@@ -511,7 +511,7 @@ bool activate_created_greenhouse(MainWindow& window, MainWindowState& state,
     window.save_current_data(false);
     window.save_farm_shared_state();
 
-    const bool saved_files_valid =
+    if (const bool saved_files_valid =
         validate_text_file(QDir(directory).filePath("progress.txt"),
             {"[TIME]", "[GREENHOUSE]", "[STORAGE]", "capacity="}, false, save_validation_error) &&
         validate_text_file(QDir(directory).filePath("schedule.txt"),
@@ -520,7 +520,7 @@ bool activate_created_greenhouse(MainWindow& window, MainWindowState& state,
             {"[HUMAN]", "[/HUMAN]"}, false, save_validation_error) &&
         validate_text_file(state.paths.farm_state_path_,
             {"capacity=", "total_hours=", "speed="}, false, save_validation_error);
-    if (!saved_files_valid) {
+        !saved_files_valid) {
         throw File_open_exception(directory.toUtf8().toStdString(),
                                   save_validation_error->toUtf8().toStdString());
     }
@@ -530,8 +530,8 @@ bool activate_created_greenhouse(MainWindow& window, MainWindowState& state,
     }
 
     state.model.current_operator_name_ = QString::fromStdString(verified_operator);
-    const auto active_index = state.model.greenhouse_manager_.active_index();
-    if (active_index < state.model.greenhouse_manager_.all().size()) {
+    if (const auto active_index = state.model.greenhouse_manager_.active_index();
+        active_index < state.model.greenhouse_manager_.all().size()) {
         state.model.greenhouse_manager_.assign_owner(active_index, verified_operator);
         if (!state.model.greenhouse_manager_.save_manifest(registry_path)) {
             throw File_open_exception(registry_path, "updating greenhouse registry");
@@ -552,8 +552,8 @@ bool validate_initial_farm_form(QWidget* parent, const QLineEdit& first,
         const QLineEdit& last, const QLineEdit& login, const QLineEdit& password,
         const QLineEdit& password_confirm, const QLineEdit& greenhouse_name,
         const QSpinBox& birth) {
-    const int latest_birth_year = QDate::currentDate().year() - 18;
-    if (birth.value() < 1950 || birth.value() > latest_birth_year) {
+    if (const int latest_birth_year = QDate::currentDate().year() - 18;
+        birth.value() < 1950 || birth.value() > latest_birth_year) {
         QMessageBox::warning(parent, "Некорректный год рождения",
             QString("Укажите год рождения от 1950 до %1. Значение не будет изменено автоматически.")
                 .arg(latest_birth_year));
@@ -562,9 +562,9 @@ bool validate_initial_farm_form(QWidget* parent, const QLineEdit& first,
     const bool required_fields_filled = !first.text().trimmed().isEmpty() &&
         !last.text().trimmed().isEmpty() && !login.text().trimmed().isEmpty() &&
         !greenhouse_name.text().trimmed().isEmpty();
-    const bool credentials_valid = main_window_validation::is_valid_password_text(password.text()) &&
+    if (const bool credentials_valid = main_window_validation::is_valid_password_text(password.text()) &&
         password.text() == password_confirm.text();
-    if (required_fields_filled && credentials_valid) return true;
+        required_fields_filled && credentials_valid) return true;
     QMessageBox::warning(parent, "Недопустимый тип аргумента",
         "Пароль должен содержать 8–50 символов: латинские буквы, цифры или !@#$%^&*()_+=.,:;?-. Пробелы и другие символы не допускаются. Проверьте остальные поля.");
     return false;
