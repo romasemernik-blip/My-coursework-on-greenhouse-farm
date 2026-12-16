@@ -499,7 +499,7 @@ void MainWindow::on_water_clicked() {
     if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*this, state(), state().model.current_selected_bed_)) return;
     if (state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
     const auto equipment_selection = select_single_use_equipment(
-        this, state().model.greenhouse_.get(), "Watering_equipment", "Выбор системы полива");
+        this, state().model.greenhouse_, "Watering_equipment", "Выбор системы полива");
     if (equipment_selection.cancelled) return;
     Single_use_equipment* selected_equipment = equipment_selection.equipment;
     try {
@@ -533,7 +533,7 @@ void MainWindow::on_fertilize_clicked() {
     if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*this, state(), state().model.current_selected_bed_)) return;
     if (state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
     const auto equipment_selection = select_single_use_equipment(
-        this, state().model.greenhouse_.get(), "Fertilizer_equipment", "Выбор дозатора удобрений");
+        this, state().model.greenhouse_, "Fertilizer_equipment", "Выбор дозатора удобрений");
     if (equipment_selection.cancelled) return;
     Single_use_equipment* selected_equipment = equipment_selection.equipment;
     constexpr double fertilizer_per_plant_kg = 0.10;

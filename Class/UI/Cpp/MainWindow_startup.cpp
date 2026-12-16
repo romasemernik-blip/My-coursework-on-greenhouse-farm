@@ -454,7 +454,28 @@ bool write_initial_greenhouse_files(QWidget* parent, const QString& directory,
     return false;
 }
 
-std::string create_initial_admin_account(MainWindowState& state,
+struct GreenhouseActivationData {
+    QString directory;
+    QString title;
+    double length;
+    double width;
+    double capacity;
+    double energy_limit;
+    std::string verified_operator;
+    QString* save_validation_error;
+};
+
+struct InitialFarmFormFields {
+    const QLineEdit& first;
+    const QLineEdit& last;
+    const QLineEdit& login;
+    const QLineEdit& password;
+    const QLineEdit& password_confirm;
+    const QLineEdit& greenhouse_name;
+    const QSpinBox& birth;
+};
+
+std::string create_initial_admin_account(const MainWindowState& state,
         const std::vector<std::unique_ptr<Human>>& people, const QString& login,
         const QString& password, double capacity, QString* file_error) {
     Human_loader::save(state.paths.farm_humans_path_.toUtf8().toStdString(), people);
@@ -489,9 +510,15 @@ std::string create_initial_admin_account(MainWindowState& state,
 }
 
 bool activate_created_greenhouse(MainWindow& window, MainWindowState& state,
-        const QString& directory, const QString& title, double length, double width,
-        double capacity, double energy_limit, const std::string& verified_operator,
-        QString* save_validation_error) {
+        const GreenhouseActivationData& data) {
+    const QString& directory = data.directory;
+    const QString& title = data.title;
+    const double length = data.length;
+    const double width = data.width;
+    const double capacity = data.capacity;
+    const double energy_limit = data.energy_limit;
+    const std::string& verified_operator = data.verified_operator;
+    QString* save_validation_error = data.save_validation_error;
     state.paths.current_save_folder_.clear();
     if (!window.load_source_folder(directory)) {
         state.paths.current_save_folder_.clear();
@@ -548,10 +575,14 @@ bool activate_created_greenhouse(MainWindow& window, MainWindowState& state,
 }
 
 
-bool validate_initial_farm_form(QWidget* parent, const QLineEdit& first,
-        const QLineEdit& last, const QLineEdit& login, const QLineEdit& password,
-        const QLineEdit& password_confirm, const QLineEdit& greenhouse_name,
-        const QSpinBox& birth) {
+bool validate_initial_farm_form(QWidget* parent, const InitialFarmFormFields& fields) {
+    const auto& first = fields.first;
+    const auto& last = fields.last;
+    const auto& login = fields.login;
+    const auto& password = fields.password;
+    const auto& password_confirm = fields.password_confirm;
+    const auto& greenhouse_name = fields.greenhouse_name;
+    const auto& birth = fields.birth;
     if (const int latest_birth_year = QDate::currentDate().year() - 18;
         birth.value() < 1950 || birth.value() > latest_birth_year) {
         QMessageBox::warning(parent, "Некорректный год рождения",
@@ -785,8 +816,8 @@ bool MainWindow::create_initial_farm_without_files() {
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     while (dialog.exec() == QDialog::Accepted) {
-    if (!validate_initial_farm_form(this, first, last, login, password,
-            password_confirm, greenhouse_name, birth)) continue;
+    if (!validate_initial_farm_form(this,
+            {first, last, login, password, password_confirm, greenhouse_name, birth})) continue;
 
     const QString parent_directory = QFileDialog::getExistingDirectory(
         this, "Выберите папку для сохранения новой теплицы",
@@ -822,9 +853,9 @@ bool MainWindow::create_initial_farm_without_files() {
     try {
         const std::string verified_operator = create_initial_admin_account(
             state(), initial_people, login.text(), password.text(), capacity.value(), &file_error);
-        if (!activate_created_greenhouse(*this, state(), dir, greenhouse_title,
+        if (!activate_created_greenhouse(*this, state(), {dir, greenhouse_title,
                 greenhouse_length.value(), greenhouse_width.value(), capacity.value(),
-                energy_limit, verified_operator, &file_error)) return false;
+                energy_limit, verified_operator, &file_error})) return false;
         return true;
     } catch (const Greenhouse_exception& error) {
         QMessageBox::warning(this, "Ошибка создания теплицы",
