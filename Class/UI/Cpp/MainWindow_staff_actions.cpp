@@ -180,7 +180,7 @@ void cancel_agronomist_orders(MainWindowState& state, const std::string& employe
     }), orders.end());
 }
 
-bool validate_employee_removal(QWidget* parent, MainWindowState& state, Human* person,
+bool validate_employee_removal(QWidget* parent, const MainWindowState& state, const Human* person,
                                QString& full_name) {
     if (!person) return false;
     full_name = QString::fromStdString(person->get_full_name());
@@ -189,8 +189,8 @@ bool validate_employee_removal(QWidget* parent, MainWindowState& state, Human* p
             "Нельзя удалить учётную запись администратора, под которой выполнен вход.");
         return false;
     }
-    QString owned_greenhouse;
-    if (employee_owns_greenhouse(state.model.greenhouse_manager_, full_name, &owned_greenhouse)) {
+    if (QString owned_greenhouse;
+        employee_owns_greenhouse(state.model.greenhouse_manager_, full_name, &owned_greenhouse)) {
         QMessageBox::warning(parent, "Оператор владеет теплицей",
             "Нельзя удалить оператора, за которым закреплена теплица «" + owned_greenhouse +
             "». Владелец теплицы не меняется.");
