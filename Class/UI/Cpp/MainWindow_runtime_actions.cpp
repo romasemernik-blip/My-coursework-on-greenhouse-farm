@@ -309,7 +309,7 @@ void RuntimeTickProcessor::process_procurement_orders(double simulated_hours) co
     if (!changed) return;
     ui_.refresh_storage_view();
     ui_.refresh_humans_view();
-    ui_.save_current_data(false);
+    PersistenceController::save_current_data(ui_, false);
 }
 
 void RuntimeTickProcessor::advance_greenhouse_simulation(double simulated_hours) {
@@ -333,7 +333,7 @@ void RuntimeTickProcessor::advance_greenhouse_simulation(double simulated_hours)
         ui_.log("Ремонт оборудования «" + name + "» завершён.");
         ui_.log_business_action("Завершён ремонт оборудования «" + name + "»", "Агроном");
     }
-    ui_.save_schedule_data();
+    PersistenceController::save_schedule_data(ui_);
 }
 
 void RuntimeTickProcessor::refresh_game_tick_views() {
@@ -352,7 +352,7 @@ void RuntimeTickProcessor::refresh_game_tick_views() {
     }
     if (!state_.runtime.procurement_orders_.empty()) ui_.refresh_storage_view();
     if (state_.widgets.tab_widget_ && state_.widgets.tab_widget_->currentIndex() == 5) ui_.refresh_schedule_view();
-    ui_.schedule_auto_save();
+    PersistenceController::schedule_auto_save(ui_);
 }
 
 
@@ -364,7 +364,7 @@ void RuntimeTickProcessor::tick() {
             state_.model.time_manager_.get_total_hours() - previous_time;
         simulated_hours > 0.0) {
         advance_agronomist_experience(simulated_hours);
-        ui_.schedule_auto_save();
+        PersistenceController::schedule_auto_save(ui_);
         update_daily_weather(state_, simulated_hours,
             [this](const QString& message) { ui_.log(message); },
             [this]() { ui_.refresh_weather_visual(); });
@@ -384,11 +384,11 @@ void MainWindow::on_game_tick() {
     callbacks.refresh_equipment_view = [this]() { refresh_equipment_view(); };
     callbacks.refresh_weather_visual = [this]() { refresh_weather_visual(); };
     callbacks.refresh_schedule_view = [this]() { refresh_schedule_view(); };
-    callbacks.schedule_auto_save = [this]() { schedule_auto_save(); };
+    callbacks.schedule_auto_save = [this]() { PersistenceController::schedule_auto_save(*this); };
     callbacks.log = [this](const QString& message) { log(message); };
     callbacks.log_business_action = [this](const QString& action, const QString& role) { log_business_action(action, role); };
-    callbacks.save_current_data = [this](bool show_message) { save_current_data(show_message); };
-    callbacks.save_schedule_data = [this]() { save_schedule_data(); };
+    callbacks.save_current_data = [this](bool show_message) { PersistenceController::save_current_data(*this, show_message); };
+    callbacks.save_schedule_data = [this]() { PersistenceController::save_schedule_data(*this); };
     RuntimeTickProcessor processor(state(), std::move(callbacks));
     try {
         processor.tick();
@@ -609,19 +609,9 @@ bool OperatorLoginWorkflow::run(bool is_startup) {
 
 }
 
-bool MainWindow::select_operator_dialog(bool is_startup) {
-    OperatorLoginWorkflow workflow(state(), this);
-    return workflow.run(is_startup);
-}
 
-void MainWindow::on_switch_operator_clicked() {
-    if (select_operator_dialog(false)) {
-        if (state().model.act_log_) state().model.act_log_->log_action("Система", "Все", "Смена оператора на: " + state().model.current_operator_name_.toUtf8().toStdString());
-        log("Смена оператора. Вы вошли как: " + state().model.current_operator_name_);
-        if (state().model.sys_log_) state().model.sys_log_->log("Смена активного пользователя: " + state().model.current_operator_name_.toUtf8().toStdString());
-        save_current_data(false);
-    }
-}
+
+
 
 int MainWindowRuntimeSupport::agronomist_rest_seconds(const MainWindowState& state,
                                                         const std::string& full_name) {
@@ -696,29 +686,5 @@ bool MainWindowRuntimeSupport::ensure_bed_agronomist_available(MainWindowCore& w
     return true;
 }
 
-bool MainWindow::assign_agronomist_dialog(QString* selected_name) {
-    QStringList agronomists;
-    for (const auto& person : state().model.humans_) {
-        if (person && person->get_role() == "Agronomist") {
-            const std::string full_name = person->get_full_name();
-            if (!MainWindowRuntimeSupport::is_agronomist_repairing(state(), full_name)) agronomists << QString::fromStdString(full_name) + " (Агроном)";
-        }
-    }
 
-    if (agronomists.isEmpty()) {
-        QMessageBox::warning(this, "Нет агрономов",
-            "В загруженных исходных данных нет агрономов. Добавьте агронома через найм персонала.");
-        return false;
-    }
-
-    bool ok = false;
-    const QString selected = QInputDialog::getItem(this, "Назначение агронома",
-        "Выберите агронома из загруженного персонала:", agronomists, 0, false, &ok);
-    if (!ok || selected.isEmpty()) return false;
-
-    if (selected_name) *selected_name = selected.section(" (", 0, 0);
-    if (state().model.act_log_) state().model.act_log_->log_action("Агроном", selected.toUtf8().toStdString(), "Назначен ответственным за действие");
-    log("Действие выполняет агроном: " + selected);
-    return true;
-}
 

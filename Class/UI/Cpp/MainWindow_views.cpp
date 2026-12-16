@@ -319,7 +319,7 @@ void add_equipment_control_row(const EquipmentRowContext& context) {
         repair_button->setStyleSheet("QPushButton{background:#fff0df;color:#94521c;border:1px solid #edc99f;} QPushButton:hover{background:#ffe5c9;}");
         QObject::connect(repair_button, &QPushButton::clicked, window, [window, list, equipment_index]() {
             list->setCurrentRow(static_cast<int>(equipment_index));
-            QMetaObject::invokeMethod(window, "on_repair_equipment_clicked", Qt::DirectConnection);
+            EquipmentController::on_repair_equipment_clicked(*window);
         });
         info_buttons->addWidget(repair_button);
     }
@@ -348,7 +348,7 @@ void add_equipment_control_row(const EquipmentRowContext& context) {
         control_panel->addWidget(toggle);
         QObject::connect(toggle, &QPushButton::clicked, window, [window, list, equipment_index]() {
             list->setCurrentRow(static_cast<int>(equipment_index));
-            QMetaObject::invokeMethod(window, "on_toggle_selected_equipment_clicked", Qt::DirectConnection);
+            EquipmentController::on_toggle_selected_equipment_clicked(*window);
         });
     } else {
         auto* passive = make_parent_owned<QLabel>("Пассивное\nоборудование", row);
@@ -525,13 +525,13 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     table->setColumnWidth(is_operator ? 2 : 5, 235);
     QObject::connect(edit_button, &QPushButton::clicked, connection_context,
         [connection_context, human_index]() {
-            QMetaObject::invokeMethod(connection_context, "on_edit_human_clicked", Qt::DirectConnection,
-                Q_ARG(int, static_cast<int>(human_index)));
+            if (auto* main_window = qobject_cast<MainWindowCore*>(connection_context))
+                StaffController::on_edit_human_clicked(*main_window, static_cast<int>(human_index));
         });
     QObject::connect(remove_button, &QPushButton::clicked, connection_context,
         [connection_context, human_index]() {
-            QMetaObject::invokeMethod(connection_context, "on_remove_human_clicked", Qt::DirectConnection,
-                Q_ARG(int, static_cast<int>(human_index)));
+            if (auto* main_window = qobject_cast<MainWindowCore*>(connection_context))
+                StaffController::on_remove_human_clicked(*main_window, static_cast<int>(human_index));
         });
     table->setRowHeight(row, 46);
 }
@@ -792,7 +792,7 @@ void MainWindowCore::refresh_all_views() {
         state().widgets.environment_indicators_->set_values(
             light_intensity, moisture, soil_ph, co2_level);
     }
-    schedule_auto_save();
+    PersistenceController::schedule_auto_save(*this);
 }
 
 void MainWindowCore::refresh_plant_catalog_view() {
@@ -903,13 +903,13 @@ void MainWindowCore::refresh_equipment_view() {
         row_context.edit_handler = [this](std::size_t equipment_index) {
             edit_equipment_item(this, state(), equipment_index,
                 [this]() { refresh_equipment_view(); },
-                [this](bool show_message) { save_current_data(show_message); },
+                [this](bool show_message) { PersistenceController::save_current_data(*this, show_message); },
                 [this](const QString& message) { log(message); });
         };
         row_context.delete_handler = [this](std::size_t equipment_index) {
             delete_equipment_item(this, state(), equipment_index,
                 [this]() { refresh_equipment_view(); },
-                [this](bool show_message) { save_current_data(show_message); },
+                [this](bool show_message) { PersistenceController::save_current_data(*this, show_message); },
                 [this](const QString& message) { log(message); });
         };
         add_equipment_control_row(row_context);
@@ -922,7 +922,7 @@ void MainWindowCore::refresh_equipment_view() {
         for (int i = 0; i < state().widgets.equipment_list_widget_->count(); ++i)
             state().widgets.equipment_list_widget_->item(i)->setHidden(!state().widgets.equipment_list_widget_->item(i)->text().contains(needle, Qt::CaseInsensitive));
     }
-    schedule_auto_save();
+    PersistenceController::schedule_auto_save(*this);
 }
 
 void MainWindowCore::refresh_humans_view() {
@@ -1099,7 +1099,7 @@ void MainWindowCore::handle_plant_lifecycle_action(int plant_index, Plant& plant
         plant.set_optimal_ph(ph->value());
         plant.set_optimal_co2(co2->value());
         refresh_all_views();
-        save_current_data(false);
+        PersistenceController::save_current_data(*this, false);
         return;
     }
 
@@ -1147,7 +1147,7 @@ void MainWindowCore::handle_plant_lifecycle_action(int plant_index, Plant& plant
             log_business_action("Сбор отдельного растения «" + plant_type + "»");
             MainWindowRuntimeSupport::register_agronomist_action(*this, state(), selected_bed->get_agronomist_name());
             refresh_all_views();
-            save_current_data(false);
+            PersistenceController::save_current_data(*this, false);
         } catch (const Greenhouse_exception& error) {
             handle_exception(error, "Сбор урожая");
         } catch (const std::filesystem::filesystem_error& error) {
@@ -1194,9 +1194,7 @@ void MainWindowCore::handle_plant_care_action(Plant& plant, const QString& actio
 }
 
 
-void MainWindow::on_plant_context_action(int plant_index, const QString& action) {
-    handle_plant_context_action(plant_index, action);
-}
+
 
 
 namespace {

@@ -32,7 +32,7 @@ int main(int argc, char* argv[]) {
     try {
         MainWindow window;
 
-        if (!window.initialize_startup()) {
+        if (!StartupController::initialize_startup(window)) {
             // Пользователь отказался от запуска/создания теплицы — это не ошибка.
             return 0;
         }

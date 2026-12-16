@@ -13,6 +13,11 @@
 #include "Class/Exception/Header/All_exception.h"
 #include "Class/UI/Header/MainWindow_state.h"
 #include "Class/UI/Header/MainWindow_validation.h"
+#include "Class/UI/Controller/Header/StartupController.h"
+#include "Class/UI/Controller/Header/StaffController.h"
+#include "Class/UI/Controller/Header/EquipmentController.h"
+#include "Class/UI/Controller/Header/PlantController.h"
+#include "Class/UI/Controller/Header/PersistenceController.h"
 
 class QListWidget;
 class QDialog;
@@ -39,10 +44,6 @@ public:
         int bed_index, int equipment_index, double effect, double energy_cost);
     void execute_schedule_action(const QString& type, const QString& name,
         int bed_index, int equipment_index, double effect, double energy_cost);
-    void save_current_data(bool show_message);
-    void load_farm_shared_state();
-    void save_farm_shared_state() const;
-    void schedule_auto_save();
     void create_resource_order();
     void save_schedule_operation(const ScheduleOperationConfig& operation);
     void show_selected_plant(int row);
@@ -50,33 +51,44 @@ public:
     void remove_selected_plant();
     void create_warehouse();
     void setup_ui();
-    void save_schedule_data() const;
-    void restore_schedule_operation(const MainWindowScheduleRecord& record);
-    void load_schedule_data();
     void refresh_weather_visual();
-    bool restore_checkpoint_after_error();
+    bool restore_checkpoint_after_error() const;
     void handle_exception(const std::exception& error, const QString& action_name);
     void log(const QString& message);
     void log_business_action(const QString& action, const QString& role = QString());
 
 
-    template <typename RefreshList>
-    void delete_greenhouse_from_catalog(const QListWidget* list, RefreshList&& refresh_list);
-
-    template <typename LoadFolder, typename SelectOperator>
+    void delete_greenhouse_from_catalog(const QListWidget* list,
+        const std::function<void()>& refresh_list);
     void select_greenhouse_from_catalog(const QListWidget* list, QDialog* dialog,
-        LoadFolder&& load_folder, SelectOperator&& select_operator);
+        const std::function<bool(const QString&)>& load_folder,
+        const std::function<bool(bool)>& select_operator);
 
 protected:
     MainWindowState& state() noexcept { return state_; }
     const MainWindowState& state() const noexcept { return state_; }
 
-    // Callback принадлежит базовому классу: восстановление вызывается из MainWindowCore.
-    std::function<bool()> recovery_callback_;
-    bool recovery_in_progress_ = false;
+    // Узкий интерфейс для сценариев запуска; сами данные остаются инкапсулированы.
+    void set_recovery_callback(std::function<bool()> callback) {
+        recovery_callback_ = std::move(callback);
+    }
+    bool begin_recovery() noexcept {
+        if (recovery_in_progress_) return false;
+        recovery_in_progress_ = true;
+        return true;
+    }
+    void end_recovery() noexcept { recovery_in_progress_ = false; }
 
 private:
+    friend class StartupController;
+    friend class StaffController;
+    friend class EquipmentController;
+    friend class PlantController;
+    friend class PersistenceController;
+
     MainWindowState state_;
+    std::function<bool()> recovery_callback_;
+    bool recovery_in_progress_ = false;
 };
 
 class MainWindow final : public MainWindowCore {
@@ -85,41 +97,11 @@ class MainWindow final : public MainWindowCore {
 public:
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override = default;
-
-    bool initialize_startup();
-    bool create_initial_farm_without_files();
-    bool load_source_folder(const QString& directory);
-    bool select_operator_dialog(bool is_startup);
-    bool assign_agronomist_dialog(QString* selected_name);
-
 public slots:
-    void on_load_all_clicked();
-    void on_create_greenhouse_clicked();
-    void on_switch_greenhouse_clicked();
-    void on_add_bed_clicked();
-    void on_remove_bed_clicked();
-    void on_tree_item_clicked(QTreeWidgetItem* item, int column);
-    void on_plant_clicked(int slot_index = 0);
-    void on_change_bed_agronomist_clicked();
-    void on_water_clicked();
-    void on_fertilize_clicked();
-    void on_toggle_bed_light_clicked();
-    void on_collect_to_storage_clicked();
-    void on_remove_dead_clicked();
-    void on_apply_soil_conditioner_clicked();
-    void on_add_human_clicked();
-    void on_edit_human_clicked(int human_index);
-    void on_remove_human_clicked(int human_index);
-    void on_add_equipment_clicked();
-    void on_repair_equipment_clicked();
-    void on_toggle_selected_equipment_clicked();
     void on_game_tick();
     void on_speed_changed(int index);
-    void on_switch_operator_clicked();
-    void on_plant_context_action(int plant_index, const QString& action);
-    void on_export_storage_clicked();
-    void on_add_schedule_operation_clicked();
-    void recover_after_unhandled_error(const QString& message);
+
+public:
     void start_simulation_timer();
 
 private:

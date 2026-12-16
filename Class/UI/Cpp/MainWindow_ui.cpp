@@ -232,7 +232,7 @@ void MainWindowCore::collect_selected_plant() {
         log_business_action(QString("Сбор растения «%1» из карточки культуры").arg(type), "Агроном");
         MainWindowRuntimeSupport::register_agronomist_action(*this, state(), bed->get_agronomist_name());
         refresh_all_views();
-        save_current_data(false);
+        PersistenceController::save_current_data(*this, false);
     } catch (const Greenhouse_exception& error) {
         handle_exception(error, "Сбор растения");
     } catch (const std::filesystem::filesystem_error& error) {
@@ -254,7 +254,7 @@ void MainWindowCore::remove_selected_plant() {
     log_business_action(QString("Удаление сгнившего растения «%1» из карточки культуры").arg(type));
     MainWindowRuntimeSupport::register_agronomist_action(*this, state(), bed->get_agronomist_name());
     refresh_all_views();
-    save_current_data(false);
+    PersistenceController::save_current_data(*this, false);
 }
 
 void MainWindowCore::create_warehouse() {
@@ -325,7 +325,7 @@ void MainWindowCore::create_warehouse() {
     state().widgets.warehouses_tabs_->addTab(page, name);
     state().widgets.warehouses_tabs_->setCurrentWidget(page);
     state().model.additional_warehouses_.push_back(std::move(warehouse));
-    save_current_data(false);
+    PersistenceController::save_current_data(*this, false);
     log(QString("Создан склад «%1» вместимостью %2 кг и добавлен отдельной вкладкой.").arg(name).arg(capacity));
 }
 
@@ -423,8 +423,7 @@ void MainWindowCore::setup_ui() {
             const Human* person = state().model.humans_[i].get();
             if (person && person->get_role() == "Operator" &&
                 QString::fromStdString(person->get_full_name()) == state().model.current_operator_name_) {
-                QMetaObject::invokeMethod(this, "on_edit_human_clicked", Qt::DirectConnection,
-                    Q_ARG(int, static_cast<int>(i)));
+                StaffController::on_edit_human_clicked(*this, static_cast<int>(i));
                 return;
             }
         }
@@ -502,7 +501,7 @@ void MainWindowCore::setup_ui() {
                     // setup_ui() принадлежит MainWindowCore, а обработчик — MainWindow.
                     // Вызываем слот через meta-object, чтобы не обращаться к методу
                     // производного класса из базового.
-                    QMetaObject::invokeMethod(this, "on_change_bed_agronomist_clicked", Qt::DirectConnection);
+                    PlantController::on_change_bed_agronomist_clicked(*this);
                 }
             } else {
                 refresh_all_views();
@@ -520,10 +519,10 @@ void MainWindowCore::setup_ui() {
     bed_management_row->addWidget(remove_bed_button);
     greenhouse_layout->addLayout(bed_management_row);
     connect(add_bed_button, &QPushButton::clicked, this, [this]() {
-        QMetaObject::invokeMethod(this, "on_add_bed_clicked", Qt::DirectConnection);
+        PlantController::on_add_bed_clicked(*this);
     });
     connect(remove_bed_button, &QPushButton::clicked, this, [this]() {
-        QMetaObject::invokeMethod(this, "on_remove_bed_clicked", Qt::DirectConnection);
+        PlantController::on_remove_bed_clicked(*this);
     });
     state().widgets.tab_widget_->addTab(greenhouse_tab, "Теплица");
 

@@ -109,6 +109,11 @@ set(SOURCES
     
     # UI
     Class/UI/Cpp/MainWindow_startup.cpp
+    Class/UI/Controller/Cpp/StartupController.cpp
+    Class/UI/Controller/Cpp/StaffController.cpp
+    Class/UI/Controller/Cpp/EquipmentController.cpp
+    Class/UI/Controller/Cpp/PlantController.cpp
+    Class/UI/Controller/Cpp/PersistenceController.cpp
     Class/UI/Cpp/MainWindow_ui.cpp
     Class/UI/Cpp/MainWindow_runtime_actions.cpp
     Class/UI/Cpp/MainWindow_bed_actions.cpp
@@ -124,6 +129,11 @@ set(SOURCES
 
 # Файлы заголовков
 set(HEADERS
+    Class/UI/Controller/Header/StartupController.h
+    Class/UI/Controller/Header/StaffController.h
+    Class/UI/Controller/Header/EquipmentController.h
+    Class/UI/Controller/Header/PlantController.h
+    Class/UI/Controller/Header/PersistenceController.h
     Class/UI/Header/MainWindow.h
     Class/UI/Header/MainWindow_state.h
     Class/UI/Header/MainWindow_runtime_support.h

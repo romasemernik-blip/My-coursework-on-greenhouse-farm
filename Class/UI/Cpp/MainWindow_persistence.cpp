@@ -87,88 +87,11 @@ void apply_schedule_field(MainWindowScheduleRecord& record,
 }
 }
 
-void MainWindowCore::save_schedule_data() const {
-    if (state().paths.current_save_folder_.isEmpty()) return;
-    const std::string schedule_path = QDir(state().paths.current_save_folder_).filePath("schedule.txt").toUtf8().toStdString();
-    std::ofstream out(path_from_utf8(schedule_path), std::ios::trunc);
-    if (!out) throw File_open_exception(schedule_path, "writing");
-    out << "GREENHOUSE_SCHEDULE_V1\n";
-    for (std::size_t i = 0; i < state().model.schedule_.get_operation_count(); ++i) {
-        const auto* op = dynamic_cast<const Auto_operation*>(state().model.schedule_.get_operation(i));
-        if (!op) continue;
-        out << "[OPERATION]\n"
-            << "name=" << op->get_name() << "\n"
-            << "type=" << op->get_operation_type() << "\n"
-            << "bed=" << op->get_bed_index() << "\n"
-            << "equipment=" << op->get_equipment_index() << "\n"
-            << "effect=" << op->get_effect() << "\n"
-            << "energy=" << op->get_energy_cost() << "\n"
-            << "interval=" << op->get_interval() << "\n"
-            << "first=" << op->get_first_run_delay() << "\n"
-            << "priority=" << op->get_priority_level() << "\n"
-            << "elapsed=" << op->get_elapsed_time() << "\n"
-            << "pending=" << (op->is_first_execution_pending() ? 1 : 0) << "\n"
-            << "[/OPERATION]\n";
-    }
-    out.flush();
-    if (!out) throw File_open_exception(schedule_path, "flushing");
-}
 
-void MainWindowCore::restore_schedule_operation(const MainWindowScheduleRecord& record) {
-    if (record.name.empty() || record.bed_index < 0 || state().model.greenhouse_ == nullptr ||
-        static_cast<std::size_t>(record.bed_index) >= state().model.greenhouse_->get_bed_count()) {
-        return;
-    }
-    auto action = build_schedule_action(QString::fromStdString(record.type),
-        QString::fromStdString(record.name), record.bed_index, record.equipment_index,
-        record.effect, record.energy);
-    Auto_operation_options options;
-    options.interval = record.interval;
-    options.priority_level = record.priority;
-    options.action = std::move(action);
-    options.first_run_delay = record.first_run_delay;
-    options.operation_type = record.type;
-    options.bed_index = record.bed_index;
-    options.equipment_index = record.equipment_index;
-    options.effect = record.effect;
-    auto operation = std::make_unique<Auto_operation>(record.name, record.energy,
-        nullptr, nullptr, std::move(options));
-    operation->restore_timer_state(record.elapsed, record.pending != 0);
-    state().model.schedule_.add_operation(std::move(operation));
-}
 
-void MainWindowCore::load_schedule_data() {
-    state().model.schedule_.clear_operations();
-    if (state().paths.current_save_folder_.isEmpty()) return;
-    const QString schedule_path = QDir(state().paths.current_save_folder_).filePath("schedule.txt");
-    std::ifstream input(path_from_utf8(schedule_path.toUtf8().toStdString()));
-    if (!input) return;
 
-    MainWindowScheduleRecord record;
-    std::string line;
-    while (std::getline(input, line)) {
-        if (line == "[OPERATION]") {
-            record = MainWindowScheduleRecord{};
-            continue;
-        }
-        if (line == "[/OPERATION]") {
-            restore_schedule_operation(record);
-            continue;
-        }
-        const std::size_t separator = line.find('=');
-        if (separator == std::string::npos) continue;
-        const std::string key = line.substr(0, separator);
-        const std::string value = line.substr(separator + 1);
-        try {
-            apply_schedule_field(record, key, value);
-        } catch (const std::invalid_argument& error) {
-            qWarning() << "Пропущено повреждённое поле операции:" << key.c_str() << error.what();
-        } catch (const std::out_of_range& error) {
-            qWarning() << "Значение поля операции вне диапазона:" << key.c_str() << error.what();
-        }
-    }
-    refresh_schedule_view();
-}
+
+
 
 void MainWindowCore::refresh_weather_visual() {
     if (!state().widgets.weather_visual_label_ || !state().model.current_weather_) return;
@@ -190,7 +113,7 @@ void MainWindowCore::refresh_weather_visual() {
     }
 }
 
-bool MainWindowCore::restore_checkpoint_after_error() {
+bool MainWindowCore::restore_checkpoint_after_error() const {
     return recovery_callback_ ? recovery_callback_() : false;
 }
 
@@ -216,7 +139,7 @@ void MainWindowCore::log(const QString& message) {
     if (state().widgets.bottom_panel_) state().widgets.bottom_panel_->log_message(message);
     // Изменения, сопровождаемые пользовательским событием, сразу фиксируются на диске.
     // Периодический таймер и closeEvent служат дополнительной страховкой.
-    if (!state().paths.current_save_folder_.isEmpty()) save_current_data(false);
+    if (!state().paths.current_save_folder_.isEmpty()) PersistenceController::save_current_data(*this, false);
 }
 
 void MainWindowCore::log_business_action(const QString& action, const QString& role) {
