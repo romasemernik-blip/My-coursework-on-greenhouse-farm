@@ -1,5 +1,6 @@
 #include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
+#include "Class/UI/Header/MainWindow_runtime_support.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
 #include "Class/Exception/Header/All_exception.h"
@@ -944,8 +945,8 @@ void MainWindowCore::refresh_humans_view() {
         QTableWidget* destination = is_operator ? operators : agronomists;
         QString status;
         if (!is_operator) {
-            const int rest_seconds = agronomist_rest_seconds(human->get_full_name());
-            const bool repairing = is_agronomist_repairing(human->get_full_name());
+            const int rest_seconds = MainWindowRuntimeSupport::agronomist_rest_seconds(state(), human->get_full_name());
+            const bool repairing = MainWindowRuntimeSupport::is_agronomist_repairing(state(), human->get_full_name());
             status = agronomist_status_text(state(), *human, rest_seconds, repairing);
         }
         const HumanTableRowOptions row_options{
@@ -1115,7 +1116,7 @@ void MainWindowCore::handle_plant_lifecycle_action(int plant_index, Plant& plant
     if (action == "remove_rotten") {
         Bed* selected_bed = state().model.current_selected_bed_;
         if (!selected_bed) return;
-        if (!ensure_bed_agronomist_available(selected_bed)) return;
+        if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*this, state(), selected_bed)) return;
         if (!plant.get_is_dead()) {
             QMessageBox::information(this, "Удаление сгнившего растения", "Это растение ещё не погибло.");
             return;
@@ -1124,7 +1125,7 @@ void MainWindowCore::handle_plant_lifecycle_action(int plant_index, Plant& plant
         selected_bed->remove_plant(static_cast<std::size_t>(plant_index));
         log("Сгнившее растение удалено с грядки.");
         log_business_action("Удалено сгнившее растение «" + plant_type + "»");
-        register_agronomist_action(selected_bed->get_agronomist_name());
+        MainWindowRuntimeSupport::register_agronomist_action(*this, state(), selected_bed->get_agronomist_name());
         refresh_all_views();
         return;
     }
@@ -1132,7 +1133,7 @@ void MainWindowCore::handle_plant_lifecycle_action(int plant_index, Plant& plant
     if (action == "collect") {
         Bed* selected_bed = state().model.current_selected_bed_;
         if (!selected_bed) return;
-        if (!ensure_bed_agronomist_available(selected_bed)) return;
+        if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*this, state(), selected_bed)) return;
         if (!plant.get_is_mature() || plant.get_is_dead()) {
             QMessageBox::information(this, "Сбор урожая", "Растение ещё не готово к сбору.");
             return;
@@ -1144,7 +1145,7 @@ void MainWindowCore::handle_plant_lifecycle_action(int plant_index, Plant& plant
                 [](Plant*) { /* The owning view refreshes after collection. */ });
             log("Растение собрано и отправлено на склад.");
             log_business_action("Сбор отдельного растения «" + plant_type + "»");
-            register_agronomist_action(selected_bed->get_agronomist_name());
+            MainWindowRuntimeSupport::register_agronomist_action(*this, state(), selected_bed->get_agronomist_name());
             refresh_all_views();
             save_current_data(false);
         } catch (const Greenhouse_exception& error) {
@@ -1162,7 +1163,7 @@ void MainWindowCore::handle_plant_care_action(Plant& plant, const QString& actio
         QMessageBox::warning(this, "Не назначен агроном", "Назначьте агронома этой грядке.");
         return;
     }
-    if (!ensure_bed_agronomist_available(bed)) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*this, state(), bed)) return;
     if (action == "water" && bed->get_moisture() >= 100.0) {
         QMessageBox::information(this, "Полив заблокирован",
             "Эта функция заблокирована, т.к. несет вред растениям.");
@@ -1183,7 +1184,7 @@ void MainWindowCore::handle_plant_care_action(Plant& plant, const QString& actio
             log("Растение удобрено. Со склада списано 0,10 кг.");
             log_business_action("Удобрение отдельного растения «" + plant_type + "»; расход 0,10 кг", "Агроном");
         }
-        register_agronomist_action(bed->get_agronomist_name());
+        MainWindowRuntimeSupport::register_agronomist_action(*this, state(), bed->get_agronomist_name());
         refresh_all_views();
     } catch (const Greenhouse_exception& error) {
         handle_exception(error, "Операция с растением");

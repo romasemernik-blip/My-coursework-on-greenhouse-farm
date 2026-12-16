@@ -1,5 +1,6 @@
 #include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
+#include "Class/UI/Header/MainWindow_runtime_support.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
 #include "Class/Exception/Header/All_exception.h"
@@ -232,7 +233,7 @@ Storage* find_order_destination(MainWindowState& state, const std::string& wareh
 class RuntimeTickProcessor {
 public:
     RuntimeTickProcessor(MainWindowState& state, RuntimeTickCallbacks callbacks)
-        : state()(state), ui_(std::move(callbacks)) {}
+        : state_(state), ui_(std::move(callbacks)) {}
     bool expire_agronomist_rests();
     void advance_agronomist_experience(double simulated_hours) const;
     void process_procurement_orders(double simulated_hours) const;
@@ -240,17 +241,17 @@ public:
     void refresh_game_tick_views();
     void tick();
 private:
-    MainWindowState& state();
+    MainWindowState& state_;
     RuntimeTickCallbacks ui_;
 };
 
 bool RuntimeTickProcessor::expire_agronomist_rests() {
     const qint64 now_ms = QDateTime::currentMSecsSinceEpoch();
     bool changed = false;
-    for (auto it = state().runtime.agronomist_rest_until_.begin();
-         it != state().runtime.agronomist_rest_until_.end();) {
+    for (auto it = state_.runtime.agronomist_rest_until_.begin();
+         it != state_.runtime.agronomist_rest_until_.end();) {
         if (it->second <= now_ms) {
-            it = state().runtime.agronomist_rest_until_.erase(it);
+            it = state_.runtime.agronomist_rest_until_.erase(it);
             changed = true;
         } else {
             ++it;
@@ -261,7 +262,7 @@ bool RuntimeTickProcessor::expire_agronomist_rests() {
 
 void RuntimeTickProcessor::advance_agronomist_experience(double simulated_hours) const {
     bool experience_changed = false;
-    for (const auto& person : state().model.humans_) {
+    for (const auto& person : state_.model.humans_) {
         auto* agronomist = dynamic_cast<Agronomist*>(person.get());
         if (!agronomist) continue;
         const int previous_experience = agronomist->get_experience_years();
@@ -273,7 +274,7 @@ void RuntimeTickProcessor::advance_agronomist_experience(double simulated_hours)
 
 void RuntimeTickProcessor::process_procurement_orders(double simulated_hours) const {
     bool changed = false;
-    for (auto it = state().runtime.procurement_orders_.begin(); it != state().runtime.procurement_orders_.end();) {
+    for (auto it = state_.runtime.procurement_orders_.begin(); it != state_.runtime.procurement_orders_.end();) {
         if (it->remaining_hours > 0.0) {
             it->remaining_hours = std::max(0.0, it->remaining_hours - simulated_hours);
         }
@@ -282,7 +283,7 @@ void RuntimeTickProcessor::process_procurement_orders(double simulated_hours) co
             continue;
         }
 
-        Storage* destination = find_order_destination(state(), it->destination_warehouse);
+        Storage* destination = find_order_destination(state_, it->destination_warehouse);
         if (destination->get_free_space() + 1e-9 < it->amount) {
             it->waiting_for_space = true;
             it->remaining_hours = 0.0;
@@ -302,7 +303,7 @@ void RuntimeTickProcessor::process_procurement_orders(double simulated_hours) co
         ui_.log_business_action(QString("Принята поставка «%1», %2 кг; агроном: %3")
             .arg(QString::fromStdString(it->resource)).arg(it->amount, 0, 'f', 2)
             .arg(QString::fromStdString(it->agronomist)), "Агроном");
-        it = state().runtime.procurement_orders_.erase(it);
+        it = state_.runtime.procurement_orders_.erase(it);
         changed = true;
     }
     if (!changed) return;
@@ -314,16 +315,16 @@ void RuntimeTickProcessor::process_procurement_orders(double simulated_hours) co
 void RuntimeTickProcessor::advance_greenhouse_simulation(double simulated_hours) {
     std::size_t plant_count_before = 0;
     const Plant_state_snapshot previous_states = capture_plant_states(
-        *state().model.greenhouse_, plant_count_before);
+        *state_.model.greenhouse_, plant_count_before);
     Simulation_service simulation_service;
-    const auto tick_result = simulation_service.advance(*state().model.greenhouse_,
-        state().model.schedule_, simulated_hours,
-        state().model.time_manager_.get_total_hours(), state().model.is_bed_light_on_);
+    const auto tick_result = simulation_service.advance(*state_.model.greenhouse_,
+        state_.model.schedule_, simulated_hours,
+        state_.model.time_manager_.get_total_hours(), state_.model.is_bed_light_on_);
 
-    if (plant_states_changed(*state().model.greenhouse_, previous_states, plant_count_before)) {
+    if (plant_states_changed(*state_.model.greenhouse_, previous_states, plant_count_before)) {
         ui_.refresh_all_views();
     } else {
-        refresh_plant_card_remaining_time(state());
+        refresh_plant_card_remaining_time(state_);
     }
     if (tick_result.sensor_updated || tick_result.repair_state_changed) ui_.refresh_equipment_view();
     if (tick_result.repair_state_changed) ui_.refresh_humans_view();
@@ -336,38 +337,38 @@ void RuntimeTickProcessor::advance_greenhouse_simulation(double simulated_hours)
 }
 
 void RuntimeTickProcessor::refresh_game_tick_views() {
-    if (state().widgets.bottom_panel_) {
-        state().widgets.bottom_panel_->set_time_text(
-            QString::fromStdString(state().model.time_manager_.get_formatted_time()));
-        if (state().model.current_weather_) {
-            state().widgets.bottom_panel_->set_weather_text(
-                "Погода: " + QString::fromStdString(state().model.current_weather_->get_name()));
+    if (state_.widgets.bottom_panel_) {
+        state_.widgets.bottom_panel_->set_time_text(
+            QString::fromStdString(state_.model.time_manager_.get_formatted_time()));
+        if (state_.model.current_weather_) {
+            state_.widgets.bottom_panel_->set_weather_text(
+                "Погода: " + QString::fromStdString(state_.model.current_weather_->get_name()));
         }
     }
     ui_.refresh_weather_visual();
-    refresh_selected_bed_widgets(state());
-    if (!state().runtime.agronomist_rest_until_.empty() || !state().runtime.procurement_orders_.empty()) {
+    refresh_selected_bed_widgets(state_);
+    if (!state_.runtime.agronomist_rest_until_.empty() || !state_.runtime.procurement_orders_.empty()) {
         ui_.refresh_humans_view();
     }
-    if (!state().runtime.procurement_orders_.empty()) ui_.refresh_storage_view();
-    if (state().widgets.tab_widget_ && state().widgets.tab_widget_->currentIndex() == 5) ui_.refresh_schedule_view();
+    if (!state_.runtime.procurement_orders_.empty()) ui_.refresh_storage_view();
+    if (state_.widgets.tab_widget_ && state_.widgets.tab_widget_->currentIndex() == 5) ui_.refresh_schedule_view();
     ui_.schedule_auto_save();
 }
 
 
 void RuntimeTickProcessor::tick() {
     if (expire_agronomist_rests()) ui_.refresh_humans_view();
-    const double previous_time = state().model.time_manager_.get_total_hours();
-    state().model.time_manager_.tick(1.0);
+    const double previous_time = state_.model.time_manager_.get_total_hours();
+    state_.model.time_manager_.tick(1.0);
     if (const double simulated_hours =
-            state().model.time_manager_.get_total_hours() - previous_time;
+            state_.model.time_manager_.get_total_hours() - previous_time;
         simulated_hours > 0.0) {
         advance_agronomist_experience(simulated_hours);
         ui_.schedule_auto_save();
-        update_daily_weather(state(), simulated_hours,
+        update_daily_weather(state_, simulated_hours,
             [this](const QString& message) { ui_.log(message); },
             [this]() { ui_.refresh_weather_visual(); });
-        apply_weather_to_beds(state(), simulated_hours);
+        apply_weather_to_beds(state_, simulated_hours);
         process_procurement_orders(simulated_hours);
         advance_greenhouse_simulation(simulated_hours);
     }
@@ -424,7 +425,7 @@ void MainWindow::on_speed_changed(int index) {
 namespace {
 class OperatorLoginWorkflow {
 public:
-    OperatorLoginWorkflow(MainWindowState& state, QWidget* parent) : state()(state), parent_(parent) {}
+    OperatorLoginWorkflow(MainWindowState& state, QWidget* parent) : state_(state), parent_(parent) {}
     bool run(bool is_startup);
 private:
     const Human* find_bootstrap_admin(bool& account_exists, const QString& credentials_path) const;
@@ -434,7 +435,7 @@ private:
     const Human* find_operator(std::string_view operator_name) const;
     bool ensure_greenhouse_access(const Human* selected_person, const std::string& operator_name);
     void set_authenticated_operator(const Human* selected_person, const std::string& operator_name);
-    MainWindowState& state();
+    MainWindowState& state_;
     QWidget* parent_ = nullptr;
 };
 
@@ -442,7 +443,7 @@ const Human* OperatorLoginWorkflow::find_bootstrap_admin(bool& account_exists, c
     Authorization_manager authorization(credentials_path.toUtf8().toStdString());
     const Human* bootstrap_admin = nullptr;
     account_exists = false;
-    for (const auto& person : state().model.humans_) {
+    for (const auto& person : state_.model.humans_) {
         if (!person || person->get_role() != "Operator") continue;
         if (const auto* operator_person = dynamic_cast<const Operator*>(person.get());
             !operator_person || operator_person->get_access_level() < 5) {
@@ -502,7 +503,7 @@ bool OperatorLoginWorkflow::show_operator_login_dialog(bool bootstrap, const QSt
 
 bool OperatorLoginWorkflow::authenticate_operator_credentials(bool bootstrap, const Human* bootstrap_admin,
         const QString& login, const QString& password, std::string* operator_name) const {
-    const QString credentials_path = QDir(state().paths.farm_data_directory_).filePath("auth.txt");
+    const QString credentials_path = QDir(state_.paths.farm_data_directory_).filePath("auth.txt");
     Authorization_manager authorization(credentials_path.toUtf8().toStdString());
     if (bootstrap) {
         if (!bootstrap_admin || password.size() < 8 || password.size() > 50) return false;
@@ -524,7 +525,7 @@ bool OperatorLoginWorkflow::authenticate_operator_credentials(bool bootstrap, co
 }
 
 const Human* OperatorLoginWorkflow::find_operator(std::string_view operator_name) const {
-    for (const auto& person : state().model.humans_) {
+    for (const auto& person : state_.model.humans_) {
         if (person && person->get_role() == "Operator" && person->get_full_name() == operator_name) {
             return person.get();
         }
@@ -533,9 +534,9 @@ const Human* OperatorLoginWorkflow::find_operator(std::string_view operator_name
 }
 
 bool OperatorLoginWorkflow::ensure_greenhouse_access(const Human* selected_person, const std::string& operator_name) {
-    const std::size_t active_index = state().model.greenhouse_manager_.active_index();
-    if (active_index >= state().model.greenhouse_manager_.all().size()) return true;
-    if (const std::string_view owner = state().model.greenhouse_manager_.owner_at(active_index);
+    const std::size_t active_index = state_.model.greenhouse_manager_.active_index();
+    if (active_index >= state_.model.greenhouse_manager_.all().size()) return true;
+    if (const std::string_view owner = state_.model.greenhouse_manager_.owner_at(active_index);
         !owner.empty()) {
         if (owner == operator_name) return true;
         QMessageBox::warning(parent_, "Доступ к теплице запрещён",
@@ -549,27 +550,27 @@ bool OperatorLoginWorkflow::ensure_greenhouse_access(const Human* selected_perso
             "У этой теплицы ещё не назначен владелец. Закрепить её за собой может только администратор.");
         return false;
     }
-    state().model.greenhouse_manager_.assign_owner(active_index, operator_name);
-    state().model.greenhouse_manager_.save_manifest(state().paths.greenhouse_registry_path_.toUtf8().toStdString());
-    if (state().model.sys_log_) state().model.sys_log_->log("Теплица закреплена за оператором: " + operator_name);
+    state_.model.greenhouse_manager_.assign_owner(active_index, operator_name);
+    state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+    if (state_.model.sys_log_) state_.model.sys_log_->log("Теплица закреплена за оператором: " + operator_name);
     return true;
 }
 
 void OperatorLoginWorkflow::set_authenticated_operator(const Human* selected_person, const std::string& operator_name) {
-    state().model.current_operator_name_ = QString::fromStdString(operator_name);
+    state_.model.current_operator_name_ = QString::fromStdString(operator_name);
     const auto* operator_person = dynamic_cast<const Operator*>(selected_person);
     const bool is_admin = operator_person && operator_person->get_access_level() >= 5;
-    if (state().widgets.bottom_panel_) state().widgets.bottom_panel_->set_speed_control_enabled(is_admin);
-    if (state().widgets.operator_label_) {
-        state().widgets.operator_label_->setText("Текущий оператор: " + state().model.current_operator_name_ +
+    if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->set_speed_control_enabled(is_admin);
+    if (state_.widgets.operator_label_) {
+        state_.widgets.operator_label_->setText("Текущий оператор: " + state_.model.current_operator_name_ +
             (is_admin ? " (Администратор)" : ""));
     }
-    if (state().model.sys_log_) state().model.sys_log_->log("Успешная авторизация оператора: " + operator_name);
+    if (state_.model.sys_log_) state_.model.sys_log_->log("Успешная авторизация оператора: " + operator_name);
 }
 
 bool OperatorLoginWorkflow::run(bool is_startup) {
     const QString title = is_startup ? "Вход в систему" : "Смена оператора";
-    const QString credentials_path = QDir(state().paths.farm_data_directory_).filePath("auth.txt");
+    const QString credentials_path = QDir(state_.paths.farm_data_directory_).filePath("auth.txt");
     bool admin_account_exists = false;
     const Human* bootstrap_admin = find_bootstrap_admin(admin_account_exists, credentials_path);
     const bool bootstrap = !admin_account_exists && bootstrap_admin != nullptr;
@@ -609,7 +610,7 @@ bool OperatorLoginWorkflow::run(bool is_startup) {
 }
 
 bool MainWindow::select_operator_dialog(bool is_startup) {
-    OperatorLoginWorkflow workflow(state(), this);
+    OperatorLoginWorkflow workflow(state_, this);
     return workflow.run(is_startup);
 }
 
@@ -622,66 +623,76 @@ void MainWindow::on_switch_operator_clicked() {
     }
 }
 
-int MainWindowCore::agronomist_rest_seconds(const std::string& full_name) const {
-    const auto found = state().runtime.agronomist_rest_until_.find(full_name);
-    if (found == state().runtime.agronomist_rest_until_.end()) return 0;
+int MainWindowRuntimeSupport::agronomist_rest_seconds(const MainWindowState& state,
+                                                        const std::string& full_name) {
+    const auto found = state.runtime.agronomist_rest_until_.find(full_name);
+    if (found == state.runtime.agronomist_rest_until_.end()) return 0;
     const qint64 remaining_ms = found->second - QDateTime::currentMSecsSinceEpoch();
     return remaining_ms > 0 ? static_cast<int>((remaining_ms + 999) / 1000) : 0;
 }
 
-void MainWindowCore::register_agronomist_action(const std::string& full_name) {
+void MainWindowRuntimeSupport::register_agronomist_action(MainWindowCore& window,
+        MainWindowState& state, const std::string& full_name) {
     if (full_name.empty()) return;
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    auto& actions = state().runtime.agronomist_action_times_[full_name];
+    auto& actions = state.runtime.agronomist_action_times_[full_name];
     actions.erase(std::remove_if(actions.begin(), actions.end(), [now](qint64 time) {
         return now - time > 60000;
     }), actions.end());
     actions.push_back(now);
     if (constexpr std::size_t maximum_actions_in_window = 8;
         actions.size() >= maximum_actions_in_window) {
-        state().runtime.agronomist_rest_until_[full_name] = now + 180000;
+        state.runtime.agronomist_rest_until_[full_name] = now + 180000;
         actions.clear();
-        log("Агроном " + QString::fromStdString(full_name) + " выполнил слишком много действий подряд. Назначен отдых на 3 минуты.");
+        window.log("Агроном " + QString::fromStdString(full_name) +
+            " выполнил слишком много действий подряд. Назначен отдых на 3 минуты.");
     }
-    refresh_humans_view();
+    window.refresh_humans_view();
 }
 
-bool MainWindowCore::is_agronomist_repairing(const std::string& full_name) const {
-    if (agronomist_rest_seconds(full_name) > 0) return true;
+bool MainWindowRuntimeSupport::is_agronomist_repairing(const MainWindowState& state,
+                                                        const std::string& full_name) {
+    if (agronomist_rest_seconds(state, full_name) > 0) return true;
     std::vector<Equipment*> equipment_items;
-    for (std::size_t i = 0; state().model.greenhouse_ && i < state().model.greenhouse_->get_equipment_count(); ++i)
-        equipment_items.push_back(state().model.greenhouse_->get_equipment(i));
-    for (const auto& order : state().runtime.procurement_orders_)
+    for (std::size_t i = 0; state.model.greenhouse_ &&
+         i < state.model.greenhouse_->get_equipment_count(); ++i) {
+        equipment_items.push_back(state.model.greenhouse_->get_equipment(i));
+    }
+    for (const auto& order : state.runtime.procurement_orders_) {
         if (order.agronomist == full_name) return true;
+    }
     return Equipment_repair_service{}.is_agronomist_busy(full_name, equipment_items);
 }
 
-bool MainWindowCore::ensure_bed_agronomist_available(Bed* bed) {
+bool MainWindowRuntimeSupport::ensure_bed_agronomist_available(MainWindowCore& window,
+        MainWindowState& state, Bed* bed) {
     if (bed == nullptr) return false;
     const std::string assigned = bed->get_agronomist_name();
-    if (!assigned.empty() && !is_agronomist_repairing(assigned)) return true;
+    if (!assigned.empty() && !is_agronomist_repairing(state, assigned)) return true;
     QStringList available;
-    for (const auto& person : state().model.humans_) {
+    for (const auto& person : state.model.humans_) {
         if (person && person->get_role() == "Agronomist" &&
-            !is_agronomist_repairing(person->get_full_name())) {
+            !is_agronomist_repairing(state, person->get_full_name())) {
             available << QString::fromStdString(person->get_full_name());
         }
     }
     if (available.isEmpty()) {
-        QMessageBox::warning(this, "Нет свободных агрономов",
+        QMessageBox::warning(&window, "Нет свободных агрономов",
             "Все агрономы заняты ремонтом или отдыхают. Повторите операцию позже.");
         return false;
     }
     bool ok = false;
-    const QString selected = QInputDialog::getItem(this, "Выбор свободного агронома",
+    const QString selected = QInputDialog::getItem(&window, "Выбор свободного агронома",
         assigned.empty() ? "Выберите агронома для этой грядки:" :
             "Ответственный агроном занят. Выберите доступного агронома:",
         available, 0, false, &ok);
     if (!ok || selected.isEmpty()) return false;
     bed->set_agronomist_name(selected.toUtf8().toStdString());
-    if (state().model.act_log_) state().model.act_log_->log_action("Агроном", selected.toUtf8().toStdString(),
-        "Назначен вместо занятого агронома для грядки");
-    log("Для грядки назначен свободный агроном: " + selected);
+    if (state.model.act_log_) {
+        state.model.act_log_->log_action("Агроном", selected.toUtf8().toStdString(),
+            "Назначен вместо занятого агронома для грядки");
+    }
+    window.log("Для грядки назначен свободный агроном: " + selected);
     return true;
 }
 
@@ -690,7 +701,7 @@ bool MainWindow::assign_agronomist_dialog(QString* selected_name) {
     for (const auto& person : state().model.humans_) {
         if (person && person->get_role() == "Agronomist") {
             const std::string full_name = person->get_full_name();
-            if (!is_agronomist_repairing(full_name)) agronomists << QString::fromStdString(full_name) + " (Агроном)";
+            if (!MainWindowRuntimeSupport::is_agronomist_repairing(state(), full_name)) agronomists << QString::fromStdString(full_name) + " (Агроном)";
         }
     }
 

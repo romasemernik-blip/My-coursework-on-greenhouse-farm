@@ -1,4 +1,5 @@
 #include "Class/UI/Header/MainWindow_ui_dependencies.h"
+#include "Class/UI/Header/MainWindow_runtime_support.h"
 
 
 
@@ -26,6 +27,26 @@ void filter_table_widget(QTableWidget* table, const QString& filter, int searcha
         }
         table->setRowHidden(row, !row_text.contains(needle, Qt::CaseInsensitive));
     }
+}
+
+
+struct SelectedCatalogPlant {
+    Bed* bed = nullptr;
+    const Plant* plant = nullptr;
+    int plant_index = -1;
+};
+
+SelectedCatalogPlant selected_catalog_plant(MainWindowState& state) {
+    const auto* item = state.widgets.plant_catalog_widget_
+        ? state.widgets.plant_catalog_widget_->currentItem() : nullptr;
+    if (!state.model.greenhouse_ || !item) return {};
+    const int bed_index = item->data(Qt::UserRole).toInt();
+    const int plant_index = item->data(Qt::UserRole + 1).toInt();
+    if (bed_index < 0 || plant_index < 0 ||
+        static_cast<std::size_t>(bed_index) >= state.model.greenhouse_->get_bed_count()) return {};
+    Bed* bed = state.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+    if (!bed || static_cast<std::size_t>(plant_index) >= bed->get_plant_count()) return {};
+    return {bed, bed->get_plant(static_cast<std::size_t>(plant_index)), plant_index};
 }
 
 class GreenhouseOverviewMap final : public QWidget {
@@ -190,22 +211,17 @@ void MainWindowCore::show_selected_plant(int row) {
 }
 
 void MainWindowCore::collect_selected_plant() {
-    const QListWidgetItem* item = state().widgets.plant_catalog_widget_
-        ? state().widgets.plant_catalog_widget_->currentItem() : nullptr;
-    if (state().model.greenhouse_ == nullptr || item == nullptr) return;
-    const int bed_index = item->data(Qt::UserRole).toInt();
-    const int plant_index = item->data(Qt::UserRole + 1).toInt();
-    if (bed_index < 0 || plant_index < 0 ||
-        static_cast<std::size_t>(bed_index) >= state().model.greenhouse_->get_bed_count()) return;
-    Bed* bed = state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
-    const Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
-        ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
+    const SelectedCatalogPlant selected = selected_catalog_plant(state());
+    Bed* bed = selected.bed;
+    const Plant* plant = selected.plant;
+    const int plant_index = selected.plant_index;
+    if (!bed || !plant) return;
     if (plant == nullptr || !plant->get_is_mature() || plant->get_is_dead()) return;
     if (bed->get_agronomist_name().empty()) {
         QMessageBox::warning(this, "Не назначен агроном", "Назначьте агронома этой грядке перед сбором урожая.");
         return;
     }
-    if (!ensure_bed_agronomist_available(bed)) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*this, state(), bed)) return;
     const QString type = QString::fromStdString(plant->get_type());
     try {
         Bed_care_service{}.collect_plant(*bed, static_cast<std::size_t>(plant_index),
@@ -214,7 +230,7 @@ void MainWindowCore::collect_selected_plant() {
             });
         log(QString("Собрано растение «%1» из вкладки «Растения».").arg(type));
         log_business_action(QString("Сбор растения «%1» из карточки культуры").arg(type), "Агроном");
-        register_agronomist_action(bed->get_agronomist_name());
+        MainWindowRuntimeSupport::register_agronomist_action(*this, state(), bed->get_agronomist_name());
         refresh_all_views();
         save_current_data(false);
     } catch (const Greenhouse_exception& error) {
@@ -225,23 +241,18 @@ void MainWindowCore::collect_selected_plant() {
 }
 
 void MainWindowCore::remove_selected_plant() {
-    const QListWidgetItem* item = state().widgets.plant_catalog_widget_
-        ? state().widgets.plant_catalog_widget_->currentItem() : nullptr;
-    if (state().model.greenhouse_ == nullptr || item == nullptr) return;
-    const int bed_index = item->data(Qt::UserRole).toInt();
-    const int plant_index = item->data(Qt::UserRole + 1).toInt();
-    if (bed_index < 0 || plant_index < 0 ||
-        static_cast<std::size_t>(bed_index) >= state().model.greenhouse_->get_bed_count()) return;
-    Bed* bed = state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
-    const Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
-        ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
+    const SelectedCatalogPlant selected = selected_catalog_plant(state());
+    Bed* bed = selected.bed;
+    const Plant* plant = selected.plant;
+    const int plant_index = selected.plant_index;
+    if (!bed || !plant) return;
     if (plant == nullptr || !plant->get_is_dead()) return;
-    if (!ensure_bed_agronomist_available(bed)) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*this, state(), bed)) return;
     const QString type = QString::fromStdString(plant->get_type());
     bed->remove_plant(static_cast<std::size_t>(plant_index));
     log(QString("Сгнившее растение «%1» удалено из вкладки «Растения».").arg(type));
     log_business_action(QString("Удаление сгнившего растения «%1» из карточки культуры").arg(type));
-    register_agronomist_action(bed->get_agronomist_name());
+    MainWindowRuntimeSupport::register_agronomist_action(*this, state(), bed->get_agronomist_name());
     refresh_all_views();
     save_current_data(false);
 }

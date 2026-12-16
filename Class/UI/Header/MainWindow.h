@@ -59,10 +59,6 @@ public:
     void log(const QString& message);
     void log_business_action(const QString& action, const QString& role = QString());
 
-    int agronomist_rest_seconds(const std::string& full_name) const;
-    void register_agronomist_action(const std::string& full_name);
-    bool is_agronomist_repairing(const std::string& full_name) const;
-    bool ensure_bed_agronomist_available(Bed* bed);
 
     template <typename RefreshList>
     void delete_greenhouse_from_catalog(const QListWidget* list, RefreshList&& refresh_list);

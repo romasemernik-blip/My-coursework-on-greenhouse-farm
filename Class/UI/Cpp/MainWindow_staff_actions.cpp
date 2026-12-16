@@ -70,6 +70,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <QStringList>
+#include <utility>
 #include <QTextStream>
 
 
@@ -217,6 +218,216 @@ bool has_duplicate_employee_name(const std::vector<std::unique_ptr<Human>>& huma
     return false;
 }
 
+
+bool update_operator_account(MainWindow& window, MainWindowState& state,
+                             Operator* operator_person, QLineEdit* account_login,
+                             QLineEdit* account_password, const std::string& old_full_name,
+                             const std::string& new_full_name) {
+    if (operator_person) {
+        Authorization_manager authorization(QDir(state.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
+        if (QString::fromStdString(old_full_name) == state.model.current_operator_name_) {
+            bool login_ok = false;
+            const QString current_login = QInputDialog::getText(&window, "Подтверждение владельца теплицы",
+                "Введите текущий логин этого оператора:", QLineEdit::Normal, QString(), &login_ok).trimmed();
+            if (!login_ok || current_login.isEmpty()) return false;
+            bool password_ok = false;
+            const QString current_password = QInputDialog::getText(&window, "Подтверждение владельца теплицы",
+                "Введите текущий пароль этого оператора:", QLineEdit::Password, QString(), &password_ok);
+            if (!password_ok || current_password.isEmpty()) return false;
+            if (!authorization.authenticate(old_full_name, current_login.toUtf8().toStdString(),
+                                            current_password.toUtf8().toStdString())) {
+                QMessageBox::warning(&window, "Проверка не пройдена",
+                    "Пароль текущего оператора не подтверждён. Данные оператора и владелец теплицы не изменены.");
+                return false;
+            }
+        }
+        const std::string new_login = account_login ? account_login->text().trimmed().toUtf8().toStdString() : std::string();
+        const std::string new_password = account_password ? account_password->text().toUtf8().toStdString() : std::string();
+        if (!new_password.empty() && !main_window_validation::is_valid_password_text(QString::fromUtf8(new_password.data(), static_cast<int>(new_password.size())))) {
+            QMessageBox::warning(&window, "Некорректный пароль", "Пароль должен содержать 8–50 символов: латинские буквы, цифры и допустимые знаки пунктуации.");
+            return false;
+        }
+        if (authorization.has_account(old_full_name) &&
+            (old_full_name != new_full_name || !new_login.empty() || !new_password.empty())) {
+            if (std::string auth_error; !authorization.rename_account(old_full_name, new_full_name,
+                    new_login, new_password, &auth_error)) {
+                QMessageBox::warning(&window, "Учётная запись не изменена", QString::fromStdString(auth_error));
+                return false;
+            }
+        } else if (!authorization.has_account(old_full_name) && (!new_login.empty() || !new_password.empty())) {
+            if (std::string auth_error; !authorization.create_account(new_full_name, new_login, new_password, &auth_error)) {
+                QMessageBox::warning(&window, "Учётная запись не создана", QString::fromStdString(auth_error));
+                return false;
+            }
+        }
+        if (old_full_name != new_full_name) {
+            state.model.greenhouse_manager_.rename_owner(old_full_name, new_full_name);
+            state.model.greenhouse_manager_.save_manifest(state.paths.greenhouse_registry_path_.toUtf8().toStdString());
+            if (state.model.current_operator_name_ == QString::fromStdString(old_full_name))
+                state.model.current_operator_name_ = QString::fromStdString(new_full_name);
+        }
+    }
+    return true;
+}
+
+
+
+void persist_new_employee(MainWindow& window, MainWindowState& state,
+                          bool current_user_is_admin, QComboBox* role_box,
+                          QLineEdit* first_name, QLineEdit* last_name, QLineEdit* middle_name,
+                          QComboBox* gender_box, QComboBox* shift_box, QSpinBox* access_level,
+                          QSpinBox* birth_year, QSpinBox* start_year, QSpinBox* experience,
+                          QLineEdit* login_edit, QLineEdit* password_edit) {
+    try {
+        const std::string first = first_name->text().trimmed().toUtf8().toStdString();
+        const std::string last = last_name->text().trimmed().toUtf8().toStdString();
+        const std::string middle = middle_name->text().trimmed().toUtf8().toStdString();
+        const std::string gender = gender_box->currentData().toString().toUtf8().toStdString();
+        const auto birth = static_cast<std::size_t>(birth_year->value());
+
+        Human_factory human_factory;
+        std::unique_ptr<Human> new_person;
+        if (role_box->currentData().toString() == "Operator") {
+            if (!current_user_is_admin) {
+                QMessageBox::warning(&window, "Недостаточно прав", "Добавлять операторов может только оператор-администратор (уровень доступа 5).");
+                return;
+            }
+            new_person = human_factory.create_operator(first, last, middle, birth, gender,
+                shift_box->currentData().toString().toUtf8().toStdString(), access_level->value());
+        } else {
+            new_person = human_factory.create_agronomist(first, last, middle, birth, gender,
+                start_year->value(), experience->value());
+        }
+
+        const QString hired_name = QString::fromStdString(new_person->get_full_name());
+        const QString hired_role = role_box->currentText();
+        if (new_person->get_role() == "Operator") {
+            Authorization_manager authorization(QDir(state.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
+            if (std::string auth_error; !authorization.create_account(
+                    hired_name.toUtf8().toStdString(),
+                    login_edit->text().trimmed().toUtf8().toStdString(),
+                    password_edit->text().toUtf8().toStdString(), &auth_error)) {
+                QMessageBox::warning(&window, "Ошибка учётной записи", QString::fromStdString(auth_error));
+                return;
+            }
+        }
+        state.model.humans_.push_back(std::move(new_person));
+
+        // Сразу сохраняем список кадров в тот же humans.txt, откуда он был загружен.
+        if (!state.paths.current_save_folder_.isEmpty()) {
+            Human_loader::save(state.paths.farm_humans_path_.toUtf8().toStdString(), state.model.humans_);
+        }
+
+        window.log(QString("Нанят новый сотрудник: %1 (%2). Данные сохранены.").arg(hired_name, hired_role));
+        window.log_business_action(QString("Найм сотрудника: %1 (%2)").arg(hired_name, hired_role), "Администратор");
+        if (state.model.act_log_) state.model.act_log_->log_action("Оператор", state.model.current_operator_name_.toUtf8().toStdString(),
+            "Найм нового сотрудника: " + hired_name.toUtf8().toStdString() + " (" + hired_role.toUtf8().toStdString() + ")");
+        if (state.model.sys_log_) state.model.sys_log_->log("В штат добавлен сотрудник: " + hired_name.toUtf8().toStdString() + " / " + hired_role.toUtf8().toStdString());
+        window.refresh_humans_view();
+        window.save_current_data(false);
+    } catch (const Greenhouse_exception& error) {
+        QMessageBox::critical(&window, "Ошибка найма", QString("Не удалось создать или сохранить сотрудника: %1").arg(error.what()));
+        window.handle_exception(error, "Найм нового сотрудника");
+    } catch (const std::filesystem::filesystem_error& error) {
+        window.handle_exception(error, "Найм нового сотрудника: ошибка пути");
+    }
+}
+
+
+bool validate_employee_edit(MainWindow& window, const MainWindowState& state, int human_index,
+        Human* person, Operator* operator_person, Agronomist* agronomist_person,
+        QLineEdit* first, QLineEdit* last, QLineEdit* middle, QSpinBox* birth,
+        QSpinBox* start_year, QSpinBox* experience, QSpinBox* access,
+        QString* proposed_full_name) {
+    if (first->text().trimmed().isEmpty() || last->text().trimmed().isEmpty()) {
+        QMessageBox::warning(&window, "Проверка данных", "Имя и фамилия обязательны.");
+        return false;
+    }
+    if (agronomist_person && (start_year->value() < birth->value() + 18 ||
+        start_year->value() > QDate::currentDate().year() ||
+        experience->value() < 0 || experience->value() > 100)) {
+        QMessageBox::warning(&window, "Некорректные данные агронома",
+            "Проверьте год начала работы и стаж в годах.");
+        return false;
+    }
+    const QString full_name = (first->text().trimmed() + " " + last->text().trimmed() +
+        (middle->text().trimmed().isEmpty() ? QString() : " " + middle->text().trimmed())).simplified();
+    if (has_duplicate_employee_name(state.model.humans_, human_index, full_name)) {
+        QMessageBox::warning(&window, "Сотрудник уже существует",
+            "Сотрудник с таким ФИО уже есть в списке.");
+        return false;
+    }
+    const bool editing_current_operator = operator_person &&
+        QString::fromStdString(person->get_full_name()) == state.model.current_operator_name_;
+    if (editing_current_operator && access && access->value() < 5) {
+        QMessageBox::warning(&window, "Ограничение прав",
+            "Нельзя понизить уровень доступа текущего главного оператора ниже 5.");
+        return false;
+    }
+    *proposed_full_name = full_name;
+    return true;
+}
+
+void persist_employee_profile(MainWindow& window, MainWindowState& state, Human* person,
+        Agronomist* agronomist_person, Operator* operator_person, QLineEdit* first,
+        QLineEdit* last, QLineEdit* middle, QComboBox* gender, QSpinBox* birth,
+        QSpinBox* start_year, QSpinBox* experience, QComboBox* shift, QSpinBox* access) {
+    person->set_first_name(first->text().trimmed().toUtf8().toStdString());
+    person->set_last_name(last->text().trimmed().toUtf8().toStdString());
+    person->set_middle_name(middle->text().trimmed().toUtf8().toStdString());
+    person->set_gender(gender->currentData().toString().toUtf8().toStdString());
+    if (agronomist_person) {
+        agronomist_person->set_agronomist_data(static_cast<std::size_t>(birth->value()),
+                                                start_year->value(), experience->value());
+    } else {
+        person->set_birth_date(static_cast<std::size_t>(birth->value()));
+    }
+    if (operator_person) {
+        operator_person->set_shift(shift->currentData().toString().toUtf8().toStdString());
+        operator_person->set_access_level(access->value());
+    }
+    try {
+        Human_loader::save(state.paths.farm_humans_path_.toUtf8().toStdString(), state.model.humans_);
+        if (state.widgets.operator_label_ && operator_person) {
+            state.widgets.operator_label_->setText(
+                "Текущий оператор: " + state.model.current_operator_name_ + " (Администратор)");
+        }
+        window.refresh_humans_view();
+        window.log("Кадровые данные сотрудника изменены администратором.");
+        window.log_business_action("Изменены кадровые данные сотрудника", "Администратор");
+        window.save_current_data(false);
+    } catch (const Greenhouse_exception& error) {
+        window.handle_exception(error, "Сохранение кадровых изменений");
+    } catch (const std::filesystem::filesystem_error& error) {
+        window.handle_exception(error, "Сохранение кадровых изменений: ошибка пути");
+    }
+}
+
+
+
+void set_employee_role_visibility(QComboBox* role_box, QComboBox* shift_box,
+        QSpinBox* access_level, QSpinBox* start_year, QSpinBox* experience,
+        QLineEdit* login_edit, QLineEdit* password_edit,
+        QLineEdit* confirmation_edit, QFormLayout* form) {
+    const bool is_operator = role_box->currentData().toString() == "Operator";
+    shift_box->setVisible(is_operator);
+    access_level->setVisible(is_operator);
+    start_year->setVisible(!is_operator);
+    experience->setVisible(!is_operator);
+    login_edit->setVisible(is_operator);
+    password_edit->setVisible(is_operator);
+    confirmation_edit->setVisible(is_operator);
+    const std::pair<QWidget*, bool> field_visibility[] = {
+        {shift_box, is_operator}, {access_level, is_operator},
+        {start_year, !is_operator}, {experience, !is_operator},
+        {login_edit, is_operator}, {password_edit, is_operator},
+        {confirmation_edit, is_operator}
+    };
+    for (const auto& field : field_visibility) {
+        if (QWidget* label = form->labelForField(field.first)) label->setVisible(field.second);
+    }
+}
+
 }
 
 void MainWindow::on_add_human_clicked() {
@@ -293,25 +504,10 @@ void MainWindow::on_add_human_clicked() {
     form->addRow("Пароль:", password_edit);
     form->addRow("Повтор пароля:", confirm_password_edit);
 
-    auto update_role_fields = [role_box, shift_box, access_level, start_year, experience, login_edit, password_edit, confirm_password_edit]() {
-        const bool is_operator = role_box->currentData().toString() == "Operator";
-        shift_box->setVisible(is_operator);
-        access_level->setVisible(is_operator);
-        start_year->setVisible(!is_operator);
-        experience->setVisible(!is_operator);
-        login_edit->setVisible(is_operator);
-        password_edit->setVisible(is_operator);
-        confirm_password_edit->setVisible(is_operator);
-        // Скрываем и подписи полей, а не только сами виджеты.
-        if (const auto* layout = qobject_cast<const QFormLayout*>(shift_box->parentWidget()->layout())) {
-            if (QWidget* label = layout->labelForField(shift_box)) label->setVisible(is_operator);
-            if (QWidget* label = layout->labelForField(access_level)) label->setVisible(is_operator);
-            if (QWidget* label = layout->labelForField(start_year)) label->setVisible(!is_operator);
-            if (QWidget* label = layout->labelForField(experience)) label->setVisible(!is_operator);
-            if (QWidget* label = layout->labelForField(login_edit)) label->setVisible(is_operator);
-            if (QWidget* label = layout->labelForField(password_edit)) label->setVisible(is_operator);
-            if (QWidget* label = layout->labelForField(confirm_password_edit)) label->setVisible(is_operator);
-        }
+    const auto update_role_fields = [role_box, shift_box, access_level, start_year, experience,
+        login_edit, password_edit, confirm_password_edit, form]() {
+        set_employee_role_visibility(role_box, shift_box, access_level, start_year,
+            experience, login_edit, password_edit, confirm_password_edit, form);
     };
     QObject::connect(role_box, QOverload<int>::of(&QComboBox::currentIndexChanged),
                      &dialog, [update_role_fields](int) { update_role_fields(); });
@@ -330,59 +526,9 @@ void MainWindow::on_add_human_clicked() {
 
     if (dialog.exec() != QDialog::Accepted) return;
 
-    try {
-        const std::string first = first_name->text().trimmed().toUtf8().toStdString();
-        const std::string last = last_name->text().trimmed().toUtf8().toStdString();
-        const std::string middle = middle_name->text().trimmed().toUtf8().toStdString();
-        const std::string gender = gender_box->currentData().toString().toUtf8().toStdString();
-        const auto birth = static_cast<std::size_t>(birth_year->value());
-
-        Human_factory human_factory;
-        std::unique_ptr<Human> new_person;
-        if (role_box->currentData().toString() == "Operator") {
-            if (!current_user_is_admin) {
-                QMessageBox::warning(this, "Недостаточно прав", "Добавлять операторов может только оператор-администратор (уровень доступа 5).");
-                return;
-            }
-            new_person = human_factory.create_operator(first, last, middle, birth, gender,
-                shift_box->currentData().toString().toUtf8().toStdString(), access_level->value());
-        } else {
-            new_person = human_factory.create_agronomist(first, last, middle, birth, gender,
-                start_year->value(), experience->value());
-        }
-
-        const QString hired_name = QString::fromStdString(new_person->get_full_name());
-        const QString hired_role = role_box->currentText();
-        if (new_person->get_role() == "Operator") {
-            Authorization_manager authorization(QDir(state().paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
-            if (std::string auth_error; !authorization.create_account(
-                    hired_name.toUtf8().toStdString(),
-                    login_edit->text().trimmed().toUtf8().toStdString(),
-                    password_edit->text().toUtf8().toStdString(), &auth_error)) {
-                QMessageBox::warning(this, "Ошибка учётной записи", QString::fromStdString(auth_error));
-                return;
-            }
-        }
-        state().model.humans_.push_back(std::move(new_person));
-
-        // Сразу сохраняем список кадров в тот же humans.txt, откуда он был загружен.
-        if (!state().paths.current_save_folder_.isEmpty()) {
-            Human_loader::save(state().paths.farm_humans_path_.toUtf8().toStdString(), state().model.humans_);
-        }
-
-        log(QString("Нанят новый сотрудник: %1 (%2). Данные сохранены.").arg(hired_name, hired_role));
-        log_business_action(QString("Найм сотрудника: %1 (%2)").arg(hired_name, hired_role), "Администратор");
-        if (state().model.act_log_) state().model.act_log_->log_action("Оператор", state().model.current_operator_name_.toUtf8().toStdString(),
-            "Найм нового сотрудника: " + hired_name.toUtf8().toStdString() + " (" + hired_role.toUtf8().toStdString() + ")");
-        if (state().model.sys_log_) state().model.sys_log_->log("В штат добавлен сотрудник: " + hired_name.toUtf8().toStdString() + " / " + hired_role.toUtf8().toStdString());
-        refresh_humans_view();
-        save_current_data(false);
-    } catch (const Greenhouse_exception& error) {
-        QMessageBox::critical(this, "Ошибка найма", QString("Не удалось создать или сохранить сотрудника: %1").arg(error.what()));
-        handle_exception(error, "Найм нового сотрудника");
-    } catch (const std::filesystem::filesystem_error& error) {
-        handle_exception(error, "Найм нового сотрудника: ошибка пути");
-    }
+    persist_new_employee(*this, state(), current_user_is_admin, role_box, first_name, last_name,
+                         middle_name, gender_box, shift_box, access_level, birth_year,
+                         start_year, experience, login_edit, password_edit);
 }
 
 void MainWindow::on_edit_human_clicked(int human_index) {
@@ -452,93 +598,16 @@ void MainWindow::on_edit_human_clicked(int human_index) {
     });
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted) return;
-    if (first->text().trimmed().isEmpty() || last->text().trimmed().isEmpty()) { QMessageBox::warning(this, "Проверка данных", "Имя и фамилия обязательны."); return; }
-    if (agronomist_person && (start_year->value() < birth->value() + 18 ||
-        start_year->value() > QDate::currentDate().year() ||
-        experience->value() < 0 || experience->value() > 100)) {
-        QMessageBox::warning(this, "Некорректные данные агронома",
-            "Проверьте год начала работы и стаж в годах.");
-        return;
-    }
+    QString proposed_full_name;
+    if (!validate_employee_edit(*this, state(), human_index, person, operator_person,
+            agronomist_person, first, last, middle, birth, start_year, experience,
+            access, &proposed_full_name)) return;
     const std::string old_full_name = person->get_full_name();
-    const QString proposed_full_name = (first->text().trimmed() + " " + last->text().trimmed() +
-        (middle->text().trimmed().isEmpty() ? QString() : " " + middle->text().trimmed())).simplified();
-    if (has_duplicate_employee_name(state().model.humans_, human_index, proposed_full_name)) {
-        QMessageBox::warning(this, "Сотрудник уже существует", "Сотрудник с таким ФИО уже есть в списке.");
-        return;
-    }
-    if (operator_person && QString::fromStdString(old_full_name) == state().model.current_operator_name_ && access && access->value() < 5) {
-        QMessageBox::warning(this, "Ограничение прав", "Нельзя понизить уровень доступа текущего главного оператора ниже 5.");
-        return;
-    }
     const std::string new_full_name = proposed_full_name.toUtf8().toStdString();
-    if (operator_person) {
-        Authorization_manager authorization(QDir(state().paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
-        if (QString::fromStdString(old_full_name) == state().model.current_operator_name_) {
-            bool login_ok = false;
-            const QString current_login = QInputDialog::getText(this, "Подтверждение владельца теплицы",
-                "Введите текущий логин этого оператора:", QLineEdit::Normal, QString(), &login_ok).trimmed();
-            if (!login_ok || current_login.isEmpty()) return;
-            bool password_ok = false;
-            const QString current_password = QInputDialog::getText(this, "Подтверждение владельца теплицы",
-                "Введите текущий пароль этого оператора:", QLineEdit::Password, QString(), &password_ok);
-            if (!password_ok || current_password.isEmpty()) return;
-            if (!authorization.authenticate(old_full_name, current_login.toUtf8().toStdString(),
-                                            current_password.toUtf8().toStdString())) {
-                QMessageBox::warning(this, "Проверка не пройдена",
-                    "Пароль текущего оператора не подтверждён. Данные оператора и владелец теплицы не изменены.");
-                return;
-            }
-        }
-        const std::string new_login = account_login ? account_login->text().trimmed().toUtf8().toStdString() : std::string();
-        const std::string new_password = account_password ? account_password->text().toUtf8().toStdString() : std::string();
-        if (!new_password.empty() && !main_window_validation::is_valid_password_text(QString::fromUtf8(new_password.data(), static_cast<int>(new_password.size())))) {
-            QMessageBox::warning(this, "Некорректный пароль", "Пароль должен содержать 8–50 символов: латинские буквы, цифры и допустимые знаки пунктуации.");
-            return;
-        }
-        if (authorization.has_account(old_full_name) &&
-            (old_full_name != new_full_name || !new_login.empty() || !new_password.empty())) {
-            if (std::string auth_error; !authorization.rename_account(old_full_name, new_full_name,
-                    new_login, new_password, &auth_error)) {
-                QMessageBox::warning(this, "Учётная запись не изменена", QString::fromStdString(auth_error));
-                return;
-            }
-        } else if (!authorization.has_account(old_full_name) && (!new_login.empty() || !new_password.empty())) {
-            if (std::string auth_error; !authorization.create_account(new_full_name, new_login, new_password, &auth_error)) {
-                QMessageBox::warning(this, "Учётная запись не создана", QString::fromStdString(auth_error));
-                return;
-            }
-        }
-        if (old_full_name != new_full_name) {
-            state().model.greenhouse_manager_.rename_owner(old_full_name, new_full_name);
-            state().model.greenhouse_manager_.save_manifest(state().paths.greenhouse_registry_path_.toUtf8().toStdString());
-            if (state().model.current_operator_name_ == QString::fromStdString(old_full_name))
-                state().model.current_operator_name_ = QString::fromStdString(new_full_name);
-        }
-    }
-    person->set_first_name(first->text().trimmed().toUtf8().toStdString());
-    person->set_last_name(last->text().trimmed().toUtf8().toStdString());
-    person->set_middle_name(middle->text().trimmed().toUtf8().toStdString());
-    person->set_gender(gender->currentData().toString().toUtf8().toStdString());
-    if (agronomist_person) {
-        agronomist_person->set_agronomist_data(static_cast<std::size_t>(birth->value()), start_year->value(), experience->value());
-    } else {
-        person->set_birth_date(static_cast<std::size_t>(birth->value()));
-    }
-    if (operator_person) { operator_person->set_shift(shift->currentData().toString().toUtf8().toStdString()); operator_person->set_access_level(access->value()); }
-    try {
-        Human_loader::save(state().paths.farm_humans_path_.toUtf8().toStdString(), state().model.humans_);
-        if (state().widgets.operator_label_ && operator_person)
-            state().widgets.operator_label_->setText("Текущий оператор: " + state().model.current_operator_name_ + " (Администратор)");
-        refresh_humans_view();
-        log("Кадровые данные сотрудника изменены администратором.");
-        log_business_action("Изменены кадровые данные сотрудника", "Администратор");
-        save_current_data(false);
-    } catch (const Greenhouse_exception& error) {
-        handle_exception(error, "Сохранение кадровых изменений");
-    } catch (const std::filesystem::filesystem_error& error) {
-        handle_exception(error, "Сохранение кадровых изменений: ошибка пути");
-    }
+    if (operator_person && !update_operator_account(*this, state(), operator_person,
+            account_login, account_password, old_full_name, new_full_name)) return;
+    persist_employee_profile(*this, state(), person, agronomist_person, operator_person,
+        first, last, middle, gender, birth, start_year, experience, shift, access);
 }
 
 

@@ -1,5 +1,6 @@
 #include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
+#include "Class/UI/Header/MainWindow_runtime_support.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
 #include "Class/Exception/Header/All_exception.h"
@@ -504,7 +505,7 @@ void MainWindowCore::create_resource_order() {
     }
     QStringList available_agronomists;
     for (const auto& person : state().model.humans_) {
-        if (person && person->get_role() == "Agronomist" && !is_agronomist_repairing(person->get_full_name()))
+        if (person && person->get_role() == "Agronomist" && !MainWindowRuntimeSupport::is_agronomist_repairing(state(), person->get_full_name()))
             available_agronomists << QString::fromStdString(person->get_full_name());
     }
     if (available_agronomists.isEmpty()) {
@@ -522,7 +523,7 @@ void MainWindowCore::create_resource_order() {
     order.destination_warehouse = destination.toUtf8().toStdString();
     order.remaining_hours = 0.75 + quantity / 40.0;
     state().runtime.procurement_orders_.push_back(order);
-    register_agronomist_action(order.agronomist);
+    MainWindowRuntimeSupport::register_agronomist_action(*this, state(), order.agronomist);
     log(QString("Агроном %1 отправлен за ресурсом «%2»: %3 кг. Склад назначения: %4. Доставка через %5 игровых ч.")
         .arg(agronomist, resource).arg(quantity,0,'f',2).arg(destination).arg(order.remaining_hours,0,'f',1));
     log_business_action(QString("Оформлен заказ ресурса «%1», %2 кг; склад: %3; агроном: %4")

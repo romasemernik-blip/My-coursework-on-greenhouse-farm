@@ -1,5 +1,6 @@
 #include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
+#include "Class/UI/Header/MainWindow_runtime_support.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
 #include "Class/Exception/Header/All_exception.h"
@@ -272,7 +273,7 @@ void MainWindow::on_repair_equipment_clicked() {
         return;
     }
     const QStringList agronomists = eligible_repair_agronomists(state().model.humans_, *equipment,
-        [this](const std::string& name) { return is_agronomist_repairing(name); });
+        [this](const std::string& name) { return MainWindowRuntimeSupport::is_agronomist_repairing(state(), name); });
     if (agronomists.isEmpty()) {
         QMessageBox::warning(this, "Нет агрономов", "Для ремонта необходимо нанять агронома.");
         return;

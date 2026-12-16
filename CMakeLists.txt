@@ -126,6 +126,7 @@ set(SOURCES
 set(HEADERS
     Class/UI/Header/MainWindow.h
     Class/UI/Header/MainWindow_state.h
+    Class/UI/Header/MainWindow_runtime_support.h
     Class/Base/Header/Plant_environment.h
     Class/Base/Header/Bed_environment.h
     Class/Base/Header/Greenhouse_properties.h
