@@ -250,7 +250,7 @@ private:
         return area.width()/greenhouse_.get_length();
     }
     bool placement_valid(double x, double y) const {
-        if (bed_length_ > 8.0 || bed_width_ > 8.0 || bed_length_ * bed_width_ >= 64.0 || x < 0 || y < 0 || x+bed_length_ > greenhouse_.get_length()+1e-9 ||
+        if (bed_length_ > 8.0 || bed_width_ > 8.0 || bed_length_ * bed_width_ > 64.0 || x < 0 || y < 0 || x+bed_length_ > greenhouse_.get_length()+1e-9 ||
             y+bed_width_ > greenhouse_.get_width()+1e-9) return false;
         for (std::size_t i=0; i<greenhouse_.get_bed_count(); ++i) {
             const Bed* bed = greenhouse_.get_bed(i);
@@ -318,14 +318,27 @@ bool create_bed_dialog(QWidget* parent, const Greenhouse& greenhouse,
     dialog.setMinimumSize(760, 600);
     dialog.setStyleSheet("QDialog{background:#f4f8f3;} QLabel{color:#294d37;} QDialogButtonBox QPushButton{background:#39764b;color:white;border:0;border-radius:8px;padding:8px 18px;font-weight:600;} QDialogButtonBox QPushButton:hover{background:#2f633e;}");
     auto* layout = make_parent_owned<QVBoxLayout>(&dialog);
-    auto* map = make_parent_owned<GreenhousePlacementMap>(greenhouse, &dialog);
-    layout->addWidget(map, 1);
-    auto* position_label = make_parent_owned<QLabel>("— × —", &dialog);
+    layout->setContentsMargins(16, 16, 16, 16);
+    layout->setSpacing(10);
+    auto* hint = make_parent_owned<QLabel>("<b>Размещение грядки</b><br><span style='color:#617565'>Зажмите левую кнопку мыши и протяните прямоугольник по свободной площади теплицы.</span>", &dialog);
+    hint->setTextFormat(Qt::RichText);
+    hint->setWordWrap(true);
+    hint->setStyleSheet("QLabel{background:#e8f2e9;border:1px solid #cbdccc;border-radius:10px;padding:11px 14px;color:#294d37;}");
+    layout->addWidget(hint);
+    auto* map_frame = make_parent_owned<QFrame>(&dialog);
+    map_frame->setObjectName("bed_map_frame");
+    map_frame->setStyleSheet("QFrame#bed_map_frame{background:#ffffff;border:1px solid #d5e2d6;border-radius:12px;padding:5px;}");
+    auto* map_layout = make_parent_owned<QVBoxLayout>(map_frame);
+    map_layout->setContentsMargins(5,5,5,5);
+    auto* map = make_parent_owned<GreenhousePlacementMap>(greenhouse, map_frame);
+    map_layout->addWidget(map);
+    layout->addWidget(map_frame, 1);
+    auto* position_label = make_parent_owned<QLabel>("Размер: — × — м", &dialog);
     position_label->setAlignment(Qt::AlignCenter);
-    position_label->setStyleSheet("font-size: 16pt; font-weight: 700; color: #24543a; padding: 3px;");
+    position_label->setStyleSheet("font-size: 13pt; font-weight: 700; color: #24543a; background:#ffffff; border:1px solid #d8e5d9; border-radius:9px; padding:8px;");
     layout->addWidget(position_label);
     map->set_position_callback([position_label](double, double, double length, double width) {
-        position_label->setText(QString("%1 × %2")
+        position_label->setText(QString("Размер: %1 × %2 м")
             .arg(length,0,'f',1).arg(width,0,'f',1));
     });
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
@@ -339,7 +352,7 @@ bool create_bed_dialog(QWidget* parent, const Greenhouse& greenhouse,
         }
         if (!map->selection_valid()) {
             QMessageBox::warning(&dialog, "Недопустимый размер или положение",
-                "Площадь грядки должна быть строго меньше 64 м². Также проверьте пересечения и границы теплицы.");
+                "Площадь грядки должна быть не более 64 м². Также проверьте пересечения и границы теплицы.");
             return;
         }
         dialog.accept();
@@ -360,15 +373,27 @@ int select_bed_for_removal(QWidget* parent, const Greenhouse& greenhouse) {
     selection_dialog.setMinimumSize(760, 560);
     selection_dialog.setStyleSheet("QDialog{background:#f4f6f7;} QLabel{color:#34495e;} QDialogButtonBox QPushButton{background:#a64b45;color:white;border:0;border-radius:8px;padding:8px 18px;font-weight:600;} QDialogButtonBox QPushButton:hover{background:#873b36;} QDialogButtonBox QPushButton:disabled{background:#c9cdd0;color:#6b7280;}");
     auto* selection_layout = make_parent_owned<QVBoxLayout>(&selection_dialog);
-    auto* map = make_parent_owned<GreenhousePlacementMap>(greenhouse, &selection_dialog, false);
-    auto* selected_label = make_parent_owned<QLabel>("Щёлкните по грядке на плане теплицы", &selection_dialog);
+    selection_layout->setContentsMargins(16,16,16,16);
+    selection_layout->setSpacing(10);
+    auto* hint = make_parent_owned<QLabel>("<b>Удаление грядки</b><br><span style='color:#6b625b'>Выберите грядку на плане. Свободные участки останутся нейтральными, выбранная грядка подсветится.</span>", &selection_dialog);
+    hint->setTextFormat(Qt::RichText);
+    hint->setWordWrap(true);
+    hint->setStyleSheet("QLabel{background:#f8eee9;border:1px solid #ead4ca;border-radius:10px;padding:11px 14px;color:#70483d;}");
+    selection_layout->addWidget(hint);
+    auto* map_frame = make_parent_owned<QFrame>(&selection_dialog);
+    map_frame->setStyleSheet("QFrame{background:#ffffff;border:1px solid #e3d8d2;border-radius:12px;padding:5px;}");
+    auto* map_layout = make_parent_owned<QVBoxLayout>(map_frame);
+    map_layout->setContentsMargins(5,5,5,5);
+    auto* map = make_parent_owned<GreenhousePlacementMap>(greenhouse, map_frame, false);
+    map_layout->addWidget(map);
+    selection_layout->addWidget(map_frame, 1);
+    auto* selected_label = make_parent_owned<QLabel>("Грядка не выбрана", &selection_dialog);
     selected_label->setAlignment(Qt::AlignCenter);
     selected_label->setStyleSheet("font-size:12pt;font-weight:700;color:#345a3d;padding:6px;");
     int selected_bed_index = -1;
-    selection_layout->addWidget(map, 1);
     selection_layout->addWidget(selected_label);
     auto* buttons = make_parent_owned<QDialogButtonBox>(&selection_dialog);
-    auto* delete_button = buttons->addButton("Удалить выбранную", QDialogButtonBox::AcceptRole);
+    auto* delete_button = buttons->addButton("Удалить грядку", QDialogButtonBox::AcceptRole);
     delete_button->setEnabled(false);
     const auto* cancel_button = buttons->addButton(QDialogButtonBox::Cancel);
     selection_layout->addWidget(buttons);

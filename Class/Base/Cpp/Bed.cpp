@@ -9,9 +9,9 @@ Bed::Bed(int numb_row, int numb_crop_row, double length, double width)
     // Ограничение является правилом предметной области, поэтому проверяется
     // не только в диалоге, но и при загрузке/создании грядки программно.
     const double area = length * width;
-    if (!std::isfinite(area) || area >= 64.0) {
+    if (!std::isfinite(area) || area > 64.0) {
         throw Invalid_argument_exception("bed_area",
-            "Общая площадь грядки должна быть строго меньше 64 м².");
+            "Общая площадь грядки должна быть не более 64 м².");
     }
 }
 

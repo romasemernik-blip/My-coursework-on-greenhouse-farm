@@ -5,8 +5,8 @@
 
 Bed& Bed_management_service::create_bed(Greenhouse& greenhouse, double length, double width,
         const std::string& agronomist_name, double x, double y) const {
-    if (!std::isfinite(length) || !std::isfinite(width) || length < 0.5 || width < 0.5 || length > 8.0 || width > 8.0 || length * width >= 64.0)
-        throw Invalid_argument_exception("bed_dimensions", "Размер грядки должен быть от 0,5 до 8 м по каждой стороне (строго менее 64 м²)");
+    if (!std::isfinite(length) || !std::isfinite(width) || length < 0.5 || width < 0.5 || length > 8.0 || width > 8.0 || length * width > 64.0)
+        throw Invalid_argument_exception("bed_dimensions", "Размер грядки должен быть от 0,5 до 8 м по каждой стороне (площадь не более 64 м²)");
     if (agronomist_name.empty())
         throw Invalid_argument_exception("agronomist", "Для новой грядки необходимо назначить агронома");
     auto bed = std::make_unique<Bed>(1, 1, length, width);

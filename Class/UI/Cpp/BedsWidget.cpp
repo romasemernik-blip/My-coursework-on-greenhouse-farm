@@ -234,20 +234,12 @@ void BedsWidget::show_plant_context_menu(const QToolButton* button, int plant_in
                                          const QPoint& point) {
     QMenu menu(this);
     const QAction* info = menu.addAction("Характеристики");
-    const QAction* requirements = menu.addAction("Настроить требования растения");
-    const QAction* water = menu.addAction("Полить");
-    const QAction* fertilize = menu.addAction("Удобрить");
-    const QAction* collect = menu.addAction("Собрать в склад");
-    const QAction* remove_rotten = menu.addAction("Убрать сгнившее растение");
+    const QAction* requirements = menu.addAction("Требования растения");
     const QAction* chosen = menu.exec(button->mapToGlobal(point));
 
     QString action;
     if (chosen == requirements) action = "requirements";
     else if (chosen == info) action = "info";
-    else if (chosen == water) action = "water";
-    else if (chosen == fertilize) action = "fertilize";
-    else if (chosen == collect) action = "collect";
-    else if (chosen == remove_rotten) action = "remove_rotten";
     if (!action.isEmpty()) {
         QMetaObject::invokeMethod(this, [this, plant_index, action]() {
             emit plant_context_action(plant_index, action);

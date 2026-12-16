@@ -300,16 +300,19 @@ void add_equipment_control_row(const EquipmentRowContext& context) {
     details_column->addWidget(state_label);
 
     auto* info_buttons = make_parent_owned<QHBoxLayout>();
-    info_buttons->setSpacing(12);
+    info_buttons->setSpacing(7);
     auto* details_button = make_parent_owned<QPushButton>("Характеристики", row);
+    details_button->setMinimumWidth(118);
+    details_button->setMaximumWidth(132);
+    details_button->setMinimumHeight(30);
     details_button->setStyleSheet("QPushButton{background:#edf3ef;color:#315b3d;border:1px solid #c8d8cc;} QPushButton:hover{background:#dfece2;}");
     QObject::connect(details_button, &QPushButton::clicked, window, [list, item]() { list->itemClicked(item); });
     info_buttons->addWidget(details_button);
 
     auto* edit_button = make_parent_owned<QPushButton>("Изменить", row);
-    edit_button->setMinimumWidth(76);
-    edit_button->setMaximumWidth(84);
-    edit_button->setMinimumHeight(28);
+    edit_button->setMinimumWidth(96);
+    edit_button->setMaximumWidth(104);
+    edit_button->setMinimumHeight(32);
     edit_button->setStyleSheet("QPushButton{background:#e8effb;color:#2e568d;border:1px solid #c2d2ec;} QPushButton:hover{background:#dce7f8;}");
     QObject::connect(edit_button, &QPushButton::clicked, window, [list, equipment_index, edit_handler]() {
         list->setCurrentRow(static_cast<int>(equipment_index));
@@ -318,9 +321,9 @@ void add_equipment_control_row(const EquipmentRowContext& context) {
     info_buttons->addWidget(edit_button);
 
     auto* delete_button = make_parent_owned<QPushButton>("Удалить", row);
-    delete_button->setMinimumWidth(68);
-    delete_button->setMaximumWidth(76);
-    delete_button->setMinimumHeight(28);
+    delete_button->setMinimumWidth(88);
+    delete_button->setMaximumWidth(96);
+    delete_button->setMinimumHeight(32);
     delete_button->setStyleSheet("QPushButton{background:#fde9e8;color:#963b35;border:1px solid #efc1bd;} QPushButton:hover{background:#f9d8d5;}");
     QObject::connect(delete_button, &QPushButton::clicked, window, [equipment_index, delete_handler]() {
         if (delete_handler) delete_handler(equipment_index);
@@ -353,7 +356,7 @@ void add_equipment_control_row(const EquipmentRowContext& context) {
     if (toggleable) {
         auto* toggle = make_parent_owned<QPushButton>(is_on ? "⏻  ВЫКЛЮЧИТЬ" : "⏻  ВКЛЮЧИТЬ", row);
         toggle->setMinimumHeight(42);
-        toggle->setMinimumWidth(142);
+        toggle->setMinimumWidth(150);
         toggle->setCursor(Qt::PointingHandCursor);
         toggle->setStyleSheet(is_on
             ? "QPushButton{background:#fde9e7;color:#9b342e;border:1px solid #e8b6b1;font-size:9pt;} QPushButton:hover{background:#fbd8d4;}"
@@ -518,17 +521,17 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
 
     auto* actions = make_parent_owned<QWidget>(table);
     auto* action_layout = make_parent_owned<QHBoxLayout>(actions);
-    action_layout->setContentsMargins(3, 2, 3, 2);
-    action_layout->setSpacing(12);
+    action_layout->setContentsMargins(2, 2, 2, 2);
+    action_layout->setSpacing(4);
     action_layout->setAlignment(Qt::AlignCenter);
     auto* edit_button = make_parent_owned<QPushButton>("Изменить", actions);
-    edit_button->setMinimumWidth(68);
-    edit_button->setMaximumWidth(72);
-    edit_button->setMinimumHeight(26);
+    edit_button->setMinimumWidth(88);
+    edit_button->setMaximumWidth(92);
+    edit_button->setMinimumHeight(30);
     auto* remove_button = make_parent_owned<QPushButton>("Удалить", actions);
-    remove_button->setMinimumWidth(60);
-    remove_button->setMaximumWidth(64);
-    remove_button->setMinimumHeight(26);
+    remove_button->setMinimumWidth(82);
+    remove_button->setMaximumWidth(86);
+    remove_button->setMinimumHeight(30);
     remove_button->setEnabled(can_remove && full_name != current_operator_name);
     if (!can_remove) remove_button->setToolTip("Удалять сотрудников может только администратор.");
     else if (full_name == current_operator_name)
@@ -536,7 +539,7 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     action_layout->addWidget(edit_button);
     action_layout->addWidget(remove_button);
     table->setCellWidget(row, is_operator ? 2 : 5, actions);
-    table->setColumnWidth(is_operator ? 2 : 5, 158);
+    table->setColumnWidth(is_operator ? 2 : 5, 186);
     QObject::connect(edit_button, &QPushButton::clicked, connection_context,
         [connection_context, human_index]() {
             if (auto* main_window = qobject_cast<MainWindowCore*>(connection_context))
@@ -1082,47 +1085,29 @@ void MainWindowCore::handle_plant_context_action(int plant_index, const QString&
 void MainWindowCore::handle_plant_lifecycle_action(int plant_index, Plant& plant,
                                                     const QString& action) {
     if (action == "requirements") {
-        QDialog dialog(this);
-        dialog.setWindowTitle("Требования отдельного растения");
-        auto* form = make_parent_owned<QFormLayout>(&dialog);
-        auto* temperature = make_parent_owned<QDoubleSpinBox>(&dialog);
-        temperature->setRange(-20.0, 80.0);
-        temperature->setDecimals(1);
-        temperature->setValue(plant.get_optimal_temperature());
-        auto* humidity = make_parent_owned<QDoubleSpinBox>(&dialog);
-        humidity->setRange(0.0, 100.0);
-        humidity->setDecimals(1);
-        humidity->setValue(plant.get_optimal_humidity());
-        auto* light = make_parent_owned<QDoubleSpinBox>(&dialog);
-        light->setRange(0.0, 100.0);
-        light->setDecimals(1);
-        light->setValue(plant.get_optimal_light_intensity());
-        auto* ph = make_parent_owned<QDoubleSpinBox>(&dialog);
-        ph->setRange(0.0, 14.0);
-        ph->setDecimals(1);
-        ph->setValue(plant.get_optimal_ph());
-        auto* co2 = make_parent_owned<QDoubleSpinBox>(&dialog);
-        co2->setRange(0.0, 10000.0);
-        co2->setDecimals(0);
-        co2->setValue(plant.get_optimal_co2());
-        form->addRow("Оптимальная температура (°C):", temperature);
-        form->addRow("Оптимальная влажность (%):", humidity);
-        form->addRow("Оптимальная освещённость (%):", light);
-        form->addRow("Оптимальный pH:", ph);
-        form->addRow("Оптимальный CO₂ (ppm):", co2);
-        auto* buttons = make_parent_owned<QDialogButtonBox>(
-            QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-        form->addRow(buttons);
-        connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-        if (dialog.exec() != QDialog::Accepted) return;
-        plant.set_optimal_temperature(temperature->value());
-        plant.set_optimal_humidity(humidity->value());
-        plant.set_optimal_light_intensity(light->value());
-        plant.set_optimal_ph(ph->value());
-        plant.set_optimal_co2(co2->value());
-        refresh_all_views();
-        PersistenceController::save_current_data(*this, false);
+        QMessageBox message(this);
+        message.setWindowTitle("Требования растения");
+        message.setIcon(QMessageBox::Information);
+        message.setTextFormat(Qt::RichText);
+        message.setText(QString(
+            "<div style='font-size:15px;font-weight:700;color:#28563a'>Оптимальные условия выращивания</div>"
+            "<div style='margin-top:8px;line-height:1.7'>"
+            "Температура: <b>%1 °C</b><br>"
+            "Влажность: <b>%2 %</b><br>"
+            "Освещённость: <b>%3 %</b><br>"
+            "Кислотность почвы (pH): <b>%4</b><br>"
+            "Уровень CO₂: <b>%5 ppm</b><br>"
+            "Потребность в воде: <b>%6</b>"
+            "</div><div style='margin-top:10px;color:#718174'>Требования задаются типом культуры и доступны только для просмотра.</div>")
+            .arg(plant.get_optimal_temperature(), 0, 'f', 1)
+            .arg(plant.get_optimal_humidity(), 0, 'f', 1)
+            .arg(plant.get_optimal_light_intensity(), 0, 'f', 1)
+            .arg(plant.get_optimal_ph(), 0, 'f', 1)
+            .arg(plant.get_optimal_co2(), 0, 'f', 0)
+            .arg(plant.get_water_requirement(), 0, 'f', 1));
+        message.setStandardButtons(QMessageBox::Ok);
+        message.button(QMessageBox::Ok)->setText("Закрыть");
+        message.exec();
         return;
     }
 

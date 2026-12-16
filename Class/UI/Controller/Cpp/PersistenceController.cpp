@@ -496,13 +496,7 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
     priority_spin->setRange(0, 100);
     priority_spin->setValue(1);
 
-    auto* energy_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
-    energy_spin->setRange(0.0, 1000000.0);
-    energy_spin->setDecimals(2);
-    energy_spin->setReadOnly(true);
-    energy_spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
-    energy_spin->setSuffix(" ед. за запуск");
-    energy_spin->setToolTip("Рассчитывается автоматически по мощности выбранного оборудования и числу растений на грядке.");
+    double calculated_energy_cost = 0.0;
 
     auto* effect_spin = make_parent_owned<QDoubleSpinBox>(&dialog);
     effect_spin->setRange(0.1, 100.0);
@@ -520,7 +514,7 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
     // Затраты энергии рассчитываются автоматически по выбранному оборудованию.
     form->addRow("Эффект операции:", effect_spin);
 
-    const auto update_energy_estimate = [&window, equipment_box, bed_box, type_box, effect_spin, energy_spin]() {
+    const auto update_energy_estimate = [&window, equipment_box, bed_box, type_box, effect_spin, &calculated_energy_cost]() {
         const int equipment_index = equipment_box->currentIndex() >= 0
             ? equipment_box->currentData().toInt() : -1;
         const int bed_index = bed_box->currentData().toInt();
@@ -530,7 +524,7 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
             ? window.state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index)) : nullptr;
         const double plants = bed ? static_cast<double>(bed->get_plant_count()) : 0.0;
         const double load_factor = 1.0 + plants * 0.01;
-        energy_spin->setValue(equipment ? equipment->get_energy_requirement() * load_factor : 0.0);
+        calculated_energy_cost = equipment ? equipment->get_energy_requirement() * load_factor : 0.0;
         const QString operation_type = type_box->currentData().toString();
         if (equipment && operation_type == "Fertilizer") {
             if (const auto* dispenser = dynamic_cast<const Fertilizer_equipment*>(equipment))
@@ -591,7 +585,7 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
     const ScheduleOperationConfig operation{
         operation_type, name_edit->text().trimmed(), bed_index, equipment_index,
         effect_spin->value(), interval_spin->value(), first_run_spin->value(),
-        energy_spin->value(), priority_spin->value()};
+        calculated_energy_cost, priority_spin->value()};
     window.save_schedule_operation(operation);
 }
 

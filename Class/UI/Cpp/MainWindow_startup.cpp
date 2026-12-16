@@ -111,10 +111,14 @@ MainWindowCore::MainWindowCore(QWidget *parent)
         QScrollArea { border: none; background: transparent; }
     )");
 
-    // Журналы всегда сохраняются в папку logs рядом с исполняемым файлом.
-    // Раньше использовались относительные пути, поэтому Qt Creator записывал
-    // файлы в текущую рабочую папку сборки, а пользователь искал их в корне проекта.
-    const QString log_dir = QCoreApplication::applicationDirPath() + "/logs";
+    // Журналы и данные сохраняются внутри папки исходного проекта.
+    // Это не зависит от текущей рабочей папки Qt Creator.
+#ifdef GREENHOUSE_PROJECT_DIR
+    const QString project_root = QString::fromUtf8(GREENHOUSE_PROJECT_DIR);
+#else
+    const QString project_root = QCoreApplication::applicationDirPath();
+#endif
+    const QString log_dir = QDir(project_root).filePath("logs");
     if (!QDir().mkpath(log_dir)) {
         qWarning() << "Не удалось создать каталог журналов:" << log_dir;
     }
@@ -123,22 +127,27 @@ MainWindowCore::MainWindowCore(QWidget *parent)
     state().model.sys_log_ = std::make_unique<System_logger>(system_log_path.toUtf8().toStdString());
     state().model.act_log_ = std::make_unique<Action_logger>(actions_log_path.toUtf8().toStdString());
     state().model.sys_log_->log("=== ЗАПУСК ПРОГРАММЫ ===");
-    const QString app_data_dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir().mkpath(app_data_dir);
-    state().paths.greenhouse_registry_path_ = QDir(app_data_dir).filePath("greenhouses_registry.txt");
-    state().paths.farm_data_directory_ = QDir(app_data_dir).filePath("farm_data");
+    const QString project_data_dir = QDir(project_root).filePath("project_data");
+    QDir().mkpath(project_data_dir);
+    state().paths.greenhouse_registry_path_ = QDir(project_data_dir).filePath("greenhouses_registry.txt");
+    state().paths.farm_data_directory_ = QDir(project_data_dir).filePath("farm_data");
     QDir().mkpath(state().paths.farm_data_directory_);
-    const QString people_directory = QDir(app_data_dir).filePath("people");
-    const QString plants_directory = QDir(app_data_dir).filePath("plants");
+    const QString people_directory = QDir(project_data_dir).filePath("people");
+    const QString plants_directory = QDir(project_data_dir).filePath("plants");
     QDir().mkpath(people_directory);
     QDir().mkpath(plants_directory);
     state().paths.farm_humans_path_ = QDir(people_directory).filePath("humans.txt");
     state().paths.farm_plants_path_ = QDir(plants_directory).filePath("plant_types.txt");
-    if (const QString shipped_plants = QDir(QCoreApplication::applicationDirPath()).filePath("project_data/plants/plant_types.txt");
+    if (const QString shipped_plants = QDir(project_root).filePath("project_data/plants/plant_types.txt");
         !QFileInfo::exists(state().paths.farm_plants_path_) && QFileInfo::exists(shipped_plants)) {
         QFile::copy(shipped_plants, state().paths.farm_plants_path_);
     }
     state().paths.farm_state_path_ = QDir(state().paths.farm_data_directory_).filePath("farm_state.txt");
+    if (!QFileInfo::exists(state().paths.greenhouse_registry_path_)) {
+        const QString legacy_registry = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+            .filePath("greenhouses_registry.txt");
+        if (QFileInfo::exists(legacy_registry)) QFile::copy(legacy_registry, state().paths.greenhouse_registry_path_);
+    }
     state().model.greenhouse_manager_.load_manifest(state().paths.greenhouse_registry_path_.toUtf8().toStdString());
 
     state().model.current_weather_ = std::make_unique<Clear>();

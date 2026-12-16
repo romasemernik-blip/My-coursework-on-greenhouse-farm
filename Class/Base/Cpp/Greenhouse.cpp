@@ -89,9 +89,9 @@ void Greenhouse::add_bed(std::unique_ptr<Bed> bed) {
     const double bed_length = bed->get_length();
     const double bed_width = bed->get_width();
     const double bed_area = bed_length * bed_width;
-    if (!std::isfinite(bed_area) || bed_area >= 64.0) {
+    if (!std::isfinite(bed_area) || bed_area > 64.0) {
         throw Invalid_argument_exception("bed_area",
-            "Общая площадь грядки должна быть строго меньше 64 м².");
+            "Общая площадь грядки должна быть не более 64 м².");
     }
     if (bed_length <= 0.0 || bed_width <= 0.0 ||
         bed_length > length_ || bed_width > width_) {

@@ -100,9 +100,9 @@ void finish_bed_record(const std::string& path, std::size_t line_number,
             "Закрывающая секция грядки без корректной открывающей секции.");
     }
     if (current_bed->get_length() < 0.5 || current_bed->get_width() < 0.5 ||
-        current_bed->get_area() >= 64.0) {
+        current_bed->get_area() > 64.0) {
         throw File_format_exception(path, line_number,
-            "Площадь грядки должна быть строго меньше 64 м², а длина и ширина — не менее 0.5 м.");
+            "Площадь грядки должна быть не более 64 м², а длина и ширина — не менее 0.5 м.");
     }
     result.push_back(std::move(current_bed));
 }

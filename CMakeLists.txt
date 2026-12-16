@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
 project(GreenhouseSimulator LANGUAGES CXX)
 
+# Runtime data is stored in the project directory (project_data/ and logs/).
+add_compile_definitions(GREENHOUSE_PROJECT_DIR="${CMAKE_SOURCE_DIR}")
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 

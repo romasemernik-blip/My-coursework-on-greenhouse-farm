@@ -603,12 +603,24 @@ bool validate_initial_farm_form(QWidget* parent, const InitialFarmFormFields& fi
 }
 
 bool create_greenhouse_directory(QWidget* parent, const QString& parent_directory,
-                                 QString* directory) {
-    const QString greenhouse_id = QString("greenhouse_%1").arg(QDateTime::currentMSecsSinceEpoch());
-    *directory = QDir(parent_directory).filePath(greenhouse_id);
-    if (!QFileInfo::exists(*directory) && QDir().mkpath(*directory)) return true;
-    QMessageBox::critical(parent, "Ошибка создания",
-        "Не удалось создать отдельную папку теплицы. Выберите другое место и повторите.");
+                                 const QString& greenhouse_name, QString* directory) {
+    const QString safe_name = greenhouse_name.trimmed().normalized(QString::NormalizationForm_C);
+    if (safe_name.isEmpty() || safe_name == "." || safe_name == "..") {
+        QMessageBox::warning(parent, "Недопустимое название", "Укажите корректное название теплицы.");
+        return false;
+    }
+    if (!QDir().mkpath(parent_directory)) {
+        QMessageBox::critical(parent, "Ошибка создания", "Не удалось подготовить папку данных проекта.");
+        return false;
+    }
+    *directory = QDir(parent_directory).filePath(safe_name);
+    if (QFileInfo::exists(*directory)) {
+        QMessageBox::warning(parent, "Теплица уже существует",
+            "Папка с таким названием уже существует. Выберите другое название теплицы.");
+        return false;
+    }
+    if (QDir().mkpath(*directory)) return true;
+    QMessageBox::critical(parent, "Ошибка создания", "Не удалось создать папку теплицы внутри папки данных проекта.");
     return false;
 }
 
@@ -763,15 +775,15 @@ bool StartupController::create_initial_farm_without_files(MainWindowCore& window
     if (!validate_initial_farm_form(&window,
             {first, last, login, password, password_confirm, greenhouse_name, birth})) continue;
 
-    const QString parent_directory = QFileDialog::getExistingDirectory(
-        &window, "Выберите папку для сохранения новой теплицы",
-        QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
-    if (parent_directory.isEmpty()) return false;
-
-    QString dir;
-    if (!create_greenhouse_directory(&window, parent_directory, &dir)) return false;
-
     const QString greenhouse_title = greenhouse_name.text().trimmed();
+#ifdef GREENHOUSE_PROJECT_DIR
+    const QString project_root = QString::fromUtf8(GREENHOUSE_PROJECT_DIR);
+#else
+    const QString project_root = QCoreApplication::applicationDirPath();
+#endif
+    const QString parent_directory = QDir(project_root).filePath("project_data/greenhouses");
+    QString dir;
+    if (!create_greenhouse_directory(&window, parent_directory, greenhouse_title, &dir)) return false;
     window.state().paths.farm_data_directory_ = dir;
     window.state().paths.farm_humans_path_ = QDir(dir).filePath("humans.txt");
     window.state().paths.farm_state_path_ = QDir(dir).filePath("farm_state.txt");
@@ -1012,15 +1024,14 @@ void StartupController::on_create_greenhouse_clicked(MainWindowCore& window) {
         QMessageBox::warning(&window, "Недопустимое название", "Введите название из русских букв, цифр, пробелов или дефиса.");
         return;
     }
-    const QString parent = QFileDialog::getExistingDirectory(
-        &window, "Выберите папку для сохранения новой теплицы", window.state().paths.current_save_folder_);
-    if (parent.isEmpty()) return;
-    const QString greenhouse_id = QString("greenhouse_%1").arg(QDateTime::currentMSecsSinceEpoch());
-    const QString dir = QDir(parent).filePath(greenhouse_id);
-    if (QFileInfo::exists(dir) || !QDir().mkpath(dir)) {
-        QMessageBox::warning(&window, "Не удалось создать теплицу", "Каталог уже существует или недоступен.");
-        return;
-    }
+#ifdef GREENHOUSE_PROJECT_DIR
+    const QString project_root = QString::fromUtf8(GREENHOUSE_PROJECT_DIR);
+#else
+    const QString project_root = QCoreApplication::applicationDirPath();
+#endif
+    const QString parent = QDir(project_root).filePath("project_data/greenhouses");
+    QString dir;
+    if (!create_greenhouse_directory(&window, parent, name, &dir)) return;
     if (!write_empty_greenhouse_files(dir, name, length_spin->value(), width_spin->value(),
                                       height_spin->value(), energy_spin->value())) {
         QDir(dir).removeRecursively();

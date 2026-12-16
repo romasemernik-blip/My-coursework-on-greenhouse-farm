@@ -79,15 +79,15 @@ void Bed_environment::set_target_co2(double value) {
 void Bed_environment::set_length(double value) {
     if (!std::isfinite(value) || value < 0.5)
         throw Invalid_argument_exception("length", "Длина грядки должна быть не менее 0.5 м.");
-    if (width_ > 0.0 && value * width_ >= 64.0)
-        throw Invalid_argument_exception("bed_area", "Общая площадь грядки должна быть строго меньше 64 м².");
+    if (width_ > 0.0 && value * width_ > 64.0)
+        throw Invalid_argument_exception("bed_area", "Общая площадь грядки должна быть не более 64 м².");
     length_ = value;
 }
 void Bed_environment::set_width(double value) {
     if (!std::isfinite(value) || value < 0.5)
         throw Invalid_argument_exception("width", "Ширина грядки должна быть не менее 0.5 м.");
-    if (length_ > 0.0 && length_ * value >= 64.0)
-        throw Invalid_argument_exception("bed_area", "Общая площадь грядки должна быть строго меньше 64 м².");
+    if (length_ > 0.0 && length_ * value > 64.0)
+        throw Invalid_argument_exception("bed_area", "Общая площадь грядки должна быть не более 64 м².");
     width_ = value;
 }
 void Bed_environment::set_weather_growth_factor(double value) noexcept {
