@@ -700,7 +700,7 @@ void PlantController::on_plant_clicked(MainWindowCore& window, int slot_index) {
             slot_index < 0 ? 0u : static_cast<std::size_t>(slot_index));
         window.log(QString("Посажено %1 растений культуры «%2». Агроном: %3.").arg(count).arg(crop_box->currentText()).arg(agronomist_box->currentText()));
         window.log_business_action(QString("Посадка: %1 растений культуры «%2», агроном: %3").arg(count).arg(crop_box->currentText()).arg(agronomist_box->currentText()), "Агроном");
-        MainWindowRuntimeSupport::register_agronomist_action(&window, window.state(), agronomist_box->currentText().toUtf8().toStdString());
+        MainWindowRuntimeSupport::register_agronomist_action(window, window.state(), agronomist_box->currentText().toUtf8().toStdString());
         window.refresh_all_views();
         PersistenceController::save_current_data(window, false);
     } catch (const Greenhouse_exception& e) { window.handle_exception(e, "Посадка растений"); }
@@ -737,7 +737,7 @@ void PlantController::on_water_clicked(MainWindowCore& window) {
         QMessageBox::information(&window, "Полив заблокирован", "Эта функция заблокирована, т.к. несет вред растениям.");
         return;
     }
-    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(&window, window.state(), window.state().model.current_selected_bed_)) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(window, window.state(), window.state().model.current_selected_bed_)) return;
     if (window.state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(&window, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
     const auto equipment_selection = select_single_use_equipment(
         &window, window.state().model.greenhouse_, "Watering_equipment", "Выбор системы полива");
@@ -761,7 +761,7 @@ void PlantController::on_water_clicked(MainWindowCore& window) {
         }
         window.log("Грядка полита.");
         window.log_business_action("Полив грядки; агроном: " + QString::fromStdString(window.state().model.current_selected_bed_->get_agronomist_name()), "Агроном");
-        MainWindowRuntimeSupport::register_agronomist_action(&window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
+        MainWindowRuntimeSupport::register_agronomist_action(window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
         window.refresh_all_views();
     } catch (const Greenhouse_exception& e) {
         if (selected_equipment) selected_equipment->turn_off();
@@ -771,7 +771,7 @@ void PlantController::on_water_clicked(MainWindowCore& window) {
 
 void PlantController::on_fertilize_clicked(MainWindowCore& window) {
     if (!window.state().model.current_selected_bed_) return;
-    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(&window, window.state(), window.state().model.current_selected_bed_)) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(window, window.state(), window.state().model.current_selected_bed_)) return;
     if (window.state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(&window, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
     const auto equipment_selection = select_single_use_equipment(
         &window, window.state().model.greenhouse_, "Fertilizer_equipment", "Выбор дозатора удобрений");
@@ -814,7 +814,7 @@ void PlantController::on_fertilize_clicked(MainWindowCore& window) {
         window.log(QString("Грядка удобрена: %1 растений, по %2 кг. Со склада списано %3 кг.")
             .arg(fertilizable_plants).arg(fertilizer_per_plant_kg,0,'f',2).arg(warehouse_fertilizer_required,0,'f',2));
         window.log_business_action(QString("Удобрение грядки; растений: %1; расход со склада: %2 кг; агроном: ").arg(fertilizable_plants).arg(warehouse_fertilizer_required) + QString::fromStdString(window.state().model.current_selected_bed_->get_agronomist_name()), "Агроном");
-        MainWindowRuntimeSupport::register_agronomist_action(&window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
+        MainWindowRuntimeSupport::register_agronomist_action(window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
         window.refresh_all_views();
     } catch (const Greenhouse_exception& e) {
         if (selected_equipment) selected_equipment->turn_off();
@@ -841,7 +841,7 @@ void PlantController::on_toggle_bed_light_clicked(MainWindowCore& window) {
 
 void PlantController::on_collect_to_storage_clicked(MainWindowCore& window) {
     if (!window.state().model.current_selected_bed_) return;
-    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(&window, window.state(), window.state().model.current_selected_bed_)) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(window, window.state(), window.state().model.current_selected_bed_)) return;
     if (window.state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(&window, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
 
     try {
@@ -853,7 +853,7 @@ void PlantController::on_collect_to_storage_clicked(MainWindowCore& window) {
         }
         window.log(QString("Собрано растений: %1.").arg(harvested));
         window.log_business_action(QString("Сбор урожая: %1 растений со грядки").arg(harvested), "Агроном");
-        MainWindowRuntimeSupport::register_agronomist_action(&window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
+        MainWindowRuntimeSupport::register_agronomist_action(window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
         window.refresh_all_views();
     } catch (const Storage_overflow_exception& e) {
         window.handle_exception(e, "Сбор урожая (склад переполнен)");
@@ -862,14 +862,14 @@ void PlantController::on_collect_to_storage_clicked(MainWindowCore& window) {
 
 void PlantController::on_remove_dead_clicked(MainWindowCore& window) {
     if (!window.state().model.current_selected_bed_) return;
-    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(&window, window.state(), window.state().model.current_selected_bed_)) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(window, window.state(), window.state().model.current_selected_bed_)) return;
     try {
         const auto removed = static_cast<int>(Bed_care_service{}.remove_dead(*window.state().model.current_selected_bed_,
             [&window](Plant*) { yield_from_dead_plant(window.state()); }));
         if (removed > 0) {
             window.log(QString("Собрано погибших растений: %1. Получено удобрения: %2 ед.").arg(removed).arg(removed * 0.25, 0, 'f', 2));
             window.log_business_action(QString("Удаление погибших растений: %1; получено удобрения: %2 ед.").arg(removed).arg(removed * 0.25, 0, 'f', 2), "Агроном");
-            MainWindowRuntimeSupport::register_agronomist_action(&window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
+            MainWindowRuntimeSupport::register_agronomist_action(window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
             window.refresh_all_views();
         }
     } catch (const Greenhouse_exception& e) {
@@ -880,7 +880,7 @@ void PlantController::on_remove_dead_clicked(MainWindowCore& window) {
 void PlantController::on_apply_soil_conditioner_clicked(MainWindowCore& window) {
     Bed* bed = window.state().model.current_selected_bed_;
     if (!bed) return;
-    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(&window, window.state(), bed)) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(window, window.state(), bed)) return;
     if (bed->get_agronomist_name().empty()) {
         QMessageBox::warning(&window, "Не назначен агроном", "Сначала назначьте агронома этой грядке.");
         return;
@@ -923,7 +923,7 @@ void PlantController::on_apply_soil_conditioner_clicked(MainWindowCore& window) 
         window.log(QString("Кислотность грядки обработана разовой дозой %1 кг. Новый pH: %2.")
             .arg(dose, 0, 'f', 2).arg(bed->get_soil_ph(), 0, 'f', 2));
         window.log_business_action("Разовая обработка кислотности грядки; агроном: " + QString::fromStdString(bed->get_agronomist_name()), "Агроном");
-        MainWindowRuntimeSupport::register_agronomist_action(&window, window.state(), bed->get_agronomist_name());
+        MainWindowRuntimeSupport::register_agronomist_action(window, window.state(), bed->get_agronomist_name());
         window.refresh_all_views();
         PersistenceController::save_current_data(window, false);
     } catch (const Greenhouse_exception& error) {
