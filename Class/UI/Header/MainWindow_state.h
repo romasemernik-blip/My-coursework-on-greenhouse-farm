@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <functional>
 
 #include "Class/Base/Header/Bed.h"
 #include "Class/Base/Header/Greenhouse.h"
@@ -78,7 +79,7 @@ struct MainWindowScheduleRecord {
 };
 
 struct MainWindowModelState {
-    std::unique_ptr<Greenhouse> greenhouse_;
+    Greenhouse* greenhouse_ = nullptr;
     File_manager file_manager_;
     std::vector<std::unique_ptr<Human>> humans_;
     Greenhouse_manager greenhouse_manager_;
@@ -103,7 +104,7 @@ struct MainWindowPathState {
     QString greenhouse_registry_path_;
 };
 
-struct MainWindowWidgetState {
+struct MainWindowCoreWidgets {
     QTabWidget* tab_widget_ = nullptr;
     QTreeWidget* tree_widget_ = nullptr;
     BedsWidget* beds_widget_ = nullptr;
@@ -113,6 +114,9 @@ struct MainWindowWidgetState {
     QLabel* operator_label_ = nullptr;
     QLabel* greenhouse_summary_label_ = nullptr;
     QLabel* storage_capacity_label_ = nullptr;
+};
+
+struct MainWindowPlantWidgets {
     QLabel* plant_visual_label_ = nullptr;
     QLabel* plant_details_label_ = nullptr;
     QPushButton* plant_collect_button_ = nullptr;
@@ -120,28 +124,43 @@ struct MainWindowWidgetState {
     QLabel* weather_visual_label_ = nullptr;
     QListWidget* plant_catalog_widget_ = nullptr;
     QLineEdit* plant_filter_ = nullptr;
+};
+
+struct MainWindowInventoryWidgets {
     QListWidget* equipment_list_widget_ = nullptr;
     QLineEdit* equipment_filter_ = nullptr;
     QListWidget* storage_list_widget_ = nullptr;
     QLineEdit* storage_filter_ = nullptr;
     QTabWidget* warehouses_tabs_ = nullptr;
+};
+
+struct MainWindowStaffWidgets {
     QTableWidget* operators_table_widget_ = nullptr;
     QLineEdit* operators_filter_ = nullptr;
     QTableWidget* agronomists_table_widget_ = nullptr;
     QLineEdit* agronomists_filter_ = nullptr;
+};
+
+struct MainWindowScheduleWidgets {
     QTableWidget* schedule_table_widget_ = nullptr;
     QLineEdit* schedule_filter_ = nullptr;
     QListWidget* procurement_list_widget_ = nullptr;
     QLineEdit* orders_filter_ = nullptr;
 };
 
+struct MainWindowWidgetState : MainWindowCoreWidgets,
+                               MainWindowPlantWidgets,
+                               MainWindowInventoryWidgets,
+                               MainWindowStaffWidgets,
+                               MainWindowScheduleWidgets {};
+
 struct MainWindowRuntimeState {
     Auto_save_manager auto_save_manager_;
     QTimer* game_timer_ = nullptr;
     double weather_timer_ = 0.0;
     std::vector<MainWindowProcurementOrder> procurement_orders_;
-    std::map<std::string, std::vector<qint64>> agronomist_action_times_;
-    std::map<std::string, qint64> agronomist_rest_until_;
+    std::map<std::string, std::vector<qint64>, std::less<>> agronomist_action_times_;
+    std::map<std::string, qint64, std::less<>> agronomist_rest_until_;
 };
 
 struct MainWindowState {

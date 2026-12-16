@@ -9,6 +9,7 @@
 #include <QPointF>
 #include <QRectF>
 #include <QString>
+#include "Class/Base/Header/Bed.h"
 
 namespace greenhouse_map_painter {
 inline void draw_floor(QPainter& painter, const QRectF& area) {
@@ -40,4 +41,35 @@ inline void draw_bed(QPainter& painter, const QRectF& rect,
     painter.setPen(Qt::white);
     painter.drawText(rect, Qt::AlignCenter, QString::number(static_cast<qulonglong>(index + 1)));
 }
+
+inline void draw_grid(QPainter& painter, const QRectF& area, double scale,
+                      double length, double width) {
+    painter.setPen(QPen(QColor("#d0dbd0"), 1, Qt::DotLine));
+    const auto draw_vertical = [&painter, &area, scale](double x) {
+        painter.drawLine(QPointF(area.left() + x * scale, area.top()),
+                         QPointF(area.left() + x * scale, area.bottom()));
+    };
+    const auto draw_horizontal = [&painter, &area, scale](double y) {
+        painter.drawLine(QPointF(area.left(), area.top() + y * scale),
+                         QPointF(area.right(), area.top() + y * scale));
+    };
+    for (std::size_t step = 1; static_cast<double>(step) * 0.5 < length; ++step)
+        draw_vertical(static_cast<double>(step) * 0.5);
+    for (std::size_t step = 1; static_cast<double>(step) * 0.5 < width; ++step)
+        draw_horizontal(static_cast<double>(step) * 0.5);
+}
+
+template <typename GreenhouseType, typename IsSelected>
+inline void draw_beds(QPainter& painter, const GreenhouseType& greenhouse,
+                      const QRectF& area, double scale, IsSelected is_selected) {
+    for (std::size_t index = 0; index < greenhouse.get_bed_count(); ++index) {
+        const Bed* bed = greenhouse.get_bed(index);
+        if (bed == nullptr) continue;
+        const QRectF bed_rect(area.left() + bed->get_position_x() * scale,
+                              area.top() + bed->get_position_y() * scale,
+                              bed->get_length() * scale, bed->get_width() * scale);
+        draw_bed(painter, bed_rect, index, is_selected(index, bed));
+    }
+}
+
 } // namespace greenhouse_map_painter

@@ -122,11 +122,10 @@ public slots:
     void recover_after_unhandled_error(const QString& message);
     void start_simulation_timer();
 
-protected:
+private:
     void closeEvent(QCloseEvent* event) override;
     void connect_ui_signals();
 
-private:
     std::function<bool()> recovery_callback_;
     bool recovery_in_progress_ = false;
 };

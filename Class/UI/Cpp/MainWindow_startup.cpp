@@ -332,8 +332,8 @@ bool ensure_shared_human_file(QWidget* parent, const MainWindowState& state,
 }
 
 void activate_greenhouse_directory(MainWindowState& state, const QString& directory) {
-    if (const std::string path = directory.toUtf8().toStdString();
-        !state.model.greenhouse_manager_.contains_directory(path)) {
+    const std::string path = directory.toUtf8().toStdString();
+    if (!state.model.greenhouse_manager_.contains_directory(path)) {
         const QString default_name = QFileInfo(directory).fileName().isEmpty()
             ? QString("Теплица") : QFileInfo(directory).fileName();
         state.model.greenhouse_manager_.add_greenhouse(default_name.toUtf8().toStdString(), path);

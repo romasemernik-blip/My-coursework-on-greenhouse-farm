@@ -58,25 +58,11 @@ protected:
         const double h = greenhouse->get_width() * scale;
         const QRectF area((width()-w)/2.0, 30.0+(available_h-h)/2.0, w, h);
         greenhouse_map_painter::draw_floor(painter, area);
-        painter.setPen(QPen(QColor("#d0dbd0"), 1, Qt::DotLine));
-        for (std::size_t step = 1; static_cast<double>(step) * 0.5 < greenhouse->get_length(); ++step) {
-            const double x = static_cast<double>(step) * 0.5;
-            painter.drawLine(QPointF(area.left() + x * scale, area.top()),
-                             QPointF(area.left() + x * scale, area.bottom()));
-        }
-        for (std::size_t step = 1; static_cast<double>(step) * 0.5 < greenhouse->get_width(); ++step) {
-            const double y = static_cast<double>(step) * 0.5;
-            painter.drawLine(QPointF(area.left(), area.top() + y * scale),
-                             QPointF(area.right(), area.top() + y * scale));
-        }
+        greenhouse_map_painter::draw_grid(painter, area, scale,
+            greenhouse->get_length(), greenhouse->get_width());
         const Bed* selected = selected_bed_getter_ ? selected_bed_getter_() : nullptr;
-        for (std::size_t i=0; i<greenhouse->get_bed_count(); ++i) {
-            const Bed* bed = greenhouse->get_bed(i);
-            if (!bed) continue;
-            QRectF r(area.left()+bed->get_position_x()*scale, area.top()+bed->get_position_y()*scale,
-                     bed->get_length()*scale, bed->get_width()*scale);
-            greenhouse_map_painter::draw_bed(painter, r, i, bed == selected);
-        }
+        greenhouse_map_painter::draw_beds(painter, *greenhouse, area, scale,
+            [selected](std::size_t, const Bed* bed) { return bed == selected; });
         painter.setPen(QColor("#35483a"));
         painter.drawText(QRectF(area.left(), area.bottom()+5, area.width(), 18), Qt::AlignCenter,
                          QString("%1 × %2 м").arg(greenhouse->get_length()).arg(greenhouse->get_width()));
