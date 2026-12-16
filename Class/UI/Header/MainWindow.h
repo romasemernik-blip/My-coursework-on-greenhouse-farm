@@ -71,6 +71,10 @@ protected:
     MainWindowState& state() noexcept { return state_; }
     const MainWindowState& state() const noexcept { return state_; }
 
+    // Callback принадлежит базовому классу: восстановление вызывается из MainWindowCore.
+    std::function<bool()> recovery_callback_;
+    bool recovery_in_progress_ = false;
+
 private:
     MainWindowState state_;
 };
@@ -122,6 +126,4 @@ private:
     void closeEvent(QCloseEvent* event) override;
     void connect_ui_signals();
 
-    std::function<bool()> recovery_callback_;
-    bool recovery_in_progress_ = false;
 };

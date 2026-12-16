@@ -851,11 +851,13 @@ bool MainWindow::create_initial_farm_without_files() {
         last.text().trimmed().toUtf8().toStdString(), middle.text().trimmed().toUtf8().toStdString(),
         static_cast<std::size_t>(birth.value()), "M", "Day", 5));
     try {
-        const std::string verified_operator = create_initial_admin_account(
-            state(), initial_people, login.text(), password.text(), capacity.value(), &file_error);
-        if (!activate_created_greenhouse(*this, state(), {dir, greenhouse_title,
+        if (const std::string verified_operator = create_initial_admin_account(
+                state(), initial_people, login.text(), password.text(), capacity.value(), &file_error);
+            !activate_created_greenhouse(*this, state(), {dir, greenhouse_title,
                 greenhouse_length.value(), greenhouse_width.value(), capacity.value(),
-                energy_limit, verified_operator, &file_error})) return false;
+                energy_limit, verified_operator, &file_error})) {
+            return false;
+        }
         return true;
     } catch (const Greenhouse_exception& error) {
         QMessageBox::warning(this, "Ошибка создания теплицы",

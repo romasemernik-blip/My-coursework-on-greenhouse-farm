@@ -278,7 +278,7 @@ bool has_duplicate_employee_name(const std::vector<std::unique_ptr<Human>>& huma
 
 
 bool confirm_current_operator_identity(MainWindow& window,
-        Authorization_manager& authorization, const std::string& full_name) {
+        const Authorization_manager& authorization, const std::string& full_name) {
     bool login_ok = false;
     const QString login = QInputDialog::getText(&window, "Подтверждение владельца теплицы",
         "Введите текущий логин этого оператора:", QLineEdit::Normal, QString(), &login_ok).trimmed();
@@ -294,7 +294,7 @@ bool confirm_current_operator_identity(MainWindow& window,
     return false;
 }
 
-bool save_operator_credentials(MainWindow& window, Authorization_manager& authorization,
+bool save_operator_credentials(MainWindow& window, const Authorization_manager& authorization,
         const std::string& old_full_name, const std::string& new_full_name,
         const std::string& new_login, const std::string& new_password) {
     if (!new_password.empty() && !main_window_validation::is_valid_password_text(
@@ -338,16 +338,19 @@ bool update_operator_account(MainWindow& window, MainWindowState& state,
     if (!operator_person) return true;
     Authorization_manager authorization(
         QDir(state.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
-    const bool is_current_operator =
-        QString::fromStdString(old_full_name) == state.model.current_operator_name_;
-    if (is_current_operator && !confirm_current_operator_identity(window, authorization, old_full_name))
+    if (const bool is_current_operator =
+            QString::fromStdString(old_full_name) == state.model.current_operator_name_;
+        is_current_operator && !confirm_current_operator_identity(window, authorization, old_full_name)) {
         return false;
+    }
     const std::string new_login = account_login
         ? account_login->text().trimmed().toUtf8().toStdString() : std::string();
-    const std::string new_password = account_password
-        ? account_password->text().toUtf8().toStdString() : std::string();
-    if (!save_operator_credentials(window, authorization, old_full_name, new_full_name,
-                                   new_login, new_password)) return false;
+    if (const std::string new_password = account_password
+            ? account_password->text().toUtf8().toStdString() : std::string();
+        !save_operator_credentials(window, authorization, old_full_name, new_full_name,
+                                   new_login, new_password)) {
+        return false;
+    }
     update_greenhouse_owner(state, old_full_name, new_full_name);
     return true;
 }
@@ -664,9 +667,11 @@ void MainWindow::on_edit_human_clicked(int human_index) {
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted) return;
     QString proposed_full_name;
-    const EmployeeEditData edit_data{human_index, person, operator_person, agronomist_person,
-        first, last, middle, birth, start_year, experience, access};
-    if (!validate_employee_edit(*this, state(), edit_data, &proposed_full_name)) return;
+    if (const EmployeeEditData edit_data{human_index, person, operator_person, agronomist_person,
+            first, last, middle, birth, start_year, experience, access};
+        !validate_employee_edit(*this, state(), edit_data, &proposed_full_name)) {
+        return;
+    }
     const std::string old_full_name = person->get_full_name();
     if (const std::string new_full_name = proposed_full_name.toUtf8().toStdString();
         operator_person && !update_operator_account(*this, state(), operator_person,
