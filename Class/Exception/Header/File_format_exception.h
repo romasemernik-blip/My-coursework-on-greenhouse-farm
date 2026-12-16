@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <sstream>
 #include <utility>
+#include <array>
 
 class File_format_exception : public Greenhouse_exception {
 private:
@@ -30,7 +31,7 @@ private:
                                     const std::string& details) {
         std::ostringstream os;
         std::string localized_details = details;
-        const std::pair<const char*, const char*> replacements[] = {
+        const std::array<std::pair<const char*, const char*>, 13> replacements = {{
             {"invalid value for key ", "недопустимое значение поля "},
             {"invalid value: ", "недопустимое значение: "},
             {"invalid numeric value: ", "недопустимое числовое значение: "},
@@ -44,11 +45,11 @@ private:
             {"Invalid human data: ", "Некорректные данные сотрудника: "},
             {"Human data is out of range: ", "Данные сотрудника вне допустимого диапазона: "},
             {"Error creating type: ", "Не удалось создать тип культуры: "}
-        };
-        for (const auto& replacement : replacements) {
-            const std::string prefix = replacement.first;
+        }};
+        for (const auto& [source_prefix, translated_prefix] : replacements) {
+            const std::string prefix = source_prefix;
             if (localized_details.rfind(prefix, 0) == 0) {
-                localized_details.replace(0, prefix.size(), replacement.second);
+                localized_details.replace(0, prefix.size(), translated_prefix);
                 break;
             }
         }

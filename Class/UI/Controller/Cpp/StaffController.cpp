@@ -5,6 +5,7 @@
 #include "Class/UI/Controller/Header/StaffController.h"
 #include "Class/UI/Controller/Header/PersistenceController.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
+#include "Class/Manager/Factory/Header/Human_factory.h"
 #include "Class/Manager/Authorization/Header/Authorization_manager.h"
 #include "Class/Exception/Header/All_exception.h"
 #include "Class/Inheritor/Human/Header/Agronomist.h"

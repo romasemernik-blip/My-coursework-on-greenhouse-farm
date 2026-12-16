@@ -1143,7 +1143,7 @@ void collect_mature_plant(MainWindowCore& window, MainWindowState& state, int pl
     const QString plant_type = QString::fromStdString(plant.get_type());
     try {
         Bed_care_service{}.collect_plant(*bed, static_cast<std::size_t>(plant_index),
-            state.model.storage_, 1.5, [](Plant*) {});
+            state.model.storage_, 1.5);
         window.log("Растение собрано и отправлено на склад.");
         window.log_business_action("Сбор отдельного растения «" + plant_type + "»");
         MainWindowRuntimeSupport::register_agronomist_action(window, state, bed->get_agronomist_name());
@@ -1267,10 +1267,9 @@ void MainWindowCore::handle_plant_care_action(Plant& plant, const QString& actio
         return;
     }
     try {
-        const bool completed = action == "water"
-            ? water_single_plant(*this, state(), *bed, plant)
-            : fertilize_single_plant(*this, state(), *bed, plant);
-        if (!completed) return;
+        if (const bool completed = action == "water"
+                ? water_single_plant(*this, state(), *bed, plant)
+                : fertilize_single_plant(*this, state(), *bed, plant); !completed) return;
         MainWindowRuntimeSupport::register_agronomist_action(*this, state(), bed->get_agronomist_name());
         refresh_all_views();
     } catch (const Greenhouse_exception& error) {
@@ -1362,8 +1361,7 @@ double current_greenhouse_light(const MainWindowState& state, double fallback) {
     for (std::size_t index = 0; index < greenhouse->get_equipment_count(); ++index) {
         const auto* sensor = dynamic_cast<const Light_sensor*>(greenhouse->get_equipment(index));
         if (!sensor) continue;
-        const double measured = sensor->get_last_value();
-        if (measured > 0.0) return measured;
+        if (const double measured = sensor->get_last_value(); measured > 0.0) return measured;
         break;
     }
     return fallback;

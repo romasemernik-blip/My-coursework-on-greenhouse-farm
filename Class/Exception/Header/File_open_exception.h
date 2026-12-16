@@ -1,6 +1,7 @@
 #pragma once
 #include "Class/Exception/Header/Greenhouse_exception.h"
 #include <string>
+#include <string_view>
 
 class File_open_exception : public Greenhouse_exception {
 private:
@@ -17,7 +18,7 @@ public:
     const std::string& mode() const noexcept { return mode_; }
 
 private:
-    static std::string make_message(const std::string& path, const std::string& mode) {
+    static std::string make_message(std::string_view path, std::string_view mode) {
         std::string action;
         if (mode == "writing") action = "записи";
         else if (mode == "reading") action = "чтения";
@@ -34,8 +35,8 @@ private:
             action = "текущая теплица отсутствует в реестре или не отмечена как активная";
         else if (mode == "save directory is missing or not writable")
             action = "папка сохранения отсутствует или недоступна для записи";
-        else action = mode;
+        else action = std::string(mode);
 
-        return "Не удалось выполнить операцию с файлом «" + path + "»: " + action + ".";
+        return "Не удалось выполнить операцию с файлом «" + std::string(path) + "»: " + action + ".";
     }
 };

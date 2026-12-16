@@ -45,7 +45,7 @@ int main(int argc, char* argv[]) {
             "qtbase_ru", QDir(QCoreApplication::applicationDirPath()).filePath("translations"));
     }
     if (qt_translation_loaded) {
-        app.installTranslator(&qt_translator);
+        QApplication::installTranslator(&qt_translator);
     } else {
         qWarning() << "Не найден файл русской локализации Qt. Проверьте наличие qtbase_ru.qm в каталоге переводов.";
     }

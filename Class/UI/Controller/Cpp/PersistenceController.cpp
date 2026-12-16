@@ -371,15 +371,16 @@ void add_compatible_equipment(const Greenhouse& greenhouse, const QString& requi
 }
 
 void update_effect_from_selected_equipment(const Greenhouse& greenhouse,
-        const QString& operation_type, QComboBox* equipment_box, QDoubleSpinBox* effect_spin) {
+        const QString& operation_type, const QComboBox* equipment_box, QDoubleSpinBox* effect_spin) {
     if (operation_type != "Fertilizer" && operation_type != "Watering") return;
     if (equipment_box->currentIndex() < 0) return;
     const int selected_index = equipment_box->currentData().toInt();
     if (selected_index < 0 || static_cast<std::size_t>(selected_index) >= greenhouse.get_equipment_count()) return;
     const Equipment* selected = greenhouse.get_equipment(static_cast<std::size_t>(selected_index));
     if (operation_type == "Fertilizer") {
-        const auto* dispenser = dynamic_cast<const Fertilizer_equipment*>(selected);
-        if (dispenser) effect_spin->setValue(dispenser->get_resource_consumption());
+        if (const auto* dispenser = dynamic_cast<const Fertilizer_equipment*>(selected)) {
+            effect_spin->setValue(dispenser->get_resource_consumption());
+        }
         return;
     }
     const auto* pump = dynamic_cast<const Watering_equipment*>(selected);
@@ -503,8 +504,9 @@ void update_schedule_energy_estimate(MainWindowState& state, ScheduleDialogContr
     if (!equipment) return;
     const QString operation_type = controls.type->currentData().toString();
     if (operation_type == "Fertilizer") {
-        const auto* dispenser = dynamic_cast<const Fertilizer_equipment*>(equipment);
-        if (dispenser) controls.effect->setValue(dispenser->get_resource_consumption());
+        if (const auto* dispenser = dynamic_cast<const Fertilizer_equipment*>(equipment)) {
+            controls.effect->setValue(dispenser->get_resource_consumption());
+        }
         return;
     }
     if (operation_type == "Watering") {

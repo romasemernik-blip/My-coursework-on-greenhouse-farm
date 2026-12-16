@@ -181,7 +181,7 @@ std::unique_ptr<Equipment> create_resource_equipment(const Equipment_record& rec
     return nullptr;
 }
 
-double default_spare_parts_for_type(const std::string& type) {
+double default_spare_parts_for_type(std::string_view type) {
     if (type == "Lighting" || type == "Soil_conditioner_equipment" || type == "CO2_regulator") return 2.0;
     if (type == "Air_conditioner") return 2.5;
     if (type == "CO2_generator") return 2.0;
