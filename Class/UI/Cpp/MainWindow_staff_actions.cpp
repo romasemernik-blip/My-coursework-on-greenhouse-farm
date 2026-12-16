@@ -370,9 +370,9 @@ bool validate_employee_edit(MainWindow& window, const MainWindowState& state, in
 }
 
 void persist_employee_profile(MainWindow& window, MainWindowState& state, Human* person,
-        Agronomist* agronomist_person, Operator* operator_person, QLineEdit* first,
-        QLineEdit* last, QLineEdit* middle, QComboBox* gender, QSpinBox* birth,
-        QSpinBox* start_year, QSpinBox* experience, QComboBox* shift, QSpinBox* access) {
+        Agronomist* agronomist_person, Operator* operator_person, const QLineEdit* first,
+        const QLineEdit* last, const QLineEdit* middle, const QComboBox* gender, const QSpinBox* birth,
+        const QSpinBox* start_year, const QSpinBox* experience, const QComboBox* shift, const QSpinBox* access) {
     person->set_first_name(first->text().trimmed().toUtf8().toStdString());
     person->set_last_name(last->text().trimmed().toUtf8().toStdString());
     person->set_middle_name(middle->text().trimmed().toUtf8().toStdString());

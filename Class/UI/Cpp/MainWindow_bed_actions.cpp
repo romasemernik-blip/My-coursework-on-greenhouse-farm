@@ -1,5 +1,8 @@
 #include "Class/UI/Header/MainWindow_ui_dependencies.h"
 #include "Class/UI/Header/MainWindow_runtime_support.h"
+#include "Class/UI/Header/Greenhouse_map_painter.h"
+
+#include <QObject>
 
 namespace {
 class GreenhousePlacementMap final : public QWidget {
@@ -223,7 +226,7 @@ bool create_bed_dialog(QWidget* parent, const Greenhouse& greenhouse,
     buttons->button(QDialogButtonBox::Ok)->setText("Создать грядку");
     buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     layout->addWidget(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, map]() {
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, map]() {
         if (!map->has_selection()) {
             QMessageBox::warning(&dialog, "Грядка не нарисована", "Нарисуйте грядку мышью на плане теплицы.");
             return;
@@ -235,7 +238,7 @@ bool create_bed_dialog(QWidget* parent, const Greenhouse& greenhouse,
         }
         dialog.accept();
     });
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted || !map->selection_valid()) return false;
     out_length = map->selected_bed_length();
     out_width = map->selected_bed_width();
@@ -268,10 +271,10 @@ int select_bed_for_removal(QWidget* parent, const Greenhouse& greenhouse) {
         selected_label->setText(QString("Выбрана грядка №%1").arg(index + 1));
         delete_button->setEnabled(true);
     });
-    connect(delete_button, &QPushButton::clicked, &selection_dialog, [&selection_dialog, &selected_bed_index]() {
+    QObject::connect(delete_button, &QPushButton::clicked, &selection_dialog, [&selection_dialog, &selected_bed_index]() {
         if (selected_bed_index >= 0) selection_dialog.accept();
     });
-    connect(cancel_button, &QPushButton::clicked, &selection_dialog, &QDialog::reject);
+    QObject::connect(cancel_button, &QPushButton::clicked, &selection_dialog, &QDialog::reject);
     if (selection_dialog.exec() != QDialog::Accepted || selected_bed_index < 0) return -1;
     return selected_bed_index;
 }
@@ -436,8 +439,8 @@ void MainWindow::on_plant_clicked(int slot_index) {
     form->addRow("Вместимость:", capacity_label);
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (agronomist_box->count() == 0) {
         QMessageBox::warning(this, "Нет агрономов", "Сначала наймите агронома.");
         return;
@@ -496,7 +499,7 @@ void MainWindow::on_water_clicked() {
     if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*this, state(), state().model.current_selected_bed_)) return;
     if (state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
     const auto equipment_selection = select_single_use_equipment(
-        this, state().model.greenhouse_, "Watering_equipment", "Выбор системы полива");
+        this, state().model.greenhouse_.get(), "Watering_equipment", "Выбор системы полива");
     if (equipment_selection.cancelled) return;
     Single_use_equipment* selected_equipment = equipment_selection.equipment;
     try {
@@ -530,7 +533,7 @@ void MainWindow::on_fertilize_clicked() {
     if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*this, state(), state().model.current_selected_bed_)) return;
     if (state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(this, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
     const auto equipment_selection = select_single_use_equipment(
-        this, state().model.greenhouse_, "Fertilizer_equipment", "Выбор дозатора удобрений");
+        this, state().model.greenhouse_.get(), "Fertilizer_equipment", "Выбор дозатора удобрений");
     if (equipment_selection.cancelled) return;
     Single_use_equipment* selected_equipment = equipment_selection.equipment;
     constexpr double fertilizer_per_plant_kg = 0.10;
