@@ -27,6 +27,7 @@
 #include "Class/Manager/Simulation/Header/Simulation_service.h"
 #include "Class/Manager/Factory/Header/Equipment_factory.h"
 #include "Class/Manager/Factory/Header/Human_factory.h"
+#include <QObject>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QPushButton>
@@ -828,8 +829,8 @@ bool StartupController::create_initial_farm_without_files(MainWindowCore& window
     form.addRow(&greenhouse_limits);
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     form.addRow(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     while (dialog.exec() == QDialog::Accepted) {
     if (!validate_initial_farm_form(&window,
             {first, last, login, password, password_confirm, greenhouse_name, birth})) continue;
@@ -1075,8 +1076,8 @@ void StartupController::on_create_greenhouse_clicked(MainWindowCore& window) {
     form->addRow("Энергетический лимит (100–1 000 000 ед.):", energy_spin);
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &details);
     form->addRow(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &details, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &details, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &details, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &details, &QDialog::reject);
     if (details.exec() != QDialog::Accepted) return;
     const QString name = name_edit->text().trimmed();
     if (name.isEmpty() || !QRegularExpression("^[А-Яа-яЁё0-9\\s-]+$").match(name).hasMatch()) {
@@ -1175,11 +1176,11 @@ void StartupController::on_switch_greenhouse_clicked(MainWindowCore& window) {
     buttons->addWidget(close_button);
     layout->addLayout(buttons);
 
-    connect(close_button, &QPushButton::clicked, &dialog, &QDialog::reject);
-    connect(delete_button, &QPushButton::clicked, &dialog, [&window, list, refresh_list]() {
+    QObject::connect(close_button, &QPushButton::clicked, &dialog, &QDialog::reject);
+    QObject::connect(delete_button, &QPushButton::clicked, &dialog, [&window, list, refresh_list]() {
         window.delete_greenhouse_from_catalog(list, refresh_list);
     });
-    connect(select_button, &QPushButton::clicked, &dialog, [&window, list, &dialog]() {
+    QObject::connect(select_button, &QPushButton::clicked, &dialog, [&window, list, &dialog]() {
         window.select_greenhouse_from_catalog(list, &dialog,
             [&window](const QString& directory) { return StartupController::load_source_folder(window, directory); },
             [&window](bool is_startup) { return StaffController::select_operator_dialog(window, is_startup); });

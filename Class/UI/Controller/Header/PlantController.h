@@ -6,6 +6,9 @@ class QTreeWidgetItem;
 
 class PlantController final {
 public:
+    static void show_selected_plant(MainWindowCore& window, int row);
+    static void collect_selected_plant(MainWindowCore& window);
+    static void remove_selected_plant(MainWindowCore& window);
     static void on_tree_item_clicked(MainWindowCore& window, QTreeWidgetItem* item, int column);
     static void on_add_bed_clicked(MainWindowCore& window);
     static void on_remove_bed_clicked(MainWindowCore& window);

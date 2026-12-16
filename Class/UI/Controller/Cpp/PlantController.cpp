@@ -90,6 +90,25 @@
 #include "Class/UI/Header/MainWindow.h"
 
 namespace {
+struct SelectedCatalogPlant {
+    Bed* bed = nullptr;
+    const Plant* plant = nullptr;
+    int plant_index = -1;
+};
+
+SelectedCatalogPlant selected_catalog_plant(MainWindowState& state) {
+    const auto* item = state.widgets.plant_catalog_widget_
+        ? state.widgets.plant_catalog_widget_->currentItem() : nullptr;
+    if (!state.model.greenhouse_ || !item) return {};
+    const int bed_index = item->data(Qt::UserRole).toInt();
+    const int plant_index = item->data(Qt::UserRole + 1).toInt();
+    if (bed_index < 0 || plant_index < 0 ||
+        static_cast<std::size_t>(bed_index) >= state.model.greenhouse_->get_bed_count()) return {};
+    Bed* bed = state.model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+    if (!bed || static_cast<std::size_t>(plant_index) >= bed->get_plant_count()) return {};
+    return {bed, bed->get_plant(static_cast<std::size_t>(plant_index)), plant_index};
+}
+
 class GreenhousePlacementMap final : public QWidget {
 public:
     explicit GreenhousePlacementMap(const Greenhouse& greenhouse, QWidget* parent = nullptr, bool interactive = true)
@@ -404,6 +423,138 @@ void yield_from_dead_plant(MainWindowState& state) {
 
 
 
+void PlantController::show_selected_plant(MainWindowCore& window, int row) {
+    if (window.state().model.greenhouse_ == nullptr || row < 0) return;
+    const QListWidgetItem* item = window.state().widgets.plant_catalog_widget_->item(row);
+    if (item == nullptr) return;
+    const int bed_index = item->data(Qt::UserRole).toInt();
+    const int plant_index = item->data(Qt::UserRole + 1).toInt();
+    if (bed_index < 0 || plant_index < 0 ||
+        static_cast<std::size_t>(bed_index) >= window.state().model.greenhouse_->get_bed_count()) return;
+    const Bed* bed = window.state().model.greenhouse_->get_bed(static_cast<std::size_t>(bed_index));
+    const Plant* plant = bed != nullptr && static_cast<std::size_t>(plant_index) < bed->get_plant_count()
+        ? bed->get_plant(static_cast<std::size_t>(plant_index)) : nullptr;
+    if (plant == nullptr) return;
+
+    QString plant_state;
+    if (plant->get_is_dead()) {
+        plant_state = "Сгнило";
+    } else if (plant->get_is_mature()) {
+        plant_state = "Взрослое растение — можно собрать";
+    } else {
+        plant_state = QString::fromStdString(growth_stage_to_string(plant->get_stage()));
+    }
+    const QString culture_name = QString::fromStdString(plant->get_type()).toHtmlEscaped();
+    const QString stage_name = QString::fromStdString(growth_stage_to_string(plant->get_stage())).toHtmlEscaped();
+    QString state_color = "#477da5";
+    if (plant->get_is_dead()) {
+        state_color = "#a64b45";
+    } else if (plant->get_is_mature()) {
+        state_color = "#347b4b";
+    }
+    const QString progress = QString::number(
+        std::clamp(plant->get_stage_progress() * 100.0, 0.0, 100.0), 'f', 1);
+    window.state().widgets.plant_details_label_->setText(QString(
+        "<div style='font-size:19px;font-weight:700;color:#203b2a'>%1</div>"
+        "<div style='margin:5px 0 12px;color:%2;font-weight:700'>● %3</div>"
+        "<table width='100%' cellspacing='7'>"
+        "<tr><td><b>Здоровье</b><br><span style='font-size:16px'>%4%</span></td><td><b>Высота</b><br><span style='font-size:16px'>%5 см</span></td><td><b>Прогресс стадии</b><br><span style='font-size:16px'>%6%</span></td></tr>"
+        "<tr><td colspan='3'><div style='height:8px;background:#dce8dc;border-radius:4px'><div style='height:8px;width:%6%;background:#5b9b68;border-radius:4px'></div></div></td></tr>"
+        "<tr><td><b>Стадия</b><br>%7</td><td><b>До созревания</b><br>%8 ч</td><td><b>Требование к воде</b><br>%9%</td></tr>"
+        "</table><hr style='border:0;border-top:1px solid #dce8dc'>"
+        "<b>Оптимальные условия выращивания</b><br>"
+        "Температура: %10 °C&nbsp;&nbsp; · &nbsp;&nbsp;Влажность: %11%<br>"
+        "Освещённость: %12%<br>Кислотность почвы (pH): %13&nbsp;&nbsp; · &nbsp;&nbsp;CO₂: %14 ppm<br>"
+        "Скорость роста: %15<br>Занимаемая площадь: %16 м²")
+        .arg(culture_name, state_color, plant_state)
+        .arg(plant->get_current_health(), 0, 'f', 1)
+        .arg(plant->get_height(), 0, 'f', 1).arg(progress).arg(stage_name)
+        .arg(plant->get_hours_until_mature(), 0, 'f', 1)
+        .arg(plant->get_water_requirement(), 0, 'f', 1)
+        .arg(plant->get_optimal_temperature(), 0, 'f', 1)
+        .arg(plant->get_optimal_humidity(), 0, 'f', 1)
+        .arg(plant->get_optimal_light_intensity(), 0, 'f', 1)
+        .arg(plant->get_optimal_ph(), 0, 'f', 1)
+        .arg(plant->get_optimal_co2(), 0, 'f', 0)
+        .arg(plant->get_culture_growth_speed(), 0, 'f', 2)
+        .arg(plant->get_occupied_area(), 0, 'f', 2));
+
+    if (window.state().widgets.plant_collect_button_ != nullptr) {
+        window.state().widgets.plant_collect_button_->setEnabled(plant->get_is_mature() && !plant->get_is_dead());
+    }
+    if (window.state().widgets.plant_remove_button_ != nullptr) {
+        window.state().widgets.plant_remove_button_->setEnabled(plant->get_is_dead());
+    }
+    const QString visual_id = QString::fromStdString(plant->get_visual_id());
+    QString suffix = "_begin.jpg";
+    if (plant->get_is_dead()) {
+        suffix = "_died.jpg";
+    } else if (plant->get_is_mature()) {
+        suffix = "_adult.jpg";
+    }
+    QString image_path = QDir(window.state().paths.current_save_folder_).filePath(
+        "visuals/plants/" + visual_id + "/" + visual_id + suffix);
+    if (!QFileInfo::exists(image_path)) {
+        image_path = QDir(QCoreApplication::applicationDirPath()).filePath(
+            "visuals/plants/" + visual_id + "/" + visual_id + suffix);
+    }
+    const QPixmap pixmap(image_path);
+    if (!pixmap.isNull()) {
+        window.state().widgets.plant_visual_label_->setPixmap(
+            pixmap.scaled(640, 480, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    } else {
+        window.state().widgets.plant_visual_label_->setPixmap(QPixmap());
+        window.state().widgets.plant_visual_label_->setText("Изображение растения не найдено");
+    }
+}
+
+void PlantController::collect_selected_plant(MainWindowCore& window) {
+    const SelectedCatalogPlant selected = selected_catalog_plant(window.state());
+    Bed* bed = selected.bed;
+    const Plant* plant = selected.plant;
+    const int plant_index = selected.plant_index;
+    if (!bed || !plant) return;
+    if (plant == nullptr || !plant->get_is_mature() || plant->get_is_dead()) return;
+    if (bed->get_agronomist_name().empty()) {
+        QMessageBox::warning(&window, "Не назначен агроном", "Назначьте агронома этой грядке перед сбором урожая.");
+        return;
+    }
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(window, window.state(), bed)) return;
+    const QString type = QString::fromStdString(plant->get_type());
+    try {
+        Bed_care_service{}.collect_plant(*bed, static_cast<std::size_t>(plant_index),
+            window.state().model.storage_, 1.5, [](Plant*) {
+                // The owning view refreshes after the batch operation.
+            });
+        window.log(QString("Собрано растение «%1» из вкладки «Растения».").arg(type));
+        window.log_business_action(QString("Сбор растения «%1» из карточки культуры").arg(type), "Агроном");
+        MainWindowRuntimeSupport::register_agronomist_action(window, window.state(), bed->get_agronomist_name());
+        window.refresh_all_views();
+        PersistenceController::save_current_data(window, false);
+    } catch (const Greenhouse_exception& error) {
+        window.handle_exception(error, "Сбор растения");
+    } catch (const std::filesystem::filesystem_error& error) {
+        window.handle_exception(error, "Сбор растения: ошибка пути");
+    }
+}
+
+void PlantController::remove_selected_plant(MainWindowCore& window) {
+    const SelectedCatalogPlant selected = selected_catalog_plant(window.state());
+    Bed* bed = selected.bed;
+    const Plant* plant = selected.plant;
+    const int plant_index = selected.plant_index;
+    if (!bed || !plant) return;
+    if (plant == nullptr || !plant->get_is_dead()) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(window, window.state(), bed)) return;
+    const QString type = QString::fromStdString(plant->get_type());
+    bed->remove_plant(static_cast<std::size_t>(plant_index));
+    window.log(QString("Сгнившее растение «%1» удалено из вкладки «Растения».").arg(type));
+    window.log_business_action(QString("Удаление сгнившего растения «%1» из карточки культуры").arg(type));
+    MainWindowRuntimeSupport::register_agronomist_action(window, window.state(), bed->get_agronomist_name());
+    window.refresh_all_views();
+    PersistenceController::save_current_data(window, false);
+}
+
 void PlantController::on_tree_item_clicked(MainWindowCore& window, QTreeWidgetItem* item, int column) {
     if (item && item->data(0, Qt::UserRole + 10).toString() == "greenhouse" && window.state().model.greenhouse_) {
         if (window.state().widgets.tab_widget_) window.state().widgets.tab_widget_->setCurrentIndex(0);
@@ -476,7 +627,7 @@ void PlantController::on_remove_bed_clicked(MainWindowCore& window) {
 }
 
 void PlantController::on_plant_clicked(MainWindowCore& window, int slot_index) {
-    Bed* selected_bed = window.state().model.current_selected_bed_;
+    const Bed* selected_bed = window.state().model.current_selected_bed_;
     if (!selected_bed) return;
     Planting_service planting_service;
     constexpr double plant_cell_area = Planting_service::plant_footprint_area;
@@ -549,7 +700,7 @@ void PlantController::on_plant_clicked(MainWindowCore& window, int slot_index) {
             slot_index < 0 ? 0u : static_cast<std::size_t>(slot_index));
         window.log(QString("Посажено %1 растений культуры «%2». Агроном: %3.").arg(count).arg(crop_box->currentText()).arg(agronomist_box->currentText()));
         window.log_business_action(QString("Посадка: %1 растений культуры «%2», агроном: %3").arg(count).arg(crop_box->currentText()).arg(agronomist_box->currentText()), "Агроном");
-        MainWindowRuntimeSupport::register_agronomist_action(*&window, window.state(), agronomist_box->currentText().toUtf8().toStdString());
+        MainWindowRuntimeSupport::register_agronomist_action(&window, window.state(), agronomist_box->currentText().toUtf8().toStdString());
         window.refresh_all_views();
         PersistenceController::save_current_data(window, false);
     } catch (const Greenhouse_exception& e) { window.handle_exception(e, "Посадка растений"); }
@@ -586,7 +737,7 @@ void PlantController::on_water_clicked(MainWindowCore& window) {
         QMessageBox::information(&window, "Полив заблокирован", "Эта функция заблокирована, т.к. несет вред растениям.");
         return;
     }
-    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*&window, window.state(), window.state().model.current_selected_bed_)) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(&window, window.state(), window.state().model.current_selected_bed_)) return;
     if (window.state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(&window, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
     const auto equipment_selection = select_single_use_equipment(
         &window, window.state().model.greenhouse_, "Watering_equipment", "Выбор системы полива");
@@ -610,7 +761,7 @@ void PlantController::on_water_clicked(MainWindowCore& window) {
         }
         window.log("Грядка полита.");
         window.log_business_action("Полив грядки; агроном: " + QString::fromStdString(window.state().model.current_selected_bed_->get_agronomist_name()), "Агроном");
-        MainWindowRuntimeSupport::register_agronomist_action(*&window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
+        MainWindowRuntimeSupport::register_agronomist_action(&window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
         window.refresh_all_views();
     } catch (const Greenhouse_exception& e) {
         if (selected_equipment) selected_equipment->turn_off();
@@ -620,7 +771,7 @@ void PlantController::on_water_clicked(MainWindowCore& window) {
 
 void PlantController::on_fertilize_clicked(MainWindowCore& window) {
     if (!window.state().model.current_selected_bed_) return;
-    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*&window, window.state(), window.state().model.current_selected_bed_)) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(&window, window.state(), window.state().model.current_selected_bed_)) return;
     if (window.state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(&window, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
     const auto equipment_selection = select_single_use_equipment(
         &window, window.state().model.greenhouse_, "Fertilizer_equipment", "Выбор дозатора удобрений");
@@ -663,7 +814,7 @@ void PlantController::on_fertilize_clicked(MainWindowCore& window) {
         window.log(QString("Грядка удобрена: %1 растений, по %2 кг. Со склада списано %3 кг.")
             .arg(fertilizable_plants).arg(fertilizer_per_plant_kg,0,'f',2).arg(warehouse_fertilizer_required,0,'f',2));
         window.log_business_action(QString("Удобрение грядки; растений: %1; расход со склада: %2 кг; агроном: ").arg(fertilizable_plants).arg(warehouse_fertilizer_required) + QString::fromStdString(window.state().model.current_selected_bed_->get_agronomist_name()), "Агроном");
-        MainWindowRuntimeSupport::register_agronomist_action(*&window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
+        MainWindowRuntimeSupport::register_agronomist_action(&window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
         window.refresh_all_views();
     } catch (const Greenhouse_exception& e) {
         if (selected_equipment) selected_equipment->turn_off();
@@ -690,7 +841,7 @@ void PlantController::on_toggle_bed_light_clicked(MainWindowCore& window) {
 
 void PlantController::on_collect_to_storage_clicked(MainWindowCore& window) {
     if (!window.state().model.current_selected_bed_) return;
-    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*&window, window.state(), window.state().model.current_selected_bed_)) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(&window, window.state(), window.state().model.current_selected_bed_)) return;
     if (window.state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(&window, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
 
     try {
@@ -702,7 +853,7 @@ void PlantController::on_collect_to_storage_clicked(MainWindowCore& window) {
         }
         window.log(QString("Собрано растений: %1.").arg(harvested));
         window.log_business_action(QString("Сбор урожая: %1 растений со грядки").arg(harvested), "Агроном");
-        MainWindowRuntimeSupport::register_agronomist_action(*&window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
+        MainWindowRuntimeSupport::register_agronomist_action(&window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
         window.refresh_all_views();
     } catch (const Storage_overflow_exception& e) {
         window.handle_exception(e, "Сбор урожая (склад переполнен)");
@@ -711,14 +862,14 @@ void PlantController::on_collect_to_storage_clicked(MainWindowCore& window) {
 
 void PlantController::on_remove_dead_clicked(MainWindowCore& window) {
     if (!window.state().model.current_selected_bed_) return;
-    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*&window, window.state(), window.state().model.current_selected_bed_)) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(&window, window.state(), window.state().model.current_selected_bed_)) return;
     try {
         const auto removed = static_cast<int>(Bed_care_service{}.remove_dead(*window.state().model.current_selected_bed_,
             [&window](Plant*) { yield_from_dead_plant(window.state()); }));
         if (removed > 0) {
             window.log(QString("Собрано погибших растений: %1. Получено удобрения: %2 ед.").arg(removed).arg(removed * 0.25, 0, 'f', 2));
             window.log_business_action(QString("Удаление погибших растений: %1; получено удобрения: %2 ед.").arg(removed).arg(removed * 0.25, 0, 'f', 2), "Агроном");
-            MainWindowRuntimeSupport::register_agronomist_action(*&window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
+            MainWindowRuntimeSupport::register_agronomist_action(&window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
             window.refresh_all_views();
         }
     } catch (const Greenhouse_exception& e) {
@@ -729,7 +880,7 @@ void PlantController::on_remove_dead_clicked(MainWindowCore& window) {
 void PlantController::on_apply_soil_conditioner_clicked(MainWindowCore& window) {
     Bed* bed = window.state().model.current_selected_bed_;
     if (!bed) return;
-    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(*&window, window.state(), bed)) return;
+    if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(&window, window.state(), bed)) return;
     if (bed->get_agronomist_name().empty()) {
         QMessageBox::warning(&window, "Не назначен агроном", "Сначала назначьте агронома этой грядке.");
         return;
@@ -772,7 +923,7 @@ void PlantController::on_apply_soil_conditioner_clicked(MainWindowCore& window) 
         window.log(QString("Кислотность грядки обработана разовой дозой %1 кг. Новый pH: %2.")
             .arg(dose, 0, 'f', 2).arg(bed->get_soil_ph(), 0, 'f', 2));
         window.log_business_action("Разовая обработка кислотности грядки; агроном: " + QString::fromStdString(bed->get_agronomist_name()), "Агроном");
-        MainWindowRuntimeSupport::register_agronomist_action(*&window, window.state(), bed->get_agronomist_name());
+        MainWindowRuntimeSupport::register_agronomist_action(&window, window.state(), bed->get_agronomist_name());
         window.refresh_all_views();
         PersistenceController::save_current_data(window, false);
     } catch (const Greenhouse_exception& error) {

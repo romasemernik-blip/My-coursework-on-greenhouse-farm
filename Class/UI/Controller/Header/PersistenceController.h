@@ -3,7 +3,6 @@
 #include "Class/UI/Header/MainWindow_state.h"
 
 class MainWindowCore;
-class MainWindowCore;
 class QString;
 class QTreeWidgetItem;
 

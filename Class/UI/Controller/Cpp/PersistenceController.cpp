@@ -28,6 +28,7 @@
 #include "Class/Manager/Simulation/Header/Simulation_service.h"
 #include "Class/Manager/Factory/Header/Equipment_factory.h"
 #include "Class/Manager/Factory/Header/Human_factory.h"
+#include <QObject>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QPushButton>
@@ -554,18 +555,18 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
         populate_equipment_options(*window.state().model.greenhouse_, equipment_box, type_box, effect_spin, form);
         update_energy_estimate();
     };
-    connect(type_box, QOverload<int>::of(&QComboBox::currentIndexChanged),
+    QObject::connect(type_box, QOverload<int>::of(&QComboBox::currentIndexChanged),
             &dialog, [update_equipment_options](int) { update_equipment_options(); });
     update_equipment_options();
-    connect(bed_box, QOverload<int>::of(&QComboBox::currentIndexChanged), &dialog, [update_energy_estimate](int) { update_energy_estimate(); });
-    connect(equipment_box, QOverload<int>::of(&QComboBox::currentIndexChanged), &dialog, [update_energy_estimate](int) { update_energy_estimate(); });
+    QObject::connect(bed_box, QOverload<int>::of(&QComboBox::currentIndexChanged), &dialog, [update_energy_estimate](int) { update_energy_estimate(); });
+    QObject::connect(equipment_box, QOverload<int>::of(&QComboBox::currentIndexChanged), &dialog, [update_energy_estimate](int) { update_energy_estimate(); });
 
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     buttons->button(QDialogButtonBox::Ok)->setText("Создать операцию");
     buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     form->addRow(buttons);
 
-    connect(buttons, &QDialogButtonBox::accepted, &dialog,
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog,
             [&dialog, name_edit, interval_spin, first_run_spin]() {
         if (name_edit->text().trimmed().isEmpty()) {
             QMessageBox::warning(&dialog, "Не указано название", "Введите название операции.");
@@ -578,7 +579,7 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
         }
         dialog.accept();
     });
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
 
     if (dialog.exec() != QDialog::Accepted) return;
 

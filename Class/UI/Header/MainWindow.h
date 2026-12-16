@@ -8,6 +8,7 @@
 #include <functional>
 #include <memory>
 #include <exception>
+#include <utility>
 
 #include "Class/Base/Header/Plant.h"
 #include "Class/Exception/Header/All_exception.h"
@@ -46,23 +47,18 @@ public:
         int bed_index, int equipment_index, double effect, double energy_cost);
     void create_resource_order();
     void save_schedule_operation(const ScheduleOperationConfig& operation);
-    void show_selected_plant(int row);
-    void collect_selected_plant();
-    void remove_selected_plant();
     void create_warehouse();
     void setup_ui();
-    void refresh_weather_visual();
-    bool restore_checkpoint_after_error() const;
     void handle_exception(const std::exception& error, const QString& action_name);
     void log(const QString& message);
     void log_business_action(const QString& action, const QString& role = QString());
 
 
-    void delete_greenhouse_from_catalog(const QListWidget* list,
-        const std::function<void()>& refresh_list);
+    template <typename RefreshList>
+    void delete_greenhouse_from_catalog(const QListWidget* list, RefreshList&& refresh_list);
+    template <typename LoadFolder, typename SelectOperator>
     void select_greenhouse_from_catalog(const QListWidget* list, QDialog* dialog,
-        const std::function<bool(const QString&)>& load_folder,
-        const std::function<bool(bool)>& select_operator);
+        LoadFolder&& load_folder, SelectOperator&& select_operator);
 
 protected:
     MainWindowState& state() noexcept { return state_; }
@@ -109,3 +105,5 @@ private:
     void connect_ui_signals();
 
 };
+
+#include "Class/UI/Header/MainWindow_greenhouse_actions.inl"

@@ -27,6 +27,7 @@
 #include "Class/Manager/Simulation/Header/Simulation_service.h"
 #include "Class/Manager/Factory/Header/Equipment_factory.h"
 #include "Class/Manager/Factory/Header/Human_factory.h"
+#include <QObject>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QPushButton>
@@ -1196,7 +1197,7 @@ void StaffController::on_add_human_clicked(MainWindowCore& window) {
 
     if (dialog.exec() != QDialog::Accepted) return;
 
-    persist_new_employee(*&window, window.state(), {current_user_is_admin, role_box, first_name,
+    persist_new_employee(&window, window.state(), {current_user_is_admin, role_box, first_name,
         last_name, middle_name, gender_box, shift_box, access_level, birth_year,
         start_year, experience, login_edit, password_edit});
 }
@@ -1259,27 +1260,27 @@ void StaffController::on_edit_human_clicked(MainWindowCore& window, int human_in
     }
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, birth]() {
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, birth]() {
         if (birth->value() < 1950 || birth->value() > QDate::currentDate().year() - 18) {
             QMessageBox::warning(&dialog, "Неверный год рождения", QString("Введите год от 1950 до %1. Исправьте значение вручную.").arg(QDate::currentDate().year() - 18));
             birth->setFocus(); return;
         }
         dialog.accept();
     });
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted) return;
     QString proposed_full_name;
     if (const EmployeeEditData edit_data{human_index, person, operator_person, agronomist_person,
             first, last, middle, birth, start_year, experience, access};
-        !validate_employee_edit(*&window, window.state(), edit_data, &proposed_full_name)) {
+        !validate_employee_edit(&window, window.state(), edit_data, &proposed_full_name)) {
         return;
     }
     const std::string old_full_name = person->get_full_name();
     if (const std::string new_full_name = proposed_full_name.toUtf8().toStdString();
-        operator_person && !update_operator_account(*&window, window.state(), operator_person,
+        operator_person && !update_operator_account(&window, window.state(), operator_person,
             account_login, account_password, old_full_name, new_full_name)) return;
     const std::string new_full_name = proposed_full_name.toUtf8().toStdString();
-    persist_employee_profile(*&window, window.state(), {person, agronomist_person, operator_person,
+    persist_employee_profile(&window, window.state(), {person, agronomist_person, operator_person,
         first, last, middle, gender, birth, start_year, experience, shift, access});
 }
 

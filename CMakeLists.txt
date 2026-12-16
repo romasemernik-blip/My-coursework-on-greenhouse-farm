@@ -115,12 +115,7 @@ set(SOURCES
     Class/UI/Controller/Cpp/PlantController.cpp
     Class/UI/Controller/Cpp/PersistenceController.cpp
     Class/UI/Cpp/MainWindow_ui.cpp
-    Class/UI/Cpp/MainWindow_runtime_actions.cpp
-    Class/UI/Cpp/MainWindow_bed_actions.cpp
-    Class/UI/Cpp/MainWindow_equipment_actions.cpp
-    Class/UI/Cpp/MainWindow_staff_actions.cpp
     Class/UI/Cpp/MainWindow_schedule_actions.cpp
-    Class/UI/Cpp/MainWindow_greenhouse_actions.cpp
     Class/UI/Cpp/MainWindow_data.cpp
     Class/UI/Cpp/MainWindow_views.cpp
     Class/UI/Cpp/MainWindow_persistence.cpp

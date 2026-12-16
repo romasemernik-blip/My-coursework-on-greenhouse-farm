@@ -1,110 +1,16 @@
-#include "Class/UI/Header/Qt_owned_factory.h"
-#include "Class/UI/Header/MainWindow.h"
-#include "Class/Manager/File_manager/Header/Storage_loader.h"
-#include "Class/Manager/File_manager/Header/Human_loader.h"
-#include "Class/Exception/Header/All_exception.h"
-#include "Class/Inheritor/Weather/Header/Clear.h"
-#include "Class/Inheritor/Weather/Header/Rain.h"
-#include "Class/Inheritor/Weather/Header/Storm.h"
-#include "Class/Inheritor/Weather/Header/Snow.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
-#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Fertilizer_Equipment.h"
-#include "Class/Inheritor/Operation/Header/Auto_Operation.h"
-#include "Class/Inheritor/Human/Header/Agronomist.h"
-#include "Class/Inheritor/Human/Header/Operator.h"
-#include "Class/Manager/Authorization/Header/Authorization_manager.h"
-#include "Class/Manager/Visual_loader/Header/Visual_asset_loader.h"
-#include "Class/Manager/Planting/Header/Planting_service.h"
-#include "Class/Manager/Equipment_service/Header/Equipment_repair_service.h"
-#include "Class/Manager/Bed_care/Header/Bed_care_service.h"
-#include "Class/Manager/Bed_management/Header/Bed_management_service.h"
-#include "Class/Manager/Simulation/Header/Simulation_service.h"
-#include "Class/Manager/Factory/Header/Equipment_factory.h"
-#include "Class/Manager/Factory/Header/Human_factory.h"
+#pragma once
 
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QPushButton>
-#include <QComboBox>
-#include <QMap>
-#include <QFileDialog>
-#include <QMessageBox>
-#include <QSplitter>
-#include <QInputDialog>
 #include <QDialog>
-#include <QDialogButtonBox>
-#include <QFormLayout>
-#include <QLineEdit>
-#include <QRegularExpression>
-#include <QRegularExpressionValidator>
-#include <QSpinBox>
-#include <QDoubleSpinBox>
-#include <QDate>
-#include <QFileInfo>
-#include <QFile>
-#include <QSaveFile>
-#include <QLabel>
-#include <QPixmap>
-#include <QMenu>
-#include <QTableWidgetItem>
-#include <QHeaderView>
-#include <QTimer>
-#include <QCloseEvent>
-#include <cmath>
-#include <QDateTime>
-#include <QCoreApplication>
-#include <QStandardPaths>
-#include <QDir>
-#include <QDebug>
-#include <QColor>
-#include <QFont>
-#include <fstream>
-#include <filesystem>
-#include <algorithm>
-#include <random>
-#include <stdexcept>
-#include <QStringList>
-#include <QTextStream>
+#include <QListWidget>
+#include <QListWidgetItem>
+#include <QMessageBox>
+#include <QString>
+#include <cstddef>
+#include <utility>
 
-namespace {
-bool write_empty_greenhouse_files(const QString& directory, const QString& name,
-                                  double length, double width, double height, double energy) {
-    const auto write_file = [&directory](const QString& file_name, const QByteArray& data) {
-        if (QSaveFile file(QDir(directory).filePath(file_name));
-            !file.open(QIODevice::WriteOnly | QIODevice::Text) ||
-            file.write(data) != data.size() || !file.commit()) {
-            file.cancelWriting();
-            return false;
-        }
-        return true;
-    };
-    const QString progress = QString(
-        "[TIME]\ntotal_hours=0\nspeed=1\n\n[GREENHOUSE]\nname=%1\nlength=%2\nwidth=%3\nheight=%4\nmax_energy=%5\ncurrent_energy=%5\n\n[STORAGE]\ncapacity=500\n")
-        .arg(name).arg(length, 0, 'f', 1).arg(width, 0, 'f', 1)
-        .arg(height, 0, 'f', 1).arg(energy, 0, 'f', 1);
-    const QString config = QString("name=%1\nlength=%2\nwidth=%3\nheight=%4\nmax_energy=%5\n")
-        .arg(name).arg(length, 0, 'f', 1).arg(width, 0, 'f', 1)
-        .arg(height, 0, 'f', 1).arg(energy, 0, 'f', 1);
-    return write_file("beds.txt", QByteArray{}) &&
-        write_file("equipment.txt", QByteArray{}) &&
-        write_file("progress.txt", progress.toUtf8()) &&
-        write_file("schedule.txt", "GREENHOUSE_SCHEDULE_V1\n") &&
-        write_file("greenhouse.txt", config.toUtf8()) &&
-        write_file("farm_state.txt", "capacity=500\ntotal_hours=0\nspeed=1\nwarehouse_count=0\norder_count=0\n");
-}
-}
-
-
-
-
-
+template <typename RefreshList>
 void MainWindowCore::delete_greenhouse_from_catalog(
-        const QListWidget* list, const std::function<void()>& refresh_list) {
+        const QListWidget* list, RefreshList&& refresh_list) {
     const QListWidgetItem* item = list != nullptr ? list->currentItem() : nullptr;
     if (item == nullptr) {
         QMessageBox::information(this, "Каталог теплиц", "Сначала выберите теплицу.");
@@ -138,10 +44,10 @@ void MainWindowCore::delete_greenhouse_from_catalog(
     refresh_list();
 }
 
+template <typename LoadFolder, typename SelectOperator>
 void MainWindowCore::select_greenhouse_from_catalog(
         const QListWidget* list, QDialog* dialog,
-        const std::function<bool(const QString&)>& load_folder,
-        const std::function<bool(bool)>& select_operator) {
+        LoadFolder&& load_folder, SelectOperator&& select_operator) {
     const QListWidgetItem* item = list != nullptr ? list->currentItem() : nullptr;
     if (item == nullptr) {
         QMessageBox::information(this, "Каталог теплиц", "Сначала выберите теплицу.");
@@ -187,6 +93,3 @@ void MainWindowCore::select_greenhouse_from_catalog(
     }
     dialog->accept();
 }
-
-
-

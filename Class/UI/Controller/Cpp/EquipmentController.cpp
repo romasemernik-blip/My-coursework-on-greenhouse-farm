@@ -28,6 +28,7 @@
 #include "Class/Manager/Factory/Header/Equipment_factory.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Solar_panel.h"
 #include "Class/Manager/Factory/Header/Human_factory.h"
+#include <QObject>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QPushButton>
@@ -205,7 +206,7 @@ void EquipmentController::on_add_equipment_clicked(MainWindowCore& window) {
         generation_spin->setVisible(solar);
         if (QWidget* label = form->labelForField(generation_spin)) label->setVisible(solar);
     };
-    connect(type_box, QOverload<int>::of(&QComboBox::currentIndexChanged),
+    QObject::connect(type_box, QOverload<int>::of(&QComboBox::currentIndexChanged),
             &dialog, [update_parameter_fields](int) { update_parameter_fields(); });
     update_parameter_fields();
 
@@ -215,7 +216,7 @@ void EquipmentController::on_add_equipment_clicked(MainWindowCore& window) {
     buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     form->addRow(buttons);
 
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, name_edit]() {
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, name_edit]() {
         if (name_edit->text().trimmed().isEmpty()) {
             QMessageBox::warning(&dialog, "Не указано название",
                                  "Введите название оборудования.");
@@ -224,7 +225,7 @@ void EquipmentController::on_add_equipment_clicked(MainWindowCore& window) {
         }
         dialog.accept();
     });
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
 
     if (dialog.exec() != QDialog::Accepted) {
         return;
@@ -294,8 +295,8 @@ void EquipmentController::on_repair_equipment_clicked(MainWindowCore& window) {
     layout->addWidget(list);
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     layout->addWidget(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted) return;
     const QStringList selected = checked_repair_agronomists(*list);
     if (selected.isEmpty()) {
