@@ -553,7 +553,7 @@ void MainWindowCore::setup_ui() {
     state().widgets.operators_table_widget_->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
     state().widgets.operators_table_widget_->setColumnWidth(0, 280);
     state().widgets.operators_table_widget_->setColumnWidth(1, 72);
-    state().widgets.operators_table_widget_->setColumnWidth(2, 235);
+    state().widgets.operators_table_widget_->setColumnWidth(2, 250);
     state().widgets.operators_table_widget_->setMinimumHeight(145);
     state().widgets.operators_table_widget_->setMaximumHeight(270);
     state().widgets.operators_table_widget_->setWordWrap(true);
@@ -581,7 +581,7 @@ void MainWindowCore::setup_ui() {
     state().widgets.agronomists_table_widget_->setColumnWidth(1, 68);
     state().widgets.agronomists_table_widget_->setColumnWidth(2, 72);
     state().widgets.agronomists_table_widget_->setColumnWidth(3, 110);
-    state().widgets.agronomists_table_widget_->setColumnWidth(5, 190);
+    state().widgets.agronomists_table_widget_->setColumnWidth(5, 250);
     state().widgets.agronomists_table_widget_->setMinimumHeight(260);
     state().widgets.agronomists_table_widget_->setWordWrap(true);
     state().widgets.agronomists_table_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);

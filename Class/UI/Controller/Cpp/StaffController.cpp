@@ -314,10 +314,15 @@ bool validate_operator_form(QWidget* parent, const QLineEdit* login,
     return false;
 }
 
+int latest_allowed_birth_year() {
+    return QDate::currentDate().year() - 18;
+}
+
 bool validate_birth_year(QWidget* parent, const QSpinBox* birth) {
-    if (birth->value() >= 1950 && birth->value() <= QDate::currentDate().year() - 18) return true;
+    const int latest_year = latest_allowed_birth_year();
+    if (birth->value() >= 1950 && birth->value() <= latest_year) return true;
     QMessageBox::warning(parent, "Неверный год рождения",
-        QString("Введите год от 1950 до %1.").arg(QDate::currentDate().year() - 18));
+        QString("Введите год от 1950 до %1 включительно. В этом году сотруднику должно исполниться не менее 18 лет.").arg(latest_year));
     return false;
 }
 
@@ -728,7 +733,9 @@ void StaffController::on_add_human_clicked(MainWindowCore& window) {
     middle_name->setValidator(make_parent_owned<QRegularExpressionValidator>(russian_text, middle_name));
     auto* birth_year = make_parent_owned<QSpinBox>(&dialog);
     birth_year->setRange(1, 9999);
-    birth_year->setValue(1990);
+    birth_year->setValue(std::min(1990, latest_allowed_birth_year()));
+    birth_year->setToolTip(QString("Допустимый год: 1950–%1 (не менее 18 лет по текущему календарному году).")
+        .arg(latest_allowed_birth_year()));
     auto* gender_box = make_parent_owned<QComboBox>(&dialog);
     gender_box->addItem("Мужской", "M");
     gender_box->addItem("Женский", "F");
@@ -822,6 +829,8 @@ void StaffController::on_edit_human_clicked(MainWindowCore& window, int human_in
     const auto* russian_name_validator = make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[А-Яа-яЁё\\s-]*$"), &dialog);
     first->setValidator(russian_name_validator); last->setValidator(russian_name_validator); middle->setValidator(russian_name_validator);
     auto* birth = make_parent_owned<QSpinBox>(&dialog); birth->setRange(1, 9999); birth->setValue(static_cast<int>(person->get_birth_date()));
+    birth->setToolTip(QString("Допустимый год: 1950–%1 (не менее 18 лет по текущему календарному году).")
+        .arg(latest_allowed_birth_year()));
     auto* gender = make_parent_owned<QComboBox>(&dialog); gender->addItem("Мужской", "M"); gender->addItem("Женский", "F"); gender->setCurrentIndex(person->get_gender() == "F" ? 1 : 0);
     form->addRow("Имя:", first);
     form->addRow("Фамилия:", last);
@@ -864,8 +873,8 @@ void StaffController::on_edit_human_clicked(MainWindowCore& window, int human_in
     buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     form->addRow(buttons);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, birth]() {
-        if (birth->value() < 1950 || birth->value() > QDate::currentDate().year() - 18) {
-            QMessageBox::warning(&dialog, "Неверный год рождения", QString("Введите год от 1950 до %1. Исправьте значение вручную.").arg(QDate::currentDate().year() - 18));
+        if (birth->value() < 1950 || birth->value() > latest_allowed_birth_year()) {
+            QMessageBox::warning(&dialog, "Неверный год рождения", QString("Введите год от 1950 до %1 включительно. Исправьте значение вручную.").arg(latest_allowed_birth_year()));
             birth->setFocus(); return;
         }
         dialog.accept();

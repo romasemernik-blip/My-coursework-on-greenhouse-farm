@@ -756,7 +756,9 @@ bool StartupController::create_initial_farm_without_files(MainWindowCore& window
     // Как и в форме добавления персонала, не ограничиваем ввод диапазоном:
     // неверное значение должно быть явно отклонено с сообщением, а не исправлено Qt.
     birth.setRange(1, 9999);
-    birth.setValue(1985);
+    birth.setValue(std::min(1985, QDate::currentDate().year() - 18));
+    birth.setToolTip(QString("Допустимый год: 1950–%1 (не менее 18 лет по текущему календарному году).")
+        .arg(QDate::currentDate().year() - 18));
     QDoubleSpinBox capacity;
     capacity.setRange(1.0, 1000000.0); capacity.setDecimals(1); capacity.setValue(1000.0); capacity.setSuffix(" кг");
     greenhouse_name.setText("Теплица 1");
