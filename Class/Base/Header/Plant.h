@@ -14,7 +14,6 @@ private:
     Growth_stage stage_ = Growth_stage::Seed;
     double stage_progress_ = 0.0;
     double stage_duration_hours_ = 24.0;
-    double growth_speed_factor_ = 1.0;
     int bed_slot_index_ = -1;
 
 public:

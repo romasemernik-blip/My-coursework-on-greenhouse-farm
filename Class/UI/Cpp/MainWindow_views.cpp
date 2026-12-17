@@ -1,6 +1,5 @@
 #include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/UI/Header/MainWindow.h"
-#include "Class/UI/Controller/Header/PersistenceController.h"
 #include "Class/UI/Header/MainWindow_runtime_support.h"
 #include "Class/Manager/File_manager/Header/Storage_loader.h"
 #include "Class/Manager/File_manager/Header/Human_loader.h"
@@ -526,14 +525,14 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     action_layout->setSpacing(4);
     action_layout->setAlignment(Qt::AlignCenter);
     auto* edit_button = make_parent_owned<QPushButton>("Изменить", actions);
-    edit_button->setMinimumWidth(118);
-    edit_button->setMaximumWidth(126);
-    edit_button->setMinimumHeight(40);
+    edit_button->setMinimumWidth(112);
+    edit_button->setMaximumWidth(120);
+    edit_button->setMinimumHeight(36);
     edit_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     auto* remove_button = make_parent_owned<QPushButton>("Удалить", actions);
-    remove_button->setMinimumWidth(108);
-    remove_button->setMaximumWidth(116);
-    remove_button->setMinimumHeight(40);
+    remove_button->setMinimumWidth(102);
+    remove_button->setMaximumWidth(110);
+    remove_button->setMinimumHeight(36);
     remove_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     remove_button->setEnabled(can_remove && full_name != current_operator_name);
     if (!can_remove) remove_button->setToolTip("Удалять сотрудников может только администратор.");
@@ -542,8 +541,7 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     action_layout->addWidget(edit_button);
     action_layout->addWidget(remove_button);
     table->setCellWidget(row, is_operator ? 2 : 5, actions);
-    table->setRowHeight(row, 66);
-    table->setColumnWidth(is_operator ? 2 : 5, 268);
+    table->setColumnWidth(is_operator ? 2 : 5, 250);
     QObject::connect(edit_button, &QPushButton::clicked, connection_context,
         [connection_context, human_index]() {
             if (auto* main_window = qobject_cast<MainWindowCore*>(connection_context))
@@ -692,8 +690,8 @@ void append_bed_catalog_entries(MainWindowState& state, const Bed& bed,
 void configure_human_table(QTableWidget* table, bool is_operator, const QString& filter_text) {
     QObject::disconnect(table, &QTableWidget::cellClicked, nullptr, nullptr);
     QObject::connect(table, &QTableWidget::cellClicked, table, [table](int row, int) {
-        constexpr int compact_height = 70;
-        constexpr int expanded_height = 116;
+        constexpr int compact_height = 62;
+        constexpr int expanded_height = 108;
         table->setRowHeight(row, table->rowHeight(row) > compact_height ? compact_height : expanded_height);
     });
     for (int row = 0; row < table->rowCount(); ++row) {
@@ -717,7 +715,7 @@ void configure_human_table(QTableWidget* table, bool is_operator, const QString&
     }
     const int actions_column = is_operator ? 2 : 5;
     table->horizontalHeader()->setSectionResizeMode(actions_column, QHeaderView::Fixed);
-    table->setColumnWidth(actions_column, 270);
+    table->setColumnWidth(actions_column, 250);
     table->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     table->resizeRowsToContents();
     table->setWordWrap(true);
@@ -1013,24 +1011,6 @@ void MainWindowCore::refresh_schedule_view() {
         if (!operation) continue;
         populate_schedule_table_row(table, static_cast<int>(index),
             schedule_row_values(*operation, state().model.greenhouse_));
-        auto* remove_button = new QPushButton("Удалить", table);
-        remove_button->setMinimumSize(86, 34);
-        remove_button->setStyleSheet("QPushButton{background:#fde9e8;color:#963b35;border:1px solid #efc1bd;border-radius:5px;padding:4px 10px;} QPushButton:hover{background:#f9d8d5;}");
-        QObject::connect(remove_button, &QPushButton::clicked, this, [this, index]() {
-            if (QMessageBox::question(this, "Удаление автооперации",
-                "Удалить выбранную автоматическую операцию?") != QMessageBox::Yes) return;
-            try {
-                const auto removed = state().model.schedule_.remove_operation(index);
-                PersistenceController::save_schedule_data(*this);
-                log_business_action(QString("Удалена автооперация «%1»")
-                    .arg(QString::fromStdString(removed ? removed->get_name() : std::string("без названия"))),
-                    "Администратор");
-                refresh_schedule_view();
-            } catch (const Greenhouse_exception& error) {
-                handle_exception(error, "Удаление автооперации");
-            }
-        });
-        table->setCellWidget(static_cast<int>(index), 8, remove_button);
     }
 
     table->resizeColumnsToContents();

@@ -609,8 +609,8 @@ void MainWindowCore::setup_ui() {
     state().widgets.schedule_table_widget_ = make_parent_owned<QTableWidget>(schedule_tab);
     connect(state().widgets.schedule_filter_, &QLineEdit::textChanged, this,
             [this](const QString& text) { filter_table_widget(state().widgets.schedule_table_widget_, text); });
-    state().widgets.schedule_table_widget_->setColumnCount(9);
-    state().widgets.schedule_table_widget_->setHorizontalHeaderLabels({"Название", "Тип", "Грядка", "Оборудование", "До применения, ч", "Период, ч", "Приоритет", "Состояние", "Управление"});
+    state().widgets.schedule_table_widget_->setColumnCount(8);
+    state().widgets.schedule_table_widget_->setHorizontalHeaderLabels({"Название", "Тип", "Грядка", "Оборудование", "До применения, ч", "Период, ч", "Приоритет", "Состояние"});
     state().widgets.schedule_table_widget_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     state().widgets.schedule_table_widget_->horizontalHeader()->setStretchLastSection(true);
     state().widgets.schedule_table_widget_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
