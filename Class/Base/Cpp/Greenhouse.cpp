@@ -136,10 +136,22 @@ void update_bed_with_equipment(Bed& bed, const Equipment& equipment, double elap
         return;
     }
     if (dynamic_cast<const Ventilation_equipment*>(&equipment)) {
-        const double co2_difference = 420.0 - bed.get_co2_level();
+        // Вентиляция обеспечивает воздухообмен: постепенно приближает CO₂
+        // к наружному уровню, снижает избыточную влажность и выравнивает температуру.
+        constexpr double outdoor_co2_ppm = 420.0;
+        constexpr double co2_exchange_rate = 18.0;
+        constexpr double temperature_exchange_rate = 0.08;
+        const double co2_delta = outdoor_co2_ppm - bed.get_co2_level();
         bed.set_co2_level(std::max(0.0, bed.get_co2_level() +
-            std::clamp(co2_difference, -25.0 * elapsed_hours, 25.0 * elapsed_hours)));
-        bed.set_moisture(std::max(0.0, bed.get_moisture() - 0.15 * elapsed_hours));
+            std::clamp(co2_delta, -co2_exchange_rate * elapsed_hours,
+                       co2_exchange_rate * elapsed_hours)));
+        // Вентиляция не изменяет влажность почвы: её регулирует полив.
+        const double temperature = bed.get_temperature();
+        const double outdoor_temperature = 18.0;
+        const double temperature_delta = outdoor_temperature - temperature;
+        bed.set_temperature(temperature + std::clamp(temperature_delta,
+            -temperature_exchange_rate * elapsed_hours,
+            temperature_exchange_rate * elapsed_hours));
     }
 }
 
