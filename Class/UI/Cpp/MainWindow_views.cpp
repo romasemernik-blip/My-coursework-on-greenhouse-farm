@@ -525,13 +525,13 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     action_layout->setSpacing(4);
     action_layout->setAlignment(Qt::AlignCenter);
     auto* edit_button = make_parent_owned<QPushButton>("Изменить", actions);
-    edit_button->setMinimumWidth(104);
-    edit_button->setMaximumWidth(112);
-    edit_button->setMinimumHeight(30);
+    edit_button->setMinimumWidth(108);
+    edit_button->setMaximumWidth(116);
+    edit_button->setMinimumHeight(32);
     auto* remove_button = make_parent_owned<QPushButton>("Удалить", actions);
-    remove_button->setMinimumWidth(94);
-    remove_button->setMaximumWidth(102);
-    remove_button->setMinimumHeight(30);
+    remove_button->setMinimumWidth(98);
+    remove_button->setMaximumWidth(106);
+    remove_button->setMinimumHeight(32);
     remove_button->setEnabled(can_remove && full_name != current_operator_name);
     if (!can_remove) remove_button->setToolTip("Удалять сотрудников может только администратор.");
     else if (full_name == current_operator_name)
@@ -539,7 +539,7 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     action_layout->addWidget(edit_button);
     action_layout->addWidget(remove_button);
     table->setCellWidget(row, is_operator ? 2 : 5, actions);
-    table->setColumnWidth(is_operator ? 2 : 5, 232);
+    table->setColumnWidth(is_operator ? 2 : 5, 242);
     QObject::connect(edit_button, &QPushButton::clicked, connection_context,
         [connection_context, human_index]() {
             if (auto* main_window = qobject_cast<MainWindowCore*>(connection_context))
@@ -550,7 +550,7 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
             if (auto* main_window = qobject_cast<MainWindowCore*>(connection_context))
                 StaffController::on_remove_human_clicked(*main_window, static_cast<int>(human_index));
         });
-    table->setRowHeight(row, 46);
+    table->setRowHeight(row, 52);
 }
 
 
@@ -688,8 +688,8 @@ void append_bed_catalog_entries(MainWindowState& state, const Bed& bed,
 void configure_human_table(QTableWidget* table, bool is_operator, const QString& filter_text) {
     QObject::disconnect(table, &QTableWidget::cellClicked, nullptr, nullptr);
     QObject::connect(table, &QTableWidget::cellClicked, table, [table](int row, int) {
-        constexpr int compact_height = 46;
-        constexpr int expanded_height = 92;
+        constexpr int compact_height = 52;
+        constexpr int expanded_height = 98;
         table->setRowHeight(row, table->rowHeight(row) > compact_height ? compact_height : expanded_height);
     });
     for (int row = 0; row < table->rowCount(); ++row) {
@@ -713,7 +713,7 @@ void configure_human_table(QTableWidget* table, bool is_operator, const QString&
     }
     const int actions_column = is_operator ? 2 : 5;
     table->horizontalHeader()->setSectionResizeMode(actions_column, QHeaderView::Fixed);
-    table->setColumnWidth(actions_column, 232);
+    table->setColumnWidth(actions_column, 242);
     table->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     table->resizeRowsToContents();
     table->setWordWrap(true);

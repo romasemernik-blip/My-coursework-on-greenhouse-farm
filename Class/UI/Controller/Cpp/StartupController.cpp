@@ -591,9 +591,12 @@ bool validate_initial_farm_form(QWidget* parent, const InitialFarmFormFields& fi
                 .arg(latest_birth_year));
         return false;
     }
+    const QString normalized_greenhouse_name = greenhouse_name.text().trimmed();
+    const bool greenhouse_name_valid = QRegularExpression("^[А-Яа-яЁё0-9\\s-]{1,40}$")
+        .match(normalized_greenhouse_name).hasMatch();
     const bool required_fields_filled = !first.text().trimmed().isEmpty() &&
         !last.text().trimmed().isEmpty() && !login.text().trimmed().isEmpty() &&
-        !greenhouse_name.text().trimmed().isEmpty();
+        greenhouse_name_valid;
     if (const bool credentials_valid = main_window_validation::is_valid_password_text(password.text()) &&
         password.text() == password_confirm.text();
         required_fields_filled && credentials_valid) return true;
@@ -737,7 +740,11 @@ bool StartupController::create_initial_farm_without_files(MainWindowCore& window
     greenhouse_length.setRange(5.0, 50.0); greenhouse_length.setDecimals(1); greenhouse_length.setValue(30.0); greenhouse_length.setSuffix(" м");
     greenhouse_width.setRange(5.0, 30.0); greenhouse_width.setDecimals(1); greenhouse_width.setValue(12.0); greenhouse_width.setSuffix(" м");
     const QRegularExpressionValidator cyrillic_validator(QRegularExpression("^[А-Яа-яЁё\\s-]+$"), &dialog);
-    first.setValidator(&cyrillic_validator); last.setValidator(&cyrillic_validator); middle.setValidator(&cyrillic_validator); greenhouse_name.setValidator(&cyrillic_validator);
+    const QRegularExpressionValidator greenhouse_name_validator(
+        QRegularExpression("^[А-Яа-яЁё0-9\\s-]{1,40}$"), &dialog);
+    first.setValidator(&cyrillic_validator); last.setValidator(&cyrillic_validator); middle.setValidator(&cyrillic_validator);
+    greenhouse_name.setValidator(&greenhouse_name_validator);
+    greenhouse_name.setMaxLength(40);
     login.setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), &login));
     login.setMaxLength(20);
     password.setEchoMode(QLineEdit::Password);
@@ -993,6 +1000,9 @@ void StartupController::on_create_greenhouse_clicked(MainWindowCore& window) {
     form->setHorizontalSpacing(18);
     form->setVerticalSpacing(12);
     auto* name_edit = make_parent_owned<QLineEdit>("Новая теплица", &details);
+    name_edit->setMaxLength(40);
+    name_edit->setValidator(make_parent_owned<QRegularExpressionValidator>(
+        QRegularExpression("^[А-Яа-яЁё0-9\\s-]{1,40}$"), name_edit));
     auto make_dimension = [&details](double value, double minimum, double maximum) {
         auto* spin = make_parent_owned<QDoubleSpinBox>(&details);
         spin->setRange(minimum, maximum);

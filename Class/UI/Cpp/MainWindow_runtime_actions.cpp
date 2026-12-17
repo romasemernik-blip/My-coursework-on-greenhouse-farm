@@ -239,18 +239,18 @@ public:
     void process_procurement_orders(double simulated_hours) const;
     void advance_greenhouse_simulation(double simulated_hours);
     void refresh_game_tick_views();
-    void tick();
+    void tick(double real_seconds);
 private:
     MainWindowState& state_;
     RuntimeTickCallbacks ui_;
 };
 
 bool RuntimeTickProcessor::expire_agronomist_rests() {
-    const qint64 now_ms = QDateTime::currentMSecsSinceEpoch();
+    const double now_hours = state_.model.time_manager_.get_total_hours();
     bool changed = false;
     for (auto it = state_.runtime.agronomist_rest_until_.begin();
          it != state_.runtime.agronomist_rest_until_.end();) {
-        if (it->second <= now_ms) {
+        if (it->second <= now_hours) {
             it = state_.runtime.agronomist_rest_until_.erase(it);
             changed = true;
         } else {
@@ -356,10 +356,11 @@ void RuntimeTickProcessor::refresh_game_tick_views() {
 }
 
 
-void RuntimeTickProcessor::tick() {
+void RuntimeTickProcessor::tick(double real_seconds) {
+    if (!std::isfinite(real_seconds) || real_seconds <= 0.0) return;
     if (expire_agronomist_rests()) ui_.refresh_humans_view();
     const double previous_time = state_.model.time_manager_.get_total_hours();
-    state_.model.time_manager_.tick(1.0);
+    state_.model.time_manager_.tick(real_seconds);
     if (const double simulated_hours =
             state_.model.time_manager_.get_total_hours() - previous_time;
         simulated_hours > 0.0) {
@@ -389,9 +390,12 @@ void MainWindow::on_game_tick() {
     callbacks.log_business_action = [this](const QString& action, const QString& role) { log_business_action(action, role); };
     callbacks.save_current_data = [this](bool show_message) { PersistenceController::save_current_data(*this, show_message); };
     callbacks.save_schedule_data = [this]() { PersistenceController::save_schedule_data(*this); };
+    const qint64 elapsed_ms = state().runtime.game_elapsed_timer_.isValid()
+        ? state().runtime.game_elapsed_timer_.restart() : 1000;
+    const double real_seconds = static_cast<double>(std::max<qint64>(1, elapsed_ms)) / 1000.0;
     RuntimeTickProcessor processor(state(), std::move(callbacks));
     try {
-        processor.tick();
+        processor.tick(real_seconds);
     } catch (const Greenhouse_exception& error) {
         handle_exception(error, "Обновление симуляции");
     } catch (const std::filesystem::filesystem_error& error) {
@@ -426,25 +430,32 @@ int MainWindowRuntimeSupport::agronomist_rest_seconds(const MainWindowState& sta
                                                         const std::string& full_name) {
     const auto found = state.runtime.agronomist_rest_until_.find(full_name);
     if (found == state.runtime.agronomist_rest_until_.end()) return 0;
-    const qint64 remaining_ms = found->second - QDateTime::currentMSecsSinceEpoch();
-    return remaining_ms > 0 ? static_cast<int>((remaining_ms + 999) / 1000) : 0;
+    const double remaining_game_hours = found->second - state.model.time_manager_.get_total_hours();
+    if (remaining_game_hours <= 0.0) return 0;
+    const double game_hours_per_real_second = 0.01 * state.model.time_manager_.get_speed_multiplier();
+    if (game_hours_per_real_second <= 0.0) return 0;
+    return static_cast<int>(std::ceil(remaining_game_hours / game_hours_per_real_second));
 }
 
 void MainWindowRuntimeSupport::register_agronomist_action(MainWindowCore& window,
         MainWindowState& state, const std::string& full_name) {
     if (full_name.empty()) return;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const double now_hours = state.model.time_manager_.get_total_hours();
+    // Сохраняем прежнюю длительность ограничений при скорости x1:
+    // окно действий — 60 реальных секунд (0,6 игровых часа), отдых — 180 секунд (1,8 часа).
+    constexpr double action_window_game_hours = 0.6;
+    constexpr double rest_duration_game_hours = 1.8;
     auto& actions = state.runtime.agronomist_action_times_[full_name];
-    actions.erase(std::remove_if(actions.begin(), actions.end(), [now](qint64 time) {
-        return now - time > 60000;
+    actions.erase(std::remove_if(actions.begin(), actions.end(), [now_hours](double time) {
+        return now_hours - time > action_window_game_hours;
     }), actions.end());
-    actions.push_back(now);
+    actions.push_back(now_hours);
     if (constexpr std::size_t maximum_actions_in_window = 8;
         actions.size() >= maximum_actions_in_window) {
-        state.runtime.agronomist_rest_until_[full_name] = now + 180000;
+        state.runtime.agronomist_rest_until_[full_name] = now_hours + rest_duration_game_hours;
         actions.clear();
         window.log("Агроном " + QString::fromStdString(full_name) +
-            " выполнил слишком много действий подряд. Назначен отдых на 3 минуты.");
+            " выполнил слишком много действий подряд. Назначен отдых по игровому времени.");
     }
     window.refresh_humans_view();
 }

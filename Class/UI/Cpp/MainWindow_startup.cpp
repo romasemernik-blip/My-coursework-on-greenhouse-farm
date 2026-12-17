@@ -181,6 +181,7 @@ void MainWindow::start_simulation_timer() {
     if (state().runtime.game_timer_) return;
     state().runtime.game_timer_ = make_parent_owned<QTimer>(this);
     connect(state().runtime.game_timer_, &QTimer::timeout, this, &MainWindow::on_game_tick);
+    state().runtime.game_elapsed_timer_.start();
     state().runtime.game_timer_->start(1000);
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QString>
 #include <QTimer>
 #include <QLabel>
@@ -157,10 +158,12 @@ struct MainWindowWidgetState : MainWindowCoreWidgets,
 struct MainWindowRuntimeState {
     Auto_save_manager auto_save_manager_;
     QTimer* game_timer_ = nullptr;
+    QElapsedTimer game_elapsed_timer_;
     double weather_timer_ = 0.0;
     std::vector<MainWindowProcurementOrder> procurement_orders_;
-    std::map<std::string, std::vector<qint64>, std::less<>> agronomist_action_times_;
-    std::map<std::string, qint64, std::less<>> agronomist_rest_until_;
+    // Время действий и отдыха хранится в игровых часах, как рост, доставка и ремонт.
+    std::map<std::string, std::vector<double>, std::less<>> agronomist_action_times_;
+    std::map<std::string, double, std::less<>> agronomist_rest_until_;
 };
 
 struct MainWindowState {
