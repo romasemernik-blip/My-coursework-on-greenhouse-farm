@@ -230,6 +230,22 @@ void MainWindow::connect_ui_signals() {
         connect(state().widgets.beds_widget_, &BedsWidget::toggle_light_clicked, this, [this]() { PlantController::on_toggle_bed_light_clicked(*this); });
         connect(state().widgets.beds_widget_, &BedsWidget::remove_dead_clicked, this, [this]() { PlantController::on_remove_dead_clicked(*this); });
         connect(state().widgets.beds_widget_, &BedsWidget::change_agronomist_clicked, this, [this]() { PlantController::on_change_bed_agronomist_clicked(*this); });
+        connect(state().widgets.beds_widget_, &BedsWidget::change_product_warehouse_clicked, this, [this]() {
+            Bed* bed = state().model.current_selected_bed_;
+            if (!bed) return;
+            QStringList names{"Основной склад"};
+            for (const auto& warehouse : state().model.additional_warehouses_) names << warehouse.name;
+            bool accepted = false;
+            const QString current = QString::fromStdString(bed->get_product_warehouse_name());
+            const QString chosen = QInputDialog::getItem(this, "Склад грядки",
+                "Куда отправлять урожай с этой грядки:", names,
+                std::max(0, names.indexOf(current)), false, &accepted);
+            if (!accepted || chosen.isEmpty()) return;
+            bed->set_product_warehouse_name(chosen.toUtf8().toStdString());
+            PersistenceController::save_current_data(*this, false);
+            log("Для грядки установлен склад урожая: " + chosen);
+            refresh_all_views();
+        });
         connect(state().widgets.beds_widget_, &BedsWidget::configure_bed_temperature_clicked, this, [this]() { PlantController::on_configure_bed_temperature_clicked(*this); });
     connect(state().widgets.beds_widget_, &BedsWidget::configure_bed_co2_clicked, this, [this]() { PlantController::on_configure_bed_co2_clicked(*this); });
     connect(state().widgets.beds_widget_, &BedsWidget::toggle_greenhouse_conditioner_clicked,

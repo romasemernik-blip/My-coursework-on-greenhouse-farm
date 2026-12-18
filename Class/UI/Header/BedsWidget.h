@@ -33,7 +33,7 @@ signals:
     void fertilize_clicked();
     void toggle_light_clicked();
     void remove_dead_clicked();
-    void change_agronomist_clicked();
+    void change_agronomist_clicked();\n    void change_product_warehouse_clicked();
     void toggle_greenhouse_conditioner_clicked();
     void configure_bed_temperature_clicked();
     void configure_bed_co2_clicked();

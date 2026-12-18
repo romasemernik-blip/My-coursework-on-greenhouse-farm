@@ -39,7 +39,7 @@ void Auto_operation::tick(double dt) {
 
 bool Auto_operation::is_ready() const noexcept {
     const double required = first_execution_pending_ ? first_run_delay_ : interval_;
-    return elapsed_time_ >= required;
+    return elapsed_time_ + 1e-8 >= required;
 }
 
 void Auto_operation::reset_timer() {

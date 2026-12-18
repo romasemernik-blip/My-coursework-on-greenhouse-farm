@@ -550,8 +550,16 @@ void PlantController::collect_selected_plant(MainWindowCore& window) {
     if (!MainWindowRuntimeSupport::ensure_bed_agronomist_available(window, window.state(), bed)) return;
     const QString type = QString::fromStdString(plant->get_type());
     try {
+        Storage* destination = &window.state().model.storage_;
+        const QString warehouse_name = QString::fromStdString(bed->get_product_warehouse_name());
+        if (warehouse_name != "Основной склад") {
+            const auto found = std::find_if(window.state().model.additional_warehouses_.begin(),
+                window.state().model.additional_warehouses_.end(),
+                [&warehouse_name](const MainWindowWarehouse& item) { return item.name == warehouse_name; });
+            if (found != window.state().model.additional_warehouses_.end()) destination = &found->storage;
+        }
         Bed_care_service{}.collect_plant(*bed, static_cast<std::size_t>(plant_index),
-            window.state().model.storage_, 1.5, [](Plant*) {
+            *destination, 1.5, [](Plant*) {
                 // The owning view refreshes after the batch operation.
             });
         window.log(QString("Собрано растение «%1» из вкладки «Растения».").arg(type));
@@ -997,22 +1005,15 @@ void PlantController::on_collect_to_storage_clicked(MainWindowCore& window) {
     if (window.state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(&window, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
 
     try {
-        QStringList warehouse_names;
-        std::vector<Storage*> destinations;
-        warehouse_names << "Основной склад";
-        destinations.push_back(&window.state().model.storage_);
-        for (auto& warehouse : window.state().model.additional_warehouses_) {
-            warehouse_names << warehouse.name;
-            destinations.push_back(&warehouse.storage);
+        const QString selected_warehouse = QString::fromStdString(
+            window.state().model.current_selected_bed_->get_product_warehouse_name());
+        Storage* destination = &window.state().model.storage_;
+        if (selected_warehouse != "Основной склад") {
+            const auto found = std::find_if(window.state().model.additional_warehouses_.begin(),
+                window.state().model.additional_warehouses_.end(),
+                [&selected_warehouse](const MainWindowWarehouse& item) { return item.name == selected_warehouse; });
+            if (found != window.state().model.additional_warehouses_.end()) destination = &found->storage;
         }
-        bool warehouse_selected = false;
-        const QString selected_warehouse = QInputDialog::getItem(&window,
-            "Склад для урожая", "Куда сохранить урожай с этой грядки?",
-            warehouse_names, 0, false, &warehouse_selected);
-        if (!warehouse_selected) return;
-        const int warehouse_index = warehouse_names.indexOf(selected_warehouse);
-        if (warehouse_index < 0 || static_cast<std::size_t>(warehouse_index) >= destinations.size()) return;
-        Storage* destination = destinations[static_cast<std::size_t>(warehouse_index)];
         const auto harvested = Bed_care_service{}.collect_mature(*window.state().model.current_selected_bed_, *destination, 1.5,
             [](Plant*) { /* No per-plant callback is needed; the owning view refreshes after the batch operation. */ });
         if (harvested == 0) {

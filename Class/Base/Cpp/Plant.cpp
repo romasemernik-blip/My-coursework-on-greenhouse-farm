@@ -132,6 +132,18 @@ void Plant::update(double dt, double bed_moisture, double bed_ph, double light_i
     const double condition =
         0.25 * moisture_factor + 0.15 * ph_factor + 0.20 * light_factor +
         0.15 * co2_factor + 0.25 * temperature_factor;
+    // Если суммарное соответствие условиям ниже 20% (отклонение более 80%),
+    // отсчитываем непрерывные 72 игровых часа критических условий.
+    if (condition <= 0.20) {
+        severe_deviation_hours_ += dt;
+        if (severe_deviation_hours_ >= 72.0) {
+            kill();
+            return;
+        }
+    } else {
+        severe_deviation_hours_ = 0.0;
+    }
+
     if (severe_stressors > 0) {
         damage((0.10 + 0.12 * severe_stressors + (waterlogging ? 0.04 : 0.0)) * dt);
     } else if (condition < 0.48) {

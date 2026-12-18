@@ -321,12 +321,28 @@ void RuntimeTickProcessor::advance_greenhouse_simulation(double simulated_hours)
         state_.model.schedule_, simulated_hours,
         state_.model.time_manager_.get_total_hours(), state_.model.is_bed_light_on_);
 
+    bool passive_equipment_changed = false;
+    const double current_game_hours = state_.model.time_manager_.get_total_hours();
+    for (auto it = state_.runtime.passive_equipment_off_at_.begin();
+         it != state_.runtime.passive_equipment_off_at_.end();) {
+        if (it->first >= 0 &&
+            static_cast<std::size_t>(it->first) < state_.model.greenhouse_->get_equipment_count() &&
+            current_game_hours >= it->second) {
+            if (Equipment* equipment = state_.model.greenhouse_->get_equipment(static_cast<std::size_t>(it->first)))
+                equipment->turn_off();
+            it = state_.runtime.passive_equipment_off_at_.erase(it);
+            passive_equipment_changed = true;
+        } else {
+            ++it;
+        }
+    }
+
     if (plant_states_changed(*state_.model.greenhouse_, previous_states, plant_count_before)) {
         ui_.refresh_all_views();
     } else {
         refresh_plant_card_remaining_time(state_);
     }
-    if (tick_result.sensor_updated || tick_result.repair_state_changed) ui_.refresh_equipment_view();
+    if (tick_result.sensor_updated || tick_result.repair_state_changed || passive_equipment_changed) ui_.refresh_equipment_view();
     if (tick_result.repair_state_changed) ui_.refresh_humans_view();
     for (const auto& equipment_name : tick_result.completed_repairs) {
         const QString name = QString::fromStdString(equipment_name);

@@ -94,8 +94,10 @@ void update_greenhouse_climate(Greenhouse& greenhouse, double total_hours, doubl
     const CO2_generator* generator = nullptr;
     const Ventilation_equipment* ventilation = nullptr;
     for (std::size_t i = 0; i < greenhouse.get_equipment_count(); ++i) {
-        const Equipment* equipment = greenhouse.get_equipment(i);
+        Equipment* equipment = greenhouse.get_equipment(i);
         if (!equipment || equipment->get_is_broken() || equipment->get_repair_in_progress()) continue;
+        if (auto* automatic_ventilation = dynamic_cast<Ventilation_equipment*>(equipment))
+            automatic_ventilation->turn_on();
         if (const auto* item = dynamic_cast<const Air_conditioner*>(equipment); item && item->get_is_on()) conditioner = item;
         if (const auto* item = dynamic_cast<const CO2_regulator*>(equipment); item && item->get_is_on()) regulator = item;
         if (const auto* item = dynamic_cast<const CO2_generator*>(equipment); item && item->get_is_on()) generator = item;
@@ -156,7 +158,7 @@ Simulation_tick_result Simulation_service::advance(Greenhouse& greenhouse, const
     // total_hours передаётся как время после обновления часов; восстанавливаем начало интервала.
     const double interval_start = std::max(0.0, total_hours - elapsed_hours);
     double processed = 0.0;
-    constexpr double maximum_step_hours = 1.0;
+    constexpr double maximum_step_hours = 0.1;
     while (processed + 1e-9 < elapsed_hours) {
         const double step = std::min(maximum_step_hours, elapsed_hours - processed);
         const auto sensors = find_sensors(greenhouse);

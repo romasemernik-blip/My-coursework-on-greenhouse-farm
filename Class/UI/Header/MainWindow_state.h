@@ -164,6 +164,7 @@ struct MainWindowRuntimeState {
     // Время действий и отдыха хранится в игровых часах, как рост, доставка и ремонт.
     std::map<std::string, std::vector<double>, std::less<>> agronomist_action_times_;
     std::map<std::string, double, std::less<>> agronomist_rest_until_;
+    std::map<int, double> passive_equipment_off_at_;
 };
 
 struct MainWindowState {

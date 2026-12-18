@@ -37,3 +37,10 @@ void Bed::update(double dt) {
         }
     }
 }
+const std::string& Bed::get_product_warehouse_name() const noexcept {
+    return product_warehouse_name_;
+}
+
+void Bed::set_product_warehouse_name(std::string_view name) {
+    product_warehouse_name_ = name.empty() ? "Основной склад" : std::string(name);
+}

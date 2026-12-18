@@ -316,7 +316,7 @@ void add_equipment_control_row(const EquipmentRowContext& context) {
     auto* edit_button = make_parent_owned<QPushButton>("Изменить", row);
     edit_button->setMinimumWidth(96);
     edit_button->setMaximumWidth(104);
-    edit_button->setMinimumHeight(32);
+    edit_button->setMinimumHeight(30);
     edit_button->setStyleSheet("QPushButton{background:#e8effb;color:#2e568d;border:1px solid #c2d2ec;} QPushButton:hover{background:#dce7f8;}");
     QObject::connect(edit_button, &QPushButton::clicked, window, [list, equipment_index, edit_handler]() {
         list->setCurrentRow(static_cast<int>(equipment_index));
@@ -529,26 +529,29 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     action_layout->setSpacing(3);
     action_layout->setAlignment(Qt::AlignCenter);
     auto* edit_button = make_parent_owned<QPushButton>("Изменить", actions);
-    edit_button->setMinimumWidth(104);
-    edit_button->setMaximumWidth(112);
-    edit_button->setMinimumHeight(32);
-    edit_button->setMaximumHeight(36);
+    edit_button->setMinimumWidth(96);
+    edit_button->setMaximumWidth(100);
+    edit_button->setMinimumHeight(30);
+    edit_button->setMaximumHeight(30);
     edit_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    edit_button->setStyleSheet("QPushButton{padding:2px 6px;min-height:26px;max-height:30px;border-radius:5px;} QPushButton:pressed{padding-top:2px;padding-bottom:2px;}");
     auto* remove_button = make_parent_owned<QPushButton>("Удалить", actions);
-    remove_button->setMinimumWidth(92);
-    remove_button->setMaximumWidth(100);
-    remove_button->setMinimumHeight(32);
-    remove_button->setMaximumHeight(36);
+    remove_button->setMinimumWidth(84);
+    remove_button->setMaximumWidth(90);
+    remove_button->setMinimumHeight(30);
+    remove_button->setMaximumHeight(30);
     remove_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    remove_button->setStyleSheet("QPushButton{padding:2px 6px;min-height:26px;max-height:30px;border-radius:5px;} QPushButton:pressed{padding-top:2px;padding-bottom:2px;}");
     remove_button->setEnabled(can_remove && full_name != current_operator_name);
     if (!can_remove) remove_button->setToolTip("Удалять сотрудников может только администратор.");
     else if (full_name == current_operator_name)
         remove_button->setToolTip("Нельзя удалить текущую учётную запись.");
     action_layout->addWidget(edit_button);
     action_layout->addWidget(remove_button);
+    actions->setMinimumHeight(40);
     table->setCellWidget(row, is_operator ? 2 : 5, actions);
-    table->setRowHeight(row, 42);
-    table->setColumnWidth(is_operator ? 2 : 5, 220);
+    table->setRowHeight(row, 54);
+    table->setColumnWidth(is_operator ? 2 : 5, 210);
     QObject::connect(edit_button, &QPushButton::clicked, connection_context,
         [connection_context, human_index]() {
             if (connection_context)
@@ -559,7 +562,7 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
             if (connection_context)
                 StaffController::on_remove_human_clicked(*connection_context, static_cast<int>(human_index));
         });
-    table->setRowHeight(row, 42);
+    table->setRowHeight(row, 54);
 }
 
 
@@ -651,6 +654,7 @@ QStringList schedule_row_values(const Auto_operation& operation, const Greenhous
     else if (type == "LightingOff") type = "Выключение света";
     else if (type == "VentilationOn") type = "Включение вентиляции";
     else if (type == "VentilationOff") type = "Выключение вентиляции";
+    else if (type == "PassiveEquipmentOn") type = "Включение пассивного оборудования";
     else if (type == "TemperatureControl") type = "Настройка температуры";
     else if (type == "CO2Control") type = "Настройка CO₂";
 
@@ -723,7 +727,7 @@ void configure_human_table(QTableWidget* table, bool is_operator, const QString&
     }
     const int actions_column = is_operator ? 2 : 5;
     table->horizontalHeader()->setSectionResizeMode(actions_column, QHeaderView::Fixed);
-    table->setColumnWidth(actions_column, 226);
+    table->setColumnWidth(actions_column, 214);
     table->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     table->resizeRowsToContents();
     table->setWordWrap(true);
@@ -950,12 +954,12 @@ void MainWindowCore::refresh_equipment_view() {
             item->setToolTip("Вентиляция обеспечивает воздухообмен: постепенно выравнивает температуру с внешней средой и возвращает CO₂ к естественному уровню. Используйте её для проветривания; для точного поддержания температуры нужен кондиционер.");
         }
         style_equipment_item(*item, broken, repairing);
-        const bool toggleable = equipment->get_type() == "Lighting" ||
-            equipment->get_type() == "Solar_panel" ||
-            equipment->get_type() == "Ventilation_equipment";
+        const bool toggleable = false;
         const QString equipment_type = QString::fromStdString(equipment->get_type());
         QString passive_label = "Пассивное\nоборудование";
-        if (equipment_type == "Watering_equipment" || equipment_type == "Fertilizer_equipment" ||
+        if (equipment_type == "Ventilation_equipment") {
+            passive_label = equipment->get_is_on() ? "Автоматический воздухообмен\nработает" : "Автоматический режим\nожидает расписания";
+        } else if (equipment_type == "Watering_equipment" || equipment_type == "Fertilizer_equipment" ||
             equipment_type == "Soil_conditioner_equipment") {
             passive_label = "Одноразовое\nдействие";
         } else if (equipment_type == "Air_conditioner" || equipment_type == "CO2_regulator" ||
@@ -1066,20 +1070,11 @@ void MainWindowCore::refresh_schedule_view() {
         auto* actions_layout = new QHBoxLayout(actions);
         actions_layout->setContentsMargins(3, 2, 3, 2);
         actions_layout->setSpacing(4);
-        auto* edit_button = new QPushButton("Изменить", actions);
-        edit_button->setMinimumSize(82, 30);
-        edit_button->setMaximumHeight(32);
-        edit_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-        edit_button->setStyleSheet("QPushButton{background:#e8effb;color:#2e568d;border:1px solid #c2d2ec;border-radius:5px;padding:3px 7px;} QPushButton:hover{background:#dce7f8;}");
-        QObject::connect(edit_button, &QPushButton::clicked, this, [this, index]() {
-            PersistenceController::on_edit_schedule_operation_clicked(*this, index);
-        });
         auto* remove_button = new QPushButton("Удалить", actions);
         remove_button->setMinimumSize(76, 30);
         remove_button->setMaximumHeight(32);
         remove_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         remove_button->setStyleSheet("QPushButton{background:#fde9e8;color:#963b35;border:1px solid #efc1bd;border-radius:5px;padding:3px 7px;} QPushButton:hover{background:#f9d8d5;}");
-        actions_layout->addWidget(edit_button);
         actions_layout->addWidget(remove_button);
         actions_layout->addStretch(1);
         QObject::connect(remove_button, &QPushButton::clicked, this, [this, index]() {
@@ -1100,8 +1095,9 @@ void MainWindowCore::refresh_schedule_view() {
     }
 
     table->resizeColumnsToContents();
-    table->setColumnWidth(8, 190);
+    table->setColumnWidth(8, 110);
     table->horizontalHeader()->setStretchLastSection(true);
+    table->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     table->resizeRowsToContents();
     if (state().widgets.schedule_filter_) {
         const QString needle = state().widgets.schedule_filter_->text().trimmed();
@@ -1231,9 +1227,17 @@ void collect_mature_plant(MainWindowCore& window, MainWindowState& state, int pl
     }
     const QString plant_type = QString::fromStdString(plant.get_type());
     try {
+        Storage* destination = &state.model.storage_;
+        const QString warehouse_name = QString::fromStdString(bed->get_product_warehouse_name());
+        if (warehouse_name != "Основной склад") {
+            const auto found = std::find_if(state.model.additional_warehouses_.begin(),
+                state.model.additional_warehouses_.end(),
+                [&warehouse_name](const MainWindowWarehouse& item) { return item.name == warehouse_name; });
+            if (found != state.model.additional_warehouses_.end()) destination = &found->storage;
+        }
         Bed_care_service{}.collect_plant(*bed, static_cast<std::size_t>(plant_index),
-            state.model.storage_, 1.5);
-        window.log("Растение собрано и отправлено на склад.");
+            *destination, 1.5);
+        window.log("Растение собрано и отправлено на склад «" + warehouse_name + "».");
         window.log_business_action("Сбор отдельного растения «" + plant_type + "»");
         MainWindowRuntimeSupport::register_agronomist_action(window, state, bed->get_agronomist_name());
         window.refresh_all_views();
@@ -1512,7 +1516,7 @@ void execute_co2_control(Bed& bed, Equipment* equipment, double target, Greenhou
 }
 
 void execute_schedule_operation(const QString& type, Bed& bed, Equipment* equipment,
-                                double effect, MainWindowState& state) {
+                                int equipment_index, double effect, MainWindowState& state) {
     Greenhouse& greenhouse = *state.model.greenhouse_;
     if (type == "Watering") {
         execute_watering_operation(bed, equipment, effect, state.model.storage_);
@@ -1532,6 +1536,15 @@ void execute_schedule_operation(const QString& type, Bed& bed, Equipment* equipm
     }
     if (type == "VentilationOn" || type == "VentilationOff") {
         execute_ventilation_operation(equipment, type);
+        return;
+    }
+    if (type == "PassiveEquipmentOn") {
+        if (!equipment || equipment->get_is_broken() || equipment->get_repair_in_progress())
+            throw Invalid_argument_exception("passive_equipment", "Пассивное оборудование отсутствует, неисправно или ремонтируется.");
+        equipment->turn_on();
+        const double duration = std::clamp(effect, 0.1, 24.0);
+        state.runtime.passive_equipment_off_at_[equipment_index] =
+            state.model.time_manager_.get_total_hours() + duration;
         return;
     }
     if (type == "LightingOn" || type == "LightingOff") {
@@ -1554,11 +1567,14 @@ void MainWindowCore::execute_schedule_action(const QString& type, const QString&
     Equipment* equipment = nullptr;
     try {
         Greenhouse* greenhouse = state().model.greenhouse_;
-        if (!greenhouse || bed_index < 0 ||
-            static_cast<std::size_t>(bed_index) >= greenhouse->get_bed_count()) {
+        if (!greenhouse || (type == "PassiveEquipmentOn"
+            ? greenhouse->get_bed_count() == 0
+            : (bed_index < 0 || static_cast<std::size_t>(bed_index) >= greenhouse->get_bed_count()))) {
             throw Invalid_argument_exception("schedule_operation", "Целевая грядка больше не существует.");
         }
-        Bed* bed = greenhouse->get_bed(static_cast<std::size_t>(bed_index));
+        Bed* bed = greenhouse->get_bed(type == "PassiveEquipmentOn" ? 0u : static_cast<std::size_t>(bed_index));
+        if (!bed && type == "PassiveEquipmentOn")
+            throw Invalid_argument_exception("schedule_operation", "Для работы расписания требуется хотя бы одна грядка.");
         if (equipment_index >= 0 &&
             static_cast<std::size_t>(equipment_index) < greenhouse->get_equipment_count()) {
             equipment = greenhouse->get_equipment(static_cast<std::size_t>(equipment_index));
@@ -1575,7 +1591,7 @@ void MainWindowCore::execute_schedule_action(const QString& type, const QString&
             throw Insufficient_energy_exception(energy_cost, greenhouse->get_current_energy());
         }
 
-        execute_schedule_operation(type, *bed, equipment, effect, state());
+        execute_schedule_operation(type, *bed, equipment, equipment_index, effect, state());
         // Одноразовые операции списывают энергию при запуске. Постоянные устройства
         // расходуют её по игровому времени внутри Greenhouse::update().
         if (type == "Watering" || type == "Fertilizer") greenhouse->consume_energy(energy_cost);

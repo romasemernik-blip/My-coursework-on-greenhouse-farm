@@ -26,6 +26,8 @@ public:
     double get_light_intensity() const noexcept;
     const std::string& get_agronomist_name() const noexcept;
     void set_agronomist_name(std::string_view name);
+    const std::string& get_product_warehouse_name() const noexcept;
+    void set_product_warehouse_name(std::string_view name);
     void set_light_intensity(double value);
     bool get_lighting_on() const noexcept;
     void set_lighting_on(bool value) noexcept;
@@ -34,4 +36,6 @@ public:
     void add_plant(std::unique_ptr<Plant> plant) { Bed_inventory::add_plant(std::move(plant), get_area()); }
 
     void update(double dt);
+private:
+    std::string product_warehouse_name_ = "Основной склад";
 };

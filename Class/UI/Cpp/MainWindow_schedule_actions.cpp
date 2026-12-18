@@ -22,7 +22,8 @@ void MainWindowCore::save_schedule_operation(const ScheduleOperationConfig& oper
         const bool continuous_equipment_action =
             operation.operation_type == "LightingOn" || operation.operation_type == "LightingOff" ||
             operation.operation_type == "VentilationOn" || operation.operation_type == "VentilationOff" ||
-            operation.operation_type == "TemperatureControl" || operation.operation_type == "CO2Control";
+            operation.operation_type == "TemperatureControl" || operation.operation_type == "CO2Control" ||
+            operation.operation_type == "PassiveEquipmentOn";
         const double launch_energy_cost = continuous_equipment_action ? 0.0 : operation.energy_cost;
         auto created_operation = std::make_unique<Auto_operation>(
             operation.operation_name.toUtf8().toStdString(), launch_energy_cost,
@@ -64,7 +65,8 @@ void MainWindowCore::replace_schedule_operation(std::size_t index,
         const bool continuous_equipment_action =
             operation.operation_type == "LightingOn" || operation.operation_type == "LightingOff" ||
             operation.operation_type == "VentilationOn" || operation.operation_type == "VentilationOff" ||
-            operation.operation_type == "TemperatureControl" || operation.operation_type == "CO2Control";
+            operation.operation_type == "TemperatureControl" || operation.operation_type == "CO2Control" ||
+            operation.operation_type == "PassiveEquipmentOn";
         auto replacement = std::make_unique<Auto_operation>(
             operation.operation_name.toUtf8().toStdString(),
             continuous_equipment_action ? 0.0 : operation.energy_cost,

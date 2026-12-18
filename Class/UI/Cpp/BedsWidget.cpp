@@ -108,9 +108,11 @@ BedsWidget::BedsWidget(QWidget *parent) : QWidget(parent) {
     auto* bed_menu = make_parent_owned<QMenu>(bed_menu_button);
     const QAction* remove_bed_action = bed_menu->addAction("Удалить грядку");
     const QAction* agronomist_action = bed_menu->addAction("Сменить ответственного агронома");
+    const QAction* warehouse_action = bed_menu->addAction("Склад для урожая с этой грядки");
     bed_menu_button->setMenu(bed_menu);
     connect(remove_bed_action, &QAction::triggered, this, &BedsWidget::remove_bed_clicked);
     connect(agronomist_action, &QAction::triggered, this, &BedsWidget::change_agronomist_clicked);
+    connect(warehouse_action, &QAction::triggered, this, &BedsWidget::change_product_warehouse_clicked);
 
     auto* plant_menu = make_parent_owned<QMenu>(plant_menu_button);
     const QAction* plant_action = plant_menu->addAction("Посадить растение");

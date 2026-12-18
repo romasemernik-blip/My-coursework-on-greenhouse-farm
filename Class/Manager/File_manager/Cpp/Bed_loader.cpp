@@ -23,6 +23,7 @@ struct Plant_record {
     double stage_progress = 0.0;
     double stage_duration = 24.0;
     double mature_age_hours = 0.0;
+    double severe_deviation_hours = 0.0;
     int bed_slot = -1;
     int stage = 0;
 
@@ -49,6 +50,7 @@ struct Plant_record {
         if (stage == static_cast<int>(Growth_stage::Fruiting)) normalized_duration = 48.0;
         plant->set_stage_duration(normalized_duration);
         plant->set_mature_age_hours(mature_age_hours);
+        plant->set_severe_deviation_hours(severe_deviation_hours);
         return plant;
     }
 };
@@ -63,6 +65,7 @@ void apply_bed_field(Bed& bed, std::string_view key, std::string_view value) {
     else if (key == "light_intensity") bed.set_light_intensity(file_text::parse_finite_double(value));
     else if (key == "lighting_on") bed.set_lighting_on(file_text::parse_integer(value) != 0);
     else if (key == "agronomist") bed.set_agronomist_name(value);
+    else if (key == "product_warehouse") bed.set_product_warehouse_name(value);
     else if (key == "ph") bed.set_soil_ph(file_text::parse_finite_double(value));
     else if (key == "moisture") bed.set_moisture(file_text::parse_finite_double(value));
     else if (key == "readiness") bed.set_readiness(file_text::parse_finite_double(value));
@@ -89,6 +92,7 @@ void apply_plant_field(Plant_record& plant, std::string_view key, std::string_vi
     else if (key == "stage_prog") plant.stage_progress = file_text::parse_finite_double(value);
     else if (key == "stage_dur") plant.stage_duration = file_text::parse_finite_double(value);
     else if (key == "mature_age") plant.mature_age_hours = file_text::parse_finite_double(value);
+    else if (key == "severe_deviation_hours") plant.severe_deviation_hours = file_text::parse_finite_double(value);
 }
 void begin_bed_record(const std::string& path, std::size_t line_number,
                       std::unique_ptr<Bed>& current_bed, bool& reading_plant) {
@@ -220,6 +224,7 @@ void Bed_loader::save(const std::string& path, const Collection<std::unique_ptr<
         file << "light_intensity=" << b->get_light_intensity() << "\n";
         file << "lighting_on=" << (b->get_lighting_on() ? 1 : 0) << "\n";
         file << "agronomist=" << b->get_agronomist_name() << "\n";
+        file << "product_warehouse=" << b->get_product_warehouse_name() << "\n";
         file << "ph=" << b->get_soil_ph() << "\n";
         file << "moisture=" << b->get_moisture() << "\n";
         file << "readiness=" << b->get_readiness() << "\n";
@@ -250,6 +255,7 @@ void Bed_loader::save(const std::string& path, const Collection<std::unique_ptr<
             if (dur <= 0.0) dur = 100.0;
             file << "  stage_dur=" << dur << "\n";
             file << "  mature_age=" << p->get_mature_age_hours() << "\n";
+            file << "  severe_deviation_hours=" << p->get_severe_deviation_hours() << "\n";
             file << "  [/PLANT]\n";
         }
         file << "[/BED]\n\n";

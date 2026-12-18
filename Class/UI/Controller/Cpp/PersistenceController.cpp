@@ -15,6 +15,7 @@
 #include <QPushButton>
 #include <QComboBox>
 #include <QMap>
+#include <QSet>
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QDialog>
@@ -286,6 +287,7 @@ QString required_equipment_type(const QString& operation_type) {
     if (operation_type == "CO2Control") return "CO2_regulator";
     if (operation_type == "VentilationOn" || operation_type == "VentilationOff")
         return "Ventilation_equipment";
+    if (operation_type == "PassiveEquipmentOn") return "*";
     return "Lighting";
 }
 
@@ -294,11 +296,21 @@ QString operation_effect_label(const QString& operation_type) {
     if (operation_type == "Fertilizer") return "Разовая доза на растение (кг):";
     if (operation_type == "TemperatureControl") return "Целевая температура:";
     if (operation_type == "CO2Control") return "Целевой уровень CO₂:";
+    if (operation_type == "PassiveEquipmentOn") return "Продолжительность включения:";
     return "Эффект операции:";
 }
 
 EffectControlSettings effect_settings_for(const QString& operation_type) {
     EffectControlSettings settings;
+    if (operation_type == "PassiveEquipmentOn") {
+        settings.minimum = 0.1;
+        settings.maximum = 24.0;
+        settings.initial = 4.0;
+        settings.decimals = 1;
+        settings.suffix = " игровых часов в сутки";
+        settings.tooltip = "На сколько игровых часов включать оборудование при каждом ежедневном запуске.";
+        return settings;
+    }
     if (operation_type == "CO2Control") {
         settings.minimum = 300.0;
         settings.maximum = 2000.0;
@@ -360,9 +372,15 @@ bool has_usable_co2_generator(const Greenhouse& greenhouse) {
 
 void add_compatible_equipment(const Greenhouse& greenhouse, const QString& required_type,
                               QComboBox* equipment_box) {
+    static const QSet<QString> passive_types{
+        "Lighting", "Solar_panel", "Ventilation_equipment", "Air_conditioner",
+        "CO2_regulator", "CO2_generator", "Light_sensor", "Humidity_sensor", "CO2_sensor"
+    };
     for (std::size_t index = 0; index < greenhouse.get_equipment_count(); ++index) {
         const Equipment* equipment = greenhouse.get_equipment(index);
-        if (!equipment || QString::fromStdString(equipment->get_type()) != required_type ||
+        if (!equipment) continue;
+        const QString actual_type = QString::fromStdString(equipment->get_type());
+        if ((required_type == "*" ? !passive_types.contains(actual_type) : actual_type != required_type) ||
             equipment->get_is_broken() || equipment->get_repair_in_progress()) continue;
         equipment_box->addItem(QString::fromStdString(equipment->get_name()) +
             QString(" (%1)").arg(QString::fromStdString(equipment->get_type())),
@@ -546,6 +564,7 @@ void build_schedule_dialog(MainWindowState& state, QDialog& dialog,
     controls.type->addItem("Автовыключение освещения", "LightingOff");
     controls.type->addItem("Автовключение вентиляции", "VentilationOn");
     controls.type->addItem("Автовыключение вентиляции", "VentilationOff");
+    controls.type->addItem("Включение пассивного оборудования на время", "PassiveEquipmentOn");
     controls.type->addItem("Настройка температуры грядки", "TemperatureControl");
     controls.type->addItem("Настройка уровня CO₂ грядки", "CO2Control");
 
