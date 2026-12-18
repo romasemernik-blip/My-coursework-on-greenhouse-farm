@@ -37,7 +37,7 @@ BottomPanelWidget::BottomPanelWidget(QWidget *parent) : QWidget(parent) {
     speed_combo_->addItem("x1000", 1000.0);
     speed_combo_->addItem("x2500", 2500.0);
     speed_combo_->setCurrentIndex(3);
-    speed_combo_->setEnabled(false);
+    speed_combo_->setEnabled(true);
     connect(speed_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &BottomPanelWidget::speed_changed);
 
     time_layout->addWidget(weather_label_);
@@ -73,7 +73,7 @@ void BottomPanelWidget::set_speed_multiplier(double multiplier) {
     }
     set_speed_text(QString("Скорость: x%1").arg(speed_combo_->itemData(best_index).toDouble(), 0, 'g', 3));
 }
-void BottomPanelWidget::set_speed_control_enabled(bool enabled) { speed_combo_->setEnabled(enabled); speed_combo_->setToolTip(enabled ? "Скорость симуляции доступна администратору" : "Изменять скорость симуляции может только администратор"); }
+void BottomPanelWidget::set_speed_control_enabled(bool enabled) { speed_combo_->setEnabled(true); speed_combo_->setToolTip("Скорость симуляции можно менять в любой момент."); }
 void BottomPanelWidget::log_message(const QString& msg) {
     if (!log_widget_) return;
     auto* bar = log_widget_->verticalScrollBar();

@@ -175,7 +175,7 @@ void OperatorLoginWorkflow::set_authenticated_operator(const Human* selected_per
     state_.model.current_operator_name_ = QString::fromStdString(operator_name);
     const auto* operator_person = dynamic_cast<const Operator*>(selected_person);
     const bool is_admin = operator_person && operator_person->get_access_level() >= 5;
-    if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->set_speed_control_enabled(is_admin);
+    if (state_.widgets.bottom_panel_) state_.widgets.bottom_panel_->set_speed_control_enabled(true);
     if (state_.widgets.operator_label_) {
         state_.widgets.operator_label_->setText("Текущий оператор: " + state_.model.current_operator_name_ +
             (is_admin ? " (Администратор)" : ""));

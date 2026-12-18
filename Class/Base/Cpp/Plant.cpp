@@ -39,11 +39,11 @@ void Plant::advance_stage(double dt) {
         switch (stage_) {
         case Growth_stage::Seed:
             stage_ = Growth_stage::Vegetative;
-            stage_duration_hours_ = 36.0;
+            stage_duration_hours_ = 24.0;
             break;
         case Growth_stage::Vegetative:
             stage_ = Growth_stage::Flowering;
-            stage_duration_hours_ = 30.0;
+            stage_duration_hours_ = 24.0;
             break;
         case Growth_stage::Flowering:
             stage_ = Growth_stage::Fruiting;
@@ -52,6 +52,7 @@ void Plant::advance_stage(double dt) {
         case Growth_stage::Fruiting:
             // Сбор разрешается только после полного завершения плодоношения.
             stage_ = Growth_stage::Mature;
+            mature_age_hours_ = 0.0;
             stage_progress_ = 1.0;
             return;
         case Growth_stage::Mature:
@@ -100,9 +101,14 @@ void Plant::heal(double amount) {
 }
 
 void Plant::update(double dt, double bed_moisture, double bed_ph, double light_intensity, double bed_co2, double weather_factor, double bed_temperature) {
-    if (get_is_dead() || get_is_mature()) return;
-
+    if (get_is_dead()) return;
     if (!std::isfinite(dt) || dt <= 0.0) return;
+    // Созревший урожай остаётся доступным для сбора три игровых суток.
+    if (get_is_mature()) {
+        mature_age_hours_ += dt;
+        if (mature_age_hours_ >= 72.0) kill();
+        return;
+    }
 
     const bool potato = get_visual_id() == "potato";
     // Картофель менее чувствителен к колебаниям влажности, света и pH.
@@ -113,7 +119,7 @@ void Plant::update(double dt, double bed_moisture, double bed_ph, double light_i
     const double ph_factor = std::clamp(1.0 - ph_deviation / (potato ? 4.5 : 4.0), 0.0, 1.0);
     const double light_ratio = light_intensity / std::max(1.0, get_optimal_light_intensity());
     const double light_factor = std::clamp(light_ratio, 0.0, 1.0);
-    const double co2_factor = std::clamp(bed_co2 / std::max(1.0, optimal_co2_), 0.25, 1.0);
+    const double co2_factor = std::clamp(0.80 + (bed_co2 - 420.0) / 2500.0, 0.55, 1.10);
     const double temperature_deviation = std::abs(bed_temperature - optimal_temperature_);
     const double temperature_factor = std::clamp(1.0 - temperature_deviation / 28.0, 0.0, 1.0);
     const bool waterlogging = bed_moisture > std::min(99.0, optimal_humidity_ * (potato ? 2.60 : 2.40));
@@ -123,16 +129,20 @@ void Plant::update(double dt, double bed_moisture, double bed_ph, double light_i
     const bool temperature_extreme = temperature_deviation > 25.0;
     const int severe_stressors = static_cast<int>(waterlogging) + static_cast<int>(severe_drought) +
                                  static_cast<int>(toxic_ph) + static_cast<int>(light_starvation) + static_cast<int>(temperature_extreme);
-    const double condition = moisture_factor * ph_factor * light_factor * co2_factor * temperature_factor;
+    const double condition =
+        0.25 * moisture_factor + 0.15 * ph_factor + 0.20 * light_factor +
+        0.15 * co2_factor + 0.25 * temperature_factor;
     if (severe_stressors > 0) {
-        damage(((potato ? 0.015 : 0.02) + 0.025 * severe_stressors + (waterlogging ? 0.01 : 0.0)) * dt);
-    } else if (condition < 0.18) {
-        damage((0.008 + (0.18 - condition) * 0.08) * dt);
+        damage((0.10 + 0.12 * severe_stressors + (waterlogging ? 0.04 : 0.0)) * dt);
+    } else if (condition < 0.48) {
+        damage((0.06 + (0.48 - condition) * 0.22) * dt);
+    } else if (condition < 0.72) {
+        damage(0.025 * dt);
     } else {
-        heal(0.35 * dt);
+        heal(0.18 * dt);
     }
     if (get_is_dead()) return;
-    const double growth_speed = std::clamp(condition * std::clamp(weather_factor, 0.35, 1.10) * culture_growth_speed_ * (potato ? 1.35 : 1.0), 0.08, potato ? 1.75 : 1.45);
+    const double growth_speed = std::clamp(condition * std::clamp(weather_factor, 0.65, 1.05) * culture_growth_speed_ * (potato ? 1.10 : 1.0), 0.55, potato ? 1.35 : 1.25);
     growth_speed_factor_ = growth_speed;
     advance_stage(dt * growth_speed);
     height_ += 0.01 * dt * growth_speed;
@@ -145,6 +155,12 @@ int                Plant::get_bed_slot_index() const noexcept { return bed_slot_
 Growth_stage       Plant::get_stage()               const noexcept { return stage_; }
 double             Plant::get_stage_progress()      const noexcept { return stage_progress_; }
 double             Plant::get_stage_duration()      const noexcept { return stage_duration_hours_; }
+double             Plant::get_mature_age_hours() const noexcept { return mature_age_hours_; }
+void Plant::set_mature_age_hours(double value) {
+    if (!std::isfinite(value) || value < 0.0) throw Invalid_argument_exception("mature_age", "must be non-negative");
+    mature_age_hours_ = value;
+    if (mature_age_hours_ >= 72.0 && get_is_mature()) kill();
+}
 bool               Plant::get_is_dead()             const noexcept { return stage_ == Growth_stage::Dead; }
 bool               Plant::get_is_mature()           const noexcept { return stage_ == Growth_stage::Mature; }
 
@@ -155,10 +171,10 @@ double Plant::get_hours_until_mature() const noexcept {
     
     switch (stage_) {
     case Growth_stage::Seed:
-        remaining += 36.0 + 30.0 + 48.0;
+        remaining += 24.0 + 24.0 + 48.0;
         break;
     case Growth_stage::Vegetative:
-        remaining += 30.0 + 48.0;
+        remaining += 24.0 + 48.0;
         break;
     case Growth_stage::Flowering:
         remaining += 48.0;

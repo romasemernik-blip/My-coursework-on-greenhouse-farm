@@ -22,8 +22,8 @@ private:
     static std::string make_message(double req, double avail) {
         std::ostringstream os;
         os << std::fixed << std::setprecision(2)
-           << "Insufficient energy: required " << req
-           << " kWh, available " << avail << " kWh";
+           << "Недостаточно энергии: требуется " << req
+           << " кВт·ч, доступно " << avail << " кВт·ч";
         return os.str();
     }
 };

@@ -1,4 +1,5 @@
 #include "Class/UI/Header/MainWindow.h"
+#include "Class/Exception/Header/All_exception.h"
 #include "Class/UI/Controller/Header/PersistenceController.h"
 #include "Class/Manager/Visual_loader/Header/Visual_asset_loader.h"
 
@@ -30,7 +31,10 @@ void MainWindowCore::refresh_weather_visual() {
 }
 
 void MainWindowCore::handle_exception(const std::exception& e, const QString& action_name) {
-    const QString reason = QString::fromUtf8(e.what());
+    const auto* domain_error = dynamic_cast<const Greenhouse_exception*>(&e);
+    const QString reason = domain_error
+        ? QString::fromUtf8(domain_error->what())
+        : QStringLiteral("Внутренняя ошибка при выполнении операции. Технические подробности записаны в системный журнал.");
     if (state().model.sys_log_) {
         state().model.sys_log_->log("ИСКЛЮЧЕНИЕ: " + std::string(e.what()) + " (при " + action_name.toUtf8().toStdString() + ")");
     }

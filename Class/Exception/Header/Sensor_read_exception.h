@@ -9,7 +9,7 @@ private:
 public:
     Sensor_read_exception(const std::string& sensor_name,
                           const std::string& reason)
-        : Greenhouse_exception("Sensor \"" + sensor_name + "\": " + reason)
+        : Greenhouse_exception("Ошибка датчика «" + sensor_name + "»: " + reason)
         , sensor_name_(sensor_name)
         , reason_(reason)
     {}

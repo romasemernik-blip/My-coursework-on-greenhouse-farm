@@ -10,8 +10,8 @@ public:
     Operation_conflict_exception(const std::string& first,
                                  const std::string& second)
         : Greenhouse_exception(
-              "Operation conflict: \"" + first + "\" and \"" + second +
-              "\" cannot be executed simultaneously")
+              "Конфликт операций: «" + first + "» и «" + second +
+              "» не могут выполняться одновременно.")
         , first_operation_(first)
         , second_operation_(second)
     {}

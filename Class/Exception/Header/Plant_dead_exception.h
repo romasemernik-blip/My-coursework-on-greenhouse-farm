@@ -10,7 +10,7 @@ public:
     Plant_dead_exception(const std::string& plant_type,
                          const std::string& plant_id)
         : Greenhouse_exception(
-              "Plant " + plant_type + " (id=" + plant_id + ") is dead")
+              "Растение «" + plant_type + "» (идентификатор " + plant_id + ") погибло.")
         , plant_type_(plant_type)
         , plant_id_(plant_id)
     {}

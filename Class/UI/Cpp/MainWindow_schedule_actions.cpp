@@ -1,5 +1,6 @@
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/Inheritor/Operation/Header/Auto_Operation.h"
+#include <memory>
 #include "Class/Exception/Header/All_exception.h"
 
 #include <string>
@@ -42,5 +43,39 @@ void MainWindowCore::save_schedule_operation(const ScheduleOperationConfig& oper
         refresh_schedule_view();
     } catch (const Greenhouse_exception& error) {
         handle_exception(error, "Создание автоматической операции");
+    }
+}
+
+
+void MainWindowCore::replace_schedule_operation(std::size_t index,
+        const ScheduleOperationConfig& operation, double elapsed, bool first_pending) {
+    try {
+        auto action = build_schedule_action(operation.operation_type, operation.operation_name,
+            operation.bed_index, operation.equipment_index, operation.effect, operation.energy_cost);
+        Auto_operation_options options;
+        options.interval = operation.interval;
+        options.priority_level = operation.priority;
+        options.action = std::move(action);
+        options.first_run_delay = operation.first_run_delay;
+        options.operation_type = operation.operation_type.toUtf8().toStdString();
+        options.bed_index = operation.bed_index;
+        options.equipment_index = operation.equipment_index;
+        options.effect = operation.effect;
+        const bool continuous_equipment_action =
+            operation.operation_type == "LightingOn" || operation.operation_type == "LightingOff" ||
+            operation.operation_type == "VentilationOn" || operation.operation_type == "VentilationOff" ||
+            operation.operation_type == "TemperatureControl" || operation.operation_type == "CO2Control";
+        auto replacement = std::make_unique<Auto_operation>(
+            operation.operation_name.toUtf8().toStdString(),
+            continuous_equipment_action ? 0.0 : operation.energy_cost,
+            nullptr, nullptr, std::move(options));
+        replacement->restore_timer_state(elapsed, first_pending);
+        state().model.schedule_.remove_operation(index);
+        state().model.schedule_.add_operation(std::move(replacement));
+        PersistenceController::save_schedule_data(*this);
+        log_business_action(QString("Изменена автоматическая операция «%1»").arg(operation.operation_name), "Администратор");
+        refresh_schedule_view();
+    } catch (const Greenhouse_exception& error) {
+        handle_exception(error, "Изменение автоматической операции");
     }
 }

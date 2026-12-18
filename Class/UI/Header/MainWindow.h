@@ -48,6 +48,7 @@ public:
         int bed_index, int equipment_index, double effect, double energy_cost);
     void create_resource_order();
     void save_schedule_operation(const ScheduleOperationConfig& operation);
+    void replace_schedule_operation(std::size_t index, const ScheduleOperationConfig& operation, double elapsed, bool first_pending);
     void create_warehouse();
     void setup_ui();
     void handle_exception(const std::exception& error, const QString& action_name);

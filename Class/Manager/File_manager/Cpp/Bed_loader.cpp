@@ -21,7 +21,8 @@ struct Plant_record {
     double ph = 6.5;
     double co2 = 800.0;
     double stage_progress = 0.0;
-    double stage_duration = 100.0;
+    double stage_duration = 24.0;
+    double mature_age_hours = 0.0;
     int bed_slot = -1;
     int stage = 0;
 
@@ -42,7 +43,12 @@ struct Plant_record {
             normalized_progress /= 100.0;
         }
         plant->set_stage_progress(normalized_progress);
-        plant->set_stage_duration(stage_duration);
+        // Длительность стадии — правило симуляции. Старые сохранения могли
+        // содержать устаревшие 100/36/30 часов, поэтому нормализуем их.
+        double normalized_duration = 24.0;
+        if (stage == static_cast<int>(Growth_stage::Fruiting)) normalized_duration = 48.0;
+        plant->set_stage_duration(normalized_duration);
+        plant->set_mature_age_hours(mature_age_hours);
         return plant;
     }
 };
@@ -82,6 +88,7 @@ void apply_plant_field(Plant_record& plant, std::string_view key, std::string_vi
     else if (key == "stage") plant.stage = file_text::parse_integer(value);
     else if (key == "stage_prog") plant.stage_progress = file_text::parse_finite_double(value);
     else if (key == "stage_dur") plant.stage_duration = file_text::parse_finite_double(value);
+    else if (key == "mature_age") plant.mature_age_hours = file_text::parse_finite_double(value);
 }
 void begin_bed_record(const std::string& path, std::size_t line_number,
                       std::unique_ptr<Bed>& current_bed, bool& reading_plant) {
@@ -242,6 +249,7 @@ void Bed_loader::save(const std::string& path, const Collection<std::unique_ptr<
             double dur = p->get_stage_duration();
             if (dur <= 0.0) dur = 100.0;
             file << "  stage_dur=" << dur << "\n";
+            file << "  mature_age=" << p->get_mature_age_hours() << "\n";
             file << "  [/PLANT]\n";
         }
         file << "[/BED]\n\n";

@@ -408,22 +408,14 @@ void MainWindow::on_game_tick() {
 }
 
 void MainWindow::on_speed_changed(int index) {
-    bool is_admin = false;
-    for (const auto& person : state().model.humans_) {
-        if (person && QString::fromStdString(person->get_full_name()) == state().model.current_operator_name_) {
-            const auto* op = dynamic_cast<const Operator*>(person.get());
-            is_admin = op && op->get_access_level() >= 5; break;
-        }
-    }
-    if (!is_admin) { state().widgets.bottom_panel_->set_speed_multiplier(state().model.time_manager_.get_speed_multiplier()); return; }
     static constexpr std::array<double, 14> speeds{
         0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0,
         20.0, 50.0, 100.0, 250.0, 500.0, 1000.0, 2500.0};
-    if (index >= 0 && static_cast<std::size_t>(index) < speeds.size()) {
-        const double selected_speed = speeds[static_cast<std::size_t>(index)];
-        state().model.time_manager_.set_speed_multiplier(selected_speed);
+    if (index < 0 || static_cast<std::size_t>(index) >= speeds.size()) return;
+    const double selected_speed = speeds[static_cast<std::size_t>(index)];
+    state().model.time_manager_.set_speed_multiplier(selected_speed);
+    if (state().widgets.bottom_panel_)
         state().widgets.bottom_panel_->set_speed_text(QString("Скорость: x%1").arg(selected_speed));
-    }
 }
 
 int MainWindowRuntimeSupport::agronomist_rest_seconds(const MainWindowState& state,

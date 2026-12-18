@@ -20,7 +20,7 @@ public:
 private:
     static std::string make_message(const std::string& name, double wear) {
         std::ostringstream os;
-        os << "Equipment \"" << name << "\" is broken (wear " << wear << "%)";
+        os << "Оборудование «" << name << "» неисправно (износ " << wear << "%).";
         return os.str();
     }
 };

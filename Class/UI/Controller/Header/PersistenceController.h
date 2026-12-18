@@ -17,4 +17,5 @@ public:
     static void load_schedule_data(MainWindowCore& window);
     static void on_export_storage_clicked(MainWindowCore& window, bool crops_only);
     static void on_add_schedule_operation_clicked(MainWindowCore& window);
+    static void on_edit_schedule_operation_clicked(MainWindowCore& window, std::size_t operation_index);
 };

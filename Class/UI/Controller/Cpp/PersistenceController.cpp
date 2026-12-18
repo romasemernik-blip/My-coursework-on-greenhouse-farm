@@ -645,6 +645,60 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
     window.save_schedule_operation(operation);
 }
 
+
+void PersistenceController::on_edit_schedule_operation_clicked(MainWindowCore& window,
+                                                                std::size_t operation_index) {
+    auto& state = window.state();
+    Greenhouse* greenhouse = state.model.greenhouse_;
+    if (!greenhouse || operation_index >= state.model.schedule_.get_operation_count()) return;
+    auto* existing = dynamic_cast<const Auto_operation*>(
+        state.model.schedule_.get_operation(operation_index));
+    if (!existing) return;
+
+    QDialog dialog(&window);
+    ScheduleDialogControls controls;
+    build_schedule_dialog(state, dialog, controls);
+    dialog.setWindowTitle("Изменение автоматической операции");
+    controls.name->setText(QString::fromStdString(existing->get_name()));
+    const int type_index = controls.type->findData(QString::fromStdString(existing->get_operation_type()));
+    if (type_index >= 0) controls.type->setCurrentIndex(type_index);
+    const int bed_index = controls.bed->findData(existing->get_bed_index());
+    if (bed_index >= 0) controls.bed->setCurrentIndex(bed_index);
+    // Смена типа обновляет список совместимого оборудования.
+    const int equipment_index = controls.equipment->findData(existing->get_equipment_index());
+    if (equipment_index >= 0) controls.equipment->setCurrentIndex(equipment_index);
+    controls.first_run->setValue(existing->is_first_execution_pending()
+        ? existing->get_first_run_delay()
+        : std::max(0.0, existing->get_interval() - existing->get_elapsed_time()));
+    controls.interval->setValue(existing->get_interval());
+    controls.priority->setValue(existing->get_priority_level());
+    controls.effect->setValue(existing->get_effect());
+
+    auto* ok = dialog.findChild<QDialogButtonBox*>();
+    if (ok && ok->button(QDialogButtonBox::Ok))
+        ok->button(QDialogButtonBox::Ok)->setText("Сохранить изменения");
+    if (dialog.exec() != QDialog::Accepted) return;
+
+    const int selected_bed = controls.bed->currentData().toInt();
+    const int selected_equipment = controls.equipment->currentData().toInt();
+    if (selected_bed < 0 || static_cast<std::size_t>(selected_bed) >= greenhouse->get_bed_count() ||
+        !greenhouse->get_bed(static_cast<std::size_t>(selected_bed))) {
+        QMessageBox::warning(&window, "Грядка не выбрана", "Выберите существующую грядку.");
+        return;
+    }
+    if (!selected_schedule_equipment_exists(*greenhouse, selected_equipment)) {
+        QMessageBox::warning(&window, "Нет подходящего оборудования",
+            "Для выбранной операции требуется совместимое оборудование.");
+        return;
+    }
+    const ScheduleOperationConfig config{
+        controls.type->currentData().toString(), controls.name->text().trimmed(),
+        selected_bed, selected_equipment, controls.effect->value(), controls.interval->value(),
+        controls.first_run->value(), controls.energy_cost, controls.priority->value()};
+    window.replace_schedule_operation(operation_index, config,
+        existing->get_elapsed_time(), existing->is_first_execution_pending());
+}
+
 namespace {
 void apply_schedule_field(MainWindowScheduleRecord& record,
                           std::string_view key, std::string_view value) {

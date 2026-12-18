@@ -2,6 +2,10 @@
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Air_conditioner.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_regulator.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_generator.h"
+#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
 #include <algorithm>
 #include <cmath>
 
@@ -80,6 +84,54 @@ void update_co2_sensor(const Simulation_sensors& sensors,
     result.sensor_updated = true;
 }
 
+
+void update_greenhouse_climate(Greenhouse& greenhouse, double total_hours, double dt) {
+    const double day_hour = std::fmod(std::max(0.0, total_hours), 24.0);
+    // В течение суток температура естественно колеблется, а не остаётся постоянной.
+    const double ambient_temperature = 17.0 + 5.0 * std::sin((day_hour - 6.0) * 3.14159265358979323846 / 12.0);
+    const Air_conditioner* conditioner = nullptr;
+    const CO2_regulator* regulator = nullptr;
+    const CO2_generator* generator = nullptr;
+    const Ventilation_equipment* ventilation = nullptr;
+    for (std::size_t i = 0; i < greenhouse.get_equipment_count(); ++i) {
+        const Equipment* equipment = greenhouse.get_equipment(i);
+        if (!equipment || equipment->get_is_broken() || equipment->get_repair_in_progress()) continue;
+        if (const auto* item = dynamic_cast<const Air_conditioner*>(equipment); item && item->get_is_on()) conditioner = item;
+        if (const auto* item = dynamic_cast<const CO2_regulator*>(equipment); item && item->get_is_on()) regulator = item;
+        if (const auto* item = dynamic_cast<const CO2_generator*>(equipment); item && item->get_is_on()) generator = item;
+        if (const auto* item = dynamic_cast<const Ventilation_equipment*>(equipment); item && item->get_is_on()) ventilation = item;
+    }
+
+    for (std::size_t i = 0; i < greenhouse.get_bed_count(); ++i) {
+        Bed* bed = greenhouse.get_bed(i);
+        if (!bed) continue;
+        double temperature = bed->get_temperature();
+        const double air_exchange = ventilation ? 0.18 : 0.035;
+        temperature += (ambient_temperature - temperature) * std::min(1.0, air_exchange * dt);
+        if (conditioner) {
+            const double target = conditioner->get_target_temperature();
+            temperature += std::clamp(target - temperature, -1.2 * dt, 1.2 * dt);
+        }
+        bed->set_temperature(std::clamp(temperature, -20.0, 60.0));
+
+        double co2 = bed->get_co2_level();
+        const double natural_target = 420.0;
+        const double exchange = ventilation ? 0.22 : 0.025;
+        co2 += (natural_target - co2) * std::min(1.0, exchange * dt);
+        if (regulator) {
+            const double target = regulator->get_target_co2();
+            if (generator && co2 < target) {
+                co2 += std::min(generator->get_generation_rate() * dt, target - co2);
+            } else {
+                co2 += std::clamp(target - co2, -18.0 * dt, 18.0 * dt);
+            }
+        } else if (generator) {
+            co2 += generator->get_generation_rate() * dt;
+        }
+        bed->set_co2_level(std::clamp(co2, 300.0, 2000.0));
+    }
+}
+
 void advance_repairs(Greenhouse& greenhouse, double elapsed_hours,
                      Simulation_tick_result& result) {
     for (std::size_t index = 0; index < greenhouse.get_equipment_count(); ++index) {
@@ -110,6 +162,7 @@ Simulation_tick_result Simulation_service::advance(Greenhouse& greenhouse, const
         const auto sensors = find_sensors(greenhouse);
         const double simulated_time = interval_start + processed;
         update_light_sensor(sensors, calculate_ambient_light(simulated_time), result);
+        update_greenhouse_climate(greenhouse, simulated_time, step);
         update_co2_sensor(sensors, greenhouse, result);
         advance_repairs(greenhouse, step, result);
         greenhouse.update(step, global_light_on);

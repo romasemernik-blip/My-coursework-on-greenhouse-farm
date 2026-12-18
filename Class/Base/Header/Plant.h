@@ -15,6 +15,7 @@ private:
     double stage_progress_ = 0.0;
     double stage_duration_hours_ = 24.0;
     double growth_speed_factor_ = 1.0;
+    double mature_age_hours_ = 0.0;
     int bed_slot_index_ = -1;
 
 public:
@@ -41,6 +42,8 @@ public:
     Growth_stage       get_stage()               const noexcept;
     double             get_stage_progress()      const noexcept;
     double             get_stage_duration()      const noexcept;
+    double             get_mature_age_hours() const noexcept;
+    void               set_mature_age_hours(double value);
     bool               get_is_dead()             const noexcept;
     bool               get_is_mature()           const noexcept;
 

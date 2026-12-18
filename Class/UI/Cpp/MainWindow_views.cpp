@@ -525,18 +525,20 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
 
     auto* actions = make_parent_owned<QWidget>(table);
     auto* action_layout = make_parent_owned<QHBoxLayout>(actions);
-    action_layout->setContentsMargins(4, 3, 4, 3);
-    action_layout->setSpacing(4);
+    action_layout->setContentsMargins(2, 1, 2, 1);
+    action_layout->setSpacing(3);
     action_layout->setAlignment(Qt::AlignCenter);
     auto* edit_button = make_parent_owned<QPushButton>("Изменить", actions);
-    edit_button->setMinimumWidth(118);
-    edit_button->setMaximumWidth(126);
-    edit_button->setMinimumHeight(40);
+    edit_button->setMinimumWidth(104);
+    edit_button->setMaximumWidth(112);
+    edit_button->setMinimumHeight(32);
+    edit_button->setMaximumHeight(36);
     edit_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     auto* remove_button = make_parent_owned<QPushButton>("Удалить", actions);
-    remove_button->setMinimumWidth(108);
-    remove_button->setMaximumWidth(116);
-    remove_button->setMinimumHeight(40);
+    remove_button->setMinimumWidth(92);
+    remove_button->setMaximumWidth(100);
+    remove_button->setMinimumHeight(32);
+    remove_button->setMaximumHeight(36);
     remove_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     remove_button->setEnabled(can_remove && full_name != current_operator_name);
     if (!can_remove) remove_button->setToolTip("Удалять сотрудников может только администратор.");
@@ -545,8 +547,8 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     action_layout->addWidget(edit_button);
     action_layout->addWidget(remove_button);
     table->setCellWidget(row, is_operator ? 2 : 5, actions);
-    table->setRowHeight(row, 66);
-    table->setColumnWidth(is_operator ? 2 : 5, 268);
+    table->setRowHeight(row, 42);
+    table->setColumnWidth(is_operator ? 2 : 5, 220);
     QObject::connect(edit_button, &QPushButton::clicked, connection_context,
         [connection_context, human_index]() {
             if (connection_context)
@@ -557,7 +559,7 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
             if (connection_context)
                 StaffController::on_remove_human_clicked(*connection_context, static_cast<int>(human_index));
         });
-    table->setRowHeight(row, 62);
+    table->setRowHeight(row, 42);
 }
 
 
@@ -696,8 +698,8 @@ void append_bed_catalog_entries(MainWindowState& state, const Bed& bed,
 void configure_human_table(QTableWidget* table, bool is_operator, const QString& filter_text) {
     QObject::disconnect(table, &QTableWidget::cellClicked, nullptr, nullptr);
     QObject::connect(table, &QTableWidget::cellClicked, table, [table](int row, int) {
-        constexpr int compact_height = 70;
-        constexpr int expanded_height = 116;
+        constexpr int compact_height = 44;
+        constexpr int expanded_height = 78;
         table->setRowHeight(row, table->rowHeight(row) > compact_height ? compact_height : expanded_height);
     });
     for (int row = 0; row < table->rowCount(); ++row) {
@@ -721,7 +723,7 @@ void configure_human_table(QTableWidget* table, bool is_operator, const QString&
     }
     const int actions_column = is_operator ? 2 : 5;
     table->horizontalHeader()->setSectionResizeMode(actions_column, QHeaderView::Fixed);
-    table->setColumnWidth(actions_column, 270);
+    table->setColumnWidth(actions_column, 226);
     table->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     table->resizeRowsToContents();
     table->setWordWrap(true);
@@ -944,6 +946,9 @@ void MainWindowCore::refresh_equipment_view() {
         auto* item = make_parent_owned<QListWidgetItem>(row_text, state().widgets.equipment_list_widget_);
         item->setData(Qt::UserRole + 2, static_cast<int>(std::clamp(equipment->get_wear_level(), 0.0, 100.0)));
         item->setData(Qt::UserRole + 3, static_cast<qulonglong>(index));
+        if (equipment->get_type() == "Ventilation_equipment") {
+            item->setToolTip("Вентиляция обеспечивает воздухообмен: постепенно выравнивает температуру с внешней средой и возвращает CO₂ к естественному уровню. Используйте её для проветривания; для точного поддержания температуры нужен кондиционер.");
+        }
         style_equipment_item(*item, broken, repairing);
         const bool toggleable = equipment->get_type() == "Lighting" ||
             equipment->get_type() == "Solar_panel" ||
@@ -1057,9 +1062,26 @@ void MainWindowCore::refresh_schedule_view() {
         if (!operation) continue;
         populate_schedule_table_row(table, static_cast<int>(index),
             schedule_row_values(*operation, state().model.greenhouse_));
-        auto* remove_button = new QPushButton("Удалить", table);
-        remove_button->setMinimumSize(86, 34);
-        remove_button->setStyleSheet("QPushButton{background:#fde9e8;color:#963b35;border:1px solid #efc1bd;border-radius:5px;padding:4px 10px;} QPushButton:hover{background:#f9d8d5;}");
+        auto* actions = new QWidget(table);
+        auto* actions_layout = new QHBoxLayout(actions);
+        actions_layout->setContentsMargins(3, 2, 3, 2);
+        actions_layout->setSpacing(4);
+        auto* edit_button = new QPushButton("Изменить", actions);
+        edit_button->setMinimumSize(82, 30);
+        edit_button->setMaximumHeight(32);
+        edit_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        edit_button->setStyleSheet("QPushButton{background:#e8effb;color:#2e568d;border:1px solid #c2d2ec;border-radius:5px;padding:3px 7px;} QPushButton:hover{background:#dce7f8;}");
+        QObject::connect(edit_button, &QPushButton::clicked, this, [this, index]() {
+            PersistenceController::on_edit_schedule_operation_clicked(*this, index);
+        });
+        auto* remove_button = new QPushButton("Удалить", actions);
+        remove_button->setMinimumSize(76, 30);
+        remove_button->setMaximumHeight(32);
+        remove_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        remove_button->setStyleSheet("QPushButton{background:#fde9e8;color:#963b35;border:1px solid #efc1bd;border-radius:5px;padding:3px 7px;} QPushButton:hover{background:#f9d8d5;}");
+        actions_layout->addWidget(edit_button);
+        actions_layout->addWidget(remove_button);
+        actions_layout->addStretch(1);
         QObject::connect(remove_button, &QPushButton::clicked, this, [this, index]() {
             if (QMessageBox::question(this, "Удаление автооперации",
                 "Удалить выбранную автоматическую операцию?") != QMessageBox::Yes) return;
@@ -1074,10 +1096,11 @@ void MainWindowCore::refresh_schedule_view() {
                 handle_exception(error, "Удаление автооперации");
             }
         });
-        table->setCellWidget(static_cast<int>(index), 8, remove_button);
+        table->setCellWidget(static_cast<int>(index), 8, actions);
     }
 
     table->resizeColumnsToContents();
+    table->setColumnWidth(8, 190);
     table->horizontalHeader()->setStretchLastSection(true);
     table->resizeRowsToContents();
     if (state().widgets.schedule_filter_) {
