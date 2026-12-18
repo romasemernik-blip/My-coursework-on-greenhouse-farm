@@ -4,6 +4,12 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QMessageBox>
+#include <QFormLayout>
+#include <QDialogButtonBox>
+#include <QLineEdit>
+#include <QLabel>
+#include <QDir>
+#include "Class/Manager/Authorization/Header/Authorization_manager.h"
 #include <QString>
 #include <cstddef>
 #include <utility>
@@ -24,10 +30,46 @@ void MainWindowCore::delete_greenhouse_from_catalog(
         return;
     }
     const QString name = QString::fromStdString(entries[index].name);
-    if (const auto answer = QMessageBox::question(this, "Удалить из каталога",
-            "Убрать теплицу «" + name + "» из списка переключения?\nФайлы и папка на диске останутся без изменений.",
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-        answer != QMessageBox::Yes) {
+    const Greenhouse_entry& target_entry = entries[index];
+    if (target_entry.owner_operator.empty()) {
+        QMessageBox::warning(this, "Не назначен оператор теплицы",
+            "Удаление запрещено: за выбранной теплицей не закреплён оператор.");
+        return;
+    }
+    QDialog credentials_dialog(this);
+    credentials_dialog.setWindowTitle("Подтверждение удаления теплицы");
+    credentials_dialog.setMinimumWidth(390);
+    auto* credentials_form = new QFormLayout(&credentials_dialog);
+    auto* credentials_hint = new QLabel(
+        QString("Введите логин и пароль оператора, закреплённого за теплицей «%1». ")
+            .arg(name.toHtmlEscaped()), &credentials_dialog);
+    credentials_hint->setWordWrap(true);
+    auto* login_edit = new QLineEdit(&credentials_dialog);
+    auto* password_edit = new QLineEdit(&credentials_dialog);
+    password_edit->setEchoMode(QLineEdit::Password);
+    login_edit->setPlaceholderText("Логин оператора");
+    password_edit->setPlaceholderText("Пароль оператора");
+    credentials_form->addRow(credentials_hint);
+    credentials_form->addRow("Логин:", login_edit);
+    credentials_form->addRow("Пароль:", password_edit);
+    auto* credentials_buttons = new QDialogButtonBox(
+        QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &credentials_dialog);
+    credentials_buttons->button(QDialogButtonBox::Ok)->setText("Удалить из каталога");
+    credentials_buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
+    credentials_form->addRow(credentials_buttons);
+    QObject::connect(credentials_buttons, &QDialogButtonBox::accepted,
+        &credentials_dialog, &QDialog::accept);
+    QObject::connect(credentials_buttons, &QDialogButtonBox::rejected,
+        &credentials_dialog, &QDialog::reject);
+    if (credentials_dialog.exec() != QDialog::Accepted) return;
+    const QString credentials_path = QDir(QString::fromStdString(target_entry.data_directory))
+        .filePath("auth.txt");
+    const Authorization_manager authorization(credentials_path.toUtf8().toStdString());
+    if (!authorization.authenticate(target_entry.owner_operator,
+            login_edit->text().trimmed().toUtf8().toStdString(),
+            password_edit->text().toUtf8().toStdString())) {
+        QMessageBox::warning(this, "Авторизация не пройдена",
+            "Логин или пароль не принадлежат оператору, закреплённому за выбранной теплицей. Удаление отменено.");
         return;
     }
     const bool removed = state().model.greenhouse_manager_.remove_greenhouse(index);

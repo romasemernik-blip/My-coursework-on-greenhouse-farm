@@ -30,7 +30,6 @@ void Progress_saver::save(const std::string& path, const Greenhouse& greenhouse,
     file << "name=" << greenhouse.get_name() << "\n";
     file << "length=" << greenhouse.get_length() << "\n";
     file << "width=" << greenhouse.get_width() << "\n";
-    file << "height=" << greenhouse.get_height() << "\n";
     file << "max_energy=" << greenhouse.get_max_energy() << "\n";
     file << "current_energy=" << greenhouse.get_current_energy() << "\n\n";
 

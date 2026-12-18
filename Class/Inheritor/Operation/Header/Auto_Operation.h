@@ -64,4 +64,5 @@ public:
     void set_interval(double value);
     void set_priority_level(int value);
     void set_action(std::function<void()> action);
+    void defer_next_run(double delay_hours);
 };

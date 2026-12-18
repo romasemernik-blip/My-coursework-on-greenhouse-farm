@@ -1,5 +1,6 @@
 #include "Class/Inheritor/Operation/Header/Auto_Operation.h"
 #include "Class/Exception/Header/All_exception.h"
+#include <cmath>
 
 Auto_operation::Auto_operation(std::string_view name, double energy_cost,
                                std::unique_ptr<Human> worker,
@@ -23,10 +24,10 @@ Auto_operation::Auto_operation(std::string_view name, double energy_cost,
 }
 
 void Auto_operation::execute() {
-    if (action_) {
-        action_();
-    }
+    // Сброс выполняется до действия: если оно не удалось, обработчик может
+    // назначить отсрочку следующего запуска, не теряя её при выходе из execute().
     reset_timer();
+    if (action_) action_();
 }
 
 int Auto_operation::get_priority() const { return priority_level_; }
@@ -67,3 +68,12 @@ void Auto_operation::set_interval(double value) {
 
 void Auto_operation::set_priority_level(int value) { priority_level_ = value; }
 void Auto_operation::set_action(std::function<void()> action) { action_ = std::move(action); }
+
+void Auto_operation::defer_next_run(double delay_hours) {
+    if (!std::isfinite(delay_hours) || delay_hours <= 0.0) {
+        throw Invalid_argument_exception("delay_hours", "must be finite and positive");
+    }
+    first_run_delay_ = delay_hours;
+    elapsed_time_ = 0.0;
+    first_execution_pending_ = true;
+}

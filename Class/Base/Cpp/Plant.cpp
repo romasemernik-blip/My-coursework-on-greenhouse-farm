@@ -77,6 +77,9 @@ void Plant::kill() {
 }
 
 void Plant::damage(double amount) {
+    // Созревание — готовность к сбору, а не стадия гибели.
+    // После созревания здоровье не уменьшается из-за продолжающегося ухода/погодных тиков.
+    if (get_is_mature() || get_is_dead()) return;
     if (!std::isfinite(amount) || amount < 0.0) 
         throw Invalid_argument_exception("amount", "must be finite and non-negative");
     
@@ -97,7 +100,7 @@ void Plant::heal(double amount) {
 }
 
 void Plant::update(double dt, double bed_moisture, double bed_ph, double light_intensity, double bed_co2, double weather_factor, double bed_temperature) {
-    if (get_is_dead()) return;
+    if (get_is_dead() || get_is_mature()) return;
 
     if (!std::isfinite(dt) || dt <= 0.0) return;
 
@@ -128,8 +131,9 @@ void Plant::update(double dt, double bed_moisture, double bed_ph, double light_i
     } else {
         heal(0.35 * dt);
     }
-    if (get_is_dead() || get_is_mature()) return;
+    if (get_is_dead()) return;
     const double growth_speed = std::clamp(condition * std::clamp(weather_factor, 0.35, 1.10) * culture_growth_speed_ * (potato ? 1.35 : 1.0), 0.08, potato ? 1.75 : 1.45);
+    growth_speed_factor_ = growth_speed;
     advance_stage(dt * growth_speed);
     height_ += 0.01 * dt * growth_speed;
 }
@@ -165,7 +169,9 @@ double Plant::get_hours_until_mature() const noexcept {
         break;
     default: break;
     }
-    return remaining;
+    // Показываем оставшееся календарное игровое время с учётом
+    // фактической скорости роста при текущих условиях.
+    return remaining / std::max(0.08, growth_speed_factor_);
 }
 
 void Plant::set_height(double value) {
@@ -197,10 +203,11 @@ void Plant::set_bed_slot_index(int value) {
 
 
 void Plant::set_stage(Growth_stage value) {
-    if (const auto stage_value = static_cast<int>(value);
-        stage_value < static_cast<int>(Growth_stage::Seed) ||
-        stage_value > static_cast<int>(Growth_stage::Mature))
+    const int stage_value = static_cast<int>(value);
+    if (stage_value < static_cast<int>(Growth_stage::Seed) ||
+        stage_value > static_cast<int>(Growth_stage::Dead)) {
         throw Invalid_argument_exception("growth_stage", "unknown growth stage");
+    }
     stage_ = value;
 }
 

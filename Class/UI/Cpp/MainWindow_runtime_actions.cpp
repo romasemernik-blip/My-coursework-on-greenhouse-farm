@@ -505,3 +505,51 @@ bool MainWindowRuntimeSupport::ensure_bed_agronomist_available(MainWindowCore& w
     window.log("Для грядки назначен свободный агроном: " + selected);
     return true;
 }
+
+
+bool MainWindowRuntimeSupport::confirm_greenhouse_owner(MainWindowCore& window,
+        MainWindowState& state, const QString& action_description) {
+    const Greenhouse_entry* active_entry = state.model.greenhouse_manager_.active();
+    if (!active_entry || active_entry->owner_operator.empty()) {
+        QMessageBox::warning(&window, "Не назначен оператор теплицы",
+            "Для выполнения этого действия сначала закрепите за теплицей оператора.");
+        return false;
+    }
+
+    const QString owner = QString::fromStdString(active_entry->owner_operator);
+    QDialog dialog(&window);
+    dialog.setWindowTitle("Подтверждение владельца теплицы");
+    dialog.setMinimumWidth(390);
+    auto* layout = new QFormLayout(&dialog);
+    auto* explanation = new QLabel(
+        QString("Для действия «%1» подтвердите учётную запись оператора, закреплённого за теплицей «%2». ")
+            .arg(action_description.toHtmlEscaped(), QString::fromStdString(active_entry->name).toHtmlEscaped()),
+        &dialog);
+    explanation->setWordWrap(true);
+    auto* login = new QLineEdit(&dialog);
+    auto* password = new QLineEdit(&dialog);
+    password->setEchoMode(QLineEdit::Password);
+    login->setPlaceholderText("Логин закреплённого оператора");
+    password->setPlaceholderText("Пароль");
+    layout->addRow(explanation);
+    layout->addRow("Логин:", login);
+    layout->addRow("Пароль:", password);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Ok)->setText("Подтвердить удаление");
+    buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
+    layout->addRow(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted) return false;
+
+    Authorization_manager authorization(
+        QDir(state.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
+    const bool valid = authorization.authenticate(active_entry->owner_operator,
+        login->text().trimmed().toUtf8().toStdString(), password->text().toUtf8().toStdString());
+    if (!valid) {
+        QMessageBox::warning(&window, "Авторизация не пройдена",
+            "Логин или пароль не принадлежат оператору, закреплённому за этой теплицей. Действие отменено.");
+        return false;
+    }
+    return true;
+}

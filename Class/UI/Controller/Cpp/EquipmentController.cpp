@@ -93,9 +93,8 @@ QStringList eligible_repair_agronomists(const std::vector<std::unique_ptr<Human>
 
 QStringList checked_repair_agronomists(const QListWidget& list) {
     QStringList selected;
-    for (int index = 0; index < list.count(); ++index) {
-        const QListWidgetItem* item = list.item(index);
-        if (item && item->checkState() == Qt::Checked) selected << item->text();
+    for (const QListWidgetItem* item : list.selectedItems()) {
+        if (item) selected << item->data(Qt::UserRole).toString();
     }
     return selected;
 }
@@ -319,13 +318,30 @@ void EquipmentController::on_repair_equipment_clicked(MainWindowCore& window) {
     QDialog dialog(&window);
     dialog.setWindowTitle(equipment->get_repair_in_progress() ? "Добавить ремонтников" : "Назначить ремонт");
     auto* layout = make_parent_owned<QVBoxLayout>(&dialog);
-    layout->addWidget(make_parent_owned<QLabel>("Выберите одного или нескольких агрономов. Каждый выбранный агроном будет занят ремонтом до его завершения и не сможет выполнять другие действия.", &dialog));
+    layout->addWidget(make_parent_owned<QLabel>("Нажмите на карточку агронома, чтобы выбрать его. Можно выделить несколько карточек. Выбранные сотрудники будут заняты до завершения ремонта.", &dialog));
     auto* list = make_parent_owned<QListWidget>(&dialog);
+    list->setSelectionMode(QAbstractItemView::MultiSelection);
+    list->setSpacing(5);
+    list->setStyleSheet("QListWidget::item{padding:10px 12px;border:1px solid #cbd8ce;border-radius:7px;margin:2px;background:#f7faf7;} QListWidget::item:selected{background:#dcefe1;color:#183d27;border:2px solid #57936a;}");
     for (const QString& name : agronomists) {
-        auto* item = make_parent_owned<QListWidgetItem>(name, list);
-        item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
-        const bool already_assigned = std::find(equipment->get_repair_agronomists().begin(), equipment->get_repair_agronomists().end(), name.toUtf8().toStdString()) != equipment->get_repair_agronomists().end();
-        item->setCheckState(already_assigned ? Qt::Checked : Qt::Unchecked);
+        const auto person = std::find_if(window.state().model.humans_.begin(),
+            window.state().model.humans_.end(), [&name](const std::unique_ptr<Human>& human) {
+                return human && QString::fromStdString(human->get_full_name()) == name;
+            });
+        QString details = name;
+        if (person != window.state().model.humans_.end()) {
+            const auto* agronomist = dynamic_cast<const Agronomist*>(person->get());
+            if (agronomist != nullptr) {
+                details += QString("\nСтаж: %1 лет · Должность: агроном")
+                    .arg(agronomist->get_experience_years());
+            }
+        }
+        auto* item = make_parent_owned<QListWidgetItem>(details, list);
+        item->setData(Qt::UserRole, name);
+        item->setSizeHint(QSize(0, 62));
+        const auto& assigned = equipment->get_repair_agronomists();
+        if (std::find(assigned.begin(), assigned.end(), name.toUtf8().toStdString()) != assigned.end())
+            item->setSelected(true);
     }
     layout->addWidget(list);
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
@@ -335,7 +351,7 @@ void EquipmentController::on_repair_equipment_clicked(MainWindowCore& window) {
     if (dialog.exec() != QDialog::Accepted) return;
     const QStringList selected = checked_repair_agronomists(*list);
     if (selected.isEmpty()) {
-        QMessageBox::warning(&window, "Не выбраны ремонтники", "Отметьте хотя бы одного агронома.");
+        QMessageBox::warning(&window, "Не выбраны ремонтники", "Выберите хотя бы одну карточку агронома.");
         return;
     }
     const double spare_parts_per_repair = equipment->get_required_spare_parts();

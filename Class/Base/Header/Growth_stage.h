@@ -1,13 +1,16 @@
 #pragma once
 #include <string>
 
+// Числовые значения являются частью формата beds.txt.
+// Сохраняем Mature=4 и Dead=5, чтобы загрузка сохранений не превращала
+// созревшие растения в погибшие после изменения порядка перечисления.
 enum class Growth_stage {
-    Seed,
-    Vegetative,
-    Flowering,
-    Fruiting,
-    Dead,
-    Mature
+    Seed = 0,
+    Vegetative = 1,
+    Flowering = 2,
+    Fruiting = 3,
+    Mature = 4,
+    Dead = 5
 };
 
 inline std::string growth_stage_to_string(Growth_stage stage) {

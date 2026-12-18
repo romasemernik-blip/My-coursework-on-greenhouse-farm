@@ -254,7 +254,7 @@ bool validate_source_folder(QWidget* parent, const QString& directory) {
     if (!validate_section_file(equipment_path, "[EQUIPMENT]", "[/EQUIPMENT]", &structure_error)) problems << structure_error;
     if (!validate_numeric_fields(equipment_path, equipment_numbers, &structure_error)) problems << structure_error;
     if (!validate_numeric_fields(QDir(directory).filePath("progress.txt"),
-            {"total_hours", "speed", "length", "width", "height", "max_energy", "current_energy", "capacity"}, &structure_error))
+            {"total_hours", "speed", "length", "width", "max_energy", "current_energy", "capacity"}, &structure_error))
         problems << structure_error;
     if (const QString schedule_path = QDir(directory).filePath("schedule.txt");
         QFileInfo::exists(schedule_path)) {
@@ -264,8 +264,8 @@ bool validate_source_folder(QWidget* parent, const QString& directory) {
     if (const QString config_path = QDir(directory).filePath("greenhouse.txt");
         QFileInfo::exists(config_path)) {
         QString error;
-        if (!validate_text_file(config_path, {"length=", "width=", "height=", "max_energy="}, false, &error)) problems << error;
-        else if (!validate_numeric_fields(config_path, {"length", "width", "height", "max_energy"}, &error)) problems << error;
+        if (!validate_text_file(config_path, {"length=", "width=", "max_energy="}, false, &error)) problems << error;
+        else if (!validate_numeric_fields(config_path, {"length", "width", "max_energy"}, &error)) problems << error;
     }
     if (problems.isEmpty()) return true;
     QMessageBox::warning(parent, "Проверка файлов теплицы не пройдена",
@@ -631,7 +631,7 @@ bool create_greenhouse_directory(QWidget* parent, const QString& parent_director
 
 namespace {
 bool write_empty_greenhouse_files(const QString& directory, const QString& name,
-                                  double length, double width, double height, double energy) {
+                                  double length, double width, double energy) {
     const auto write_file = [&directory](const QString& file_name, const QByteArray& data) {
         if (QSaveFile file(QDir(directory).filePath(file_name));
             !file.open(QIODevice::WriteOnly | QIODevice::Text) ||
@@ -642,12 +642,12 @@ bool write_empty_greenhouse_files(const QString& directory, const QString& name,
         return true;
     };
     const QString progress = QString(
-        "[TIME]\ntotal_hours=0\nspeed=1\n\n[GREENHOUSE]\nname=%1\nlength=%2\nwidth=%3\nheight=%4\nmax_energy=%5\ncurrent_energy=%5\n\n[STORAGE]\ncapacity=500\n")
+        "[TIME]\ntotal_hours=0\nspeed=1\n\n[GREENHOUSE]\nname=%1\nlength=%2\nwidth=%3\nmax_energy=%4\ncurrent_energy=%4\n\n[STORAGE]\ncapacity=500\n")
         .arg(name).arg(length, 0, 'f', 1).arg(width, 0, 'f', 1)
-        .arg(height, 0, 'f', 1).arg(energy, 0, 'f', 1);
-    const QString config = QString("name=%1\nlength=%2\nwidth=%3\nheight=%4\nmax_energy=%5\n")
+        .arg(energy, 0, 'f', 1);
+    const QString config = QString("name=%1\nlength=%2\nwidth=%3\nmax_energy=%4\n")
         .arg(name).arg(length, 0, 'f', 1).arg(width, 0, 'f', 1)
-        .arg(height, 0, 'f', 1).arg(energy, 0, 'f', 1);
+        .arg(energy, 0, 'f', 1);
     return write_file("beds.txt", QByteArray{}) &&
         write_file("equipment.txt", QByteArray{}) &&
         write_file("progress.txt", progress.toUtf8()) &&
@@ -773,7 +773,7 @@ bool StartupController::create_initial_farm_without_files(MainWindowCore& window
     form.addRow("Длина первой теплицы:", &greenhouse_length);
     form.addRow("Ширина первой теплицы:", &greenhouse_width);
     form.addRow("Начальная вместимость склада:", &capacity);
-    QLabel greenhouse_limits("Ограничения теплицы: 5–50 м в длину, 5–30 м в ширину, высота 2–8 м; максимум 40 грядок и 30 единиц оборудования.");
+    QLabel greenhouse_limits("Ограничения теплицы: 5–50 м в длину и 5–30 м в ширину; максимум 40 грядок и 30 единиц оборудования.");
     greenhouse_limits.setWordWrap(true);
     form.addRow(&greenhouse_limits);
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
@@ -798,12 +798,12 @@ bool StartupController::create_initial_farm_without_files(MainWindowCore& window
     window.state().paths.farm_state_path_ = QDir(dir).filePath("farm_state.txt");
     const double energy_limit = 10000.0;
     const QString progress = QString(
-        "[TIME]\ntotal_hours=0\nspeed=1\n\n[GREENHOUSE]\nname=%1\nlength=%2\nwidth=%3\nheight=4\nmax_energy=%4\ncurrent_energy=%4\n\n[STORAGE]\ncapacity=%5\n")
+        "[TIME]\ntotal_hours=0\nspeed=1\n\n[GREENHOUSE]\nname=%1\nlength=%2\nwidth=%3\nmax_energy=%4\ncurrent_energy=%4\n\n[STORAGE]\ncapacity=%5\n")
         .arg(greenhouse_title).arg(greenhouse_length.value(), 0, 'f', 1)
         .arg(greenhouse_width.value(), 0, 'f', 1).arg(energy_limit, 0, 'f', 1)
         .arg(capacity.value(), 0, 'f', 1);
     const QString greenhouse_config = QString(
-        "name=%1\nlength=%2\nwidth=%3\nheight=4\nmax_energy=%4\n")
+        "name=%1\nlength=%2\nwidth=%3\nmax_energy=%4\n")
         .arg(greenhouse_title).arg(greenhouse_length.value(), 0, 'f', 1)
         .arg(greenhouse_width.value(), 0, 'f', 1).arg(energy_limit, 0, 'f', 1);
 
@@ -1015,7 +1015,6 @@ void StartupController::on_create_greenhouse_clicked(MainWindowCore& window) {
     };
     auto* length_spin = make_dimension(20.0, 5.0, 50.0);
     auto* width_spin = make_dimension(10.0, 5.0, 30.0);
-    auto* height_spin = make_dimension(4.0, 2.0, 8.0);
     auto* energy_spin = make_parent_owned<QDoubleSpinBox>(&details);
     energy_spin->setRange(100.0, 1000000.0);
     energy_spin->setDecimals(1);
@@ -1024,7 +1023,6 @@ void StartupController::on_create_greenhouse_clicked(MainWindowCore& window) {
     form->addRow("Название:", name_edit);
     form->addRow("Длина:", length_spin);
     form->addRow("Ширина:", width_spin);
-    form->addRow("Высота:", height_spin);
     form->addRow("Энергетический лимит (100–1 000 000 ед.):", energy_spin);
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &details);
     form->addRow(buttons);
@@ -1045,7 +1043,7 @@ void StartupController::on_create_greenhouse_clicked(MainWindowCore& window) {
     QString dir;
     if (!create_greenhouse_directory(&window, parent, name, &dir)) return;
     if (!write_empty_greenhouse_files(dir, name, length_spin->value(), width_spin->value(),
-                                      height_spin->value(), energy_spin->value())) {
+                                      energy_spin->value())) {
         QDir(dir).removeRecursively();
         QMessageBox::warning(&window, "Ошибка создания", "Не удалось корректно создать полный набор пустых файлов новой теплицы.");
         return;

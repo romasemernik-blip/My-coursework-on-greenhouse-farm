@@ -57,15 +57,6 @@ bool is_operational_equipment(const Equipment* equipment) {
            !equipment->get_repair_in_progress();
 }
 
-bool has_active_co2_regulator(const Collection<std::unique_ptr<Equipment>>& equipment_items) {
-    return std::any_of(equipment_items.begin(), equipment_items.end(),
-        [](const std::unique_ptr<Equipment>& candidate) {
-            const auto* regulator = candidate
-                ? dynamic_cast<const CO2_regulator*>(candidate.get()) : nullptr;
-            return regulator && regulator->get_is_on() && !regulator->get_is_broken() &&
-                   !regulator->get_repair_in_progress();
-        });
-}
 
 void update_permanent_equipment(Greenhouse& greenhouse,
         const Collection<std::unique_ptr<Equipment>>& equipment_items, double elapsed_hours) {
@@ -111,8 +102,7 @@ void update_humidity_sensors(const Collection<std::unique_ptr<Equipment>>& equip
     }
 }
 
-void update_bed_with_equipment(Bed& bed, const Equipment& equipment, double elapsed_hours,
-                               bool regulator_active) {
+void update_bed_with_equipment(Bed& bed, const Equipment& equipment, double elapsed_hours) {
     if (dynamic_cast<const Air_conditioner*>(&equipment)) {
         const double difference = bed.get_target_temperature() - bed.get_temperature();
         const double step = std::clamp(difference, -0.5 * elapsed_hours, 0.5 * elapsed_hours);
@@ -127,7 +117,6 @@ void update_bed_with_equipment(Bed& bed, const Equipment& equipment, double elap
         return;
     }
     if (const auto* generator = dynamic_cast<const CO2_generator*>(&equipment)) {
-        if (!regulator_active) return;
         if (const double ceiling = bed.get_target_co2(); bed.get_co2_level() < ceiling) {
             const double increase = std::min(generator->get_generation_rate() * elapsed_hours,
                                              ceiling - bed.get_co2_level());
@@ -136,10 +125,22 @@ void update_bed_with_equipment(Bed& bed, const Equipment& equipment, double elap
         return;
     }
     if (dynamic_cast<const Ventilation_equipment*>(&equipment)) {
-        const double co2_difference = 420.0 - bed.get_co2_level();
+        // Вентиляция обеспечивает воздухообмен: постепенно приближает CO₂
+        // к наружному уровню, снижает избыточную влажность и выравнивает температуру.
+        constexpr double outdoor_co2_ppm = 420.0;
+        constexpr double co2_exchange_rate = 18.0;
+        constexpr double temperature_exchange_rate = 0.08;
+        const double co2_delta = outdoor_co2_ppm - bed.get_co2_level();
         bed.set_co2_level(std::max(0.0, bed.get_co2_level() +
-            std::clamp(co2_difference, -25.0 * elapsed_hours, 25.0 * elapsed_hours)));
-        bed.set_moisture(std::max(0.0, bed.get_moisture() - 0.15 * elapsed_hours));
+            std::clamp(co2_delta, -co2_exchange_rate * elapsed_hours,
+                       co2_exchange_rate * elapsed_hours)));
+        // Вентиляция не изменяет влажность почвы: её регулирует полив.
+        const double temperature = bed.get_temperature();
+        const double outdoor_temperature = 18.0;
+        const double temperature_delta = outdoor_temperature - temperature;
+        bed.set_temperature(temperature + std::clamp(temperature_delta,
+            -temperature_exchange_rate * elapsed_hours,
+            temperature_exchange_rate * elapsed_hours));
     }
 }
 
@@ -291,12 +292,11 @@ void Greenhouse::update(double dt, bool global_light_on) {
     update_permanent_equipment(*this, equipment_, dt);
     update_humidity_sensors(equipment_, average_bed_moisture(beds_));
 
-    const bool regulator_active = has_active_co2_regulator(equipment_);
     for (const auto& bed : beds_) {
         if (!bed) continue;
         for (const auto& equipment : equipment_) {
             if (!is_operational_equipment(equipment.get())) continue;
-            update_bed_with_equipment(*bed, *equipment, dt, regulator_active);
+            update_bed_with_equipment(*bed, *equipment, dt);
         }
         bed->update(dt);
     }

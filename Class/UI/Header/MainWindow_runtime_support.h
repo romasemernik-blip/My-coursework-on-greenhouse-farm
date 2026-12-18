@@ -5,6 +5,7 @@
 class MainWindowCore;
 class MainWindowState;
 class Bed;
+class QString;
 
 class MainWindowRuntimeSupport final {
 public:
@@ -14,4 +15,6 @@ public:
     static bool is_agronomist_repairing(const MainWindowState& state, const std::string& full_name);
     static bool ensure_bed_agronomist_available(MainWindowCore& window, MainWindowState& state,
                                                 Bed* bed);
+    static bool confirm_greenhouse_owner(MainWindowCore& window, MainWindowState& state,
+                                         const QString& action_description);
 };

@@ -627,6 +627,8 @@ void PlantController::on_remove_bed_clicked(MainWindowCore& window) {
     }
     const int selected_bed_index = select_bed_for_removal(&window, *window.state().model.greenhouse_);
     if (selected_bed_index < 0) return;
+    if (!MainWindowRuntimeSupport::confirm_greenhouse_owner(window, window.state(),
+            QString("удаление грядки №%1").arg(selected_bed_index + 1))) return;
     try {
         Bed_management_service bed_service;
         const auto index_to_remove = static_cast<std::size_t>(selected_bed_index);
@@ -995,16 +997,35 @@ void PlantController::on_collect_to_storage_clicked(MainWindowCore& window) {
     if (window.state().model.current_selected_bed_->get_agronomist_name().empty()) { QMessageBox::warning(&window, "Не назначен агроном", "Сначала назначьте агронома этой грядке."); return; }
 
     try {
-        const auto harvested = Bed_care_service{}.collect_mature(*window.state().model.current_selected_bed_, window.state().model.storage_, 1.5,
+        QStringList warehouse_names;
+        std::vector<Storage*> destinations;
+        warehouse_names << "Основной склад";
+        destinations.push_back(&window.state().model.storage_);
+        for (auto& warehouse : window.state().model.additional_warehouses_) {
+            warehouse_names << warehouse.name;
+            destinations.push_back(&warehouse.storage);
+        }
+        bool warehouse_selected = false;
+        const QString selected_warehouse = QInputDialog::getItem(&window,
+            "Склад для урожая", "Куда сохранить урожай с этой грядки?",
+            warehouse_names, 0, false, &warehouse_selected);
+        if (!warehouse_selected) return;
+        const int warehouse_index = warehouse_names.indexOf(selected_warehouse);
+        if (warehouse_index < 0 || static_cast<std::size_t>(warehouse_index) >= destinations.size()) return;
+        Storage* destination = destinations[static_cast<std::size_t>(warehouse_index)];
+        const auto harvested = Bed_care_service{}.collect_mature(*window.state().model.current_selected_bed_, *destination, 1.5,
             [](Plant*) { /* No per-plant callback is needed; the owning view refreshes after the batch operation. */ });
         if (harvested == 0) {
             window.log("Нет созревших растений.");
             return;
         }
-        window.log(QString("Собрано растений: %1.").arg(harvested));
-        window.log_business_action(QString("Сбор урожая: %1 растений со грядки").arg(harvested), "Агроном");
+        window.log(QString("Собрано растений: %1. Урожай помещён на склад «%2»." )
+            .arg(harvested).arg(selected_warehouse));
+        window.log_business_action(QString("Сбор урожая: %1 растений со грядки; склад: %2")
+            .arg(harvested).arg(selected_warehouse), "Агроном");
         MainWindowRuntimeSupport::register_agronomist_action(window, window.state(), window.state().model.current_selected_bed_->get_agronomist_name());
         window.refresh_all_views();
+        PersistenceController::save_current_data(window, false);
     } catch (const Storage_overflow_exception& e) {
         window.handle_exception(e, "Сбор урожая (склад переполнен)");
     }

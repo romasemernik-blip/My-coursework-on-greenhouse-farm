@@ -78,9 +78,22 @@
 
 void MainWindowCore::create_resource_order() {
     if (!state().model.greenhouse_) return;
+    QStringList available_agronomists;
+    for (const auto& person : state().model.humans_) {
+        if (person && person->get_role() == "Agronomist" &&
+            !MainWindowRuntimeSupport::is_agronomist_repairing(state(), person->get_full_name())) {
+            available_agronomists << QString::fromStdString(person->get_full_name());
+        }
+    }
+    if (available_agronomists.isEmpty()) {
+        QMessageBox::warning(this, "Нет свободных агрономов",
+            "Все агрономы заняты. Заказ можно оформить, когда кто-нибудь освободится.");
+        return;
+    }
+
     QDialog dialog(this);
     dialog.setWindowTitle("Заказ ресурсов");
-    dialog.setMinimumWidth(420);
+    dialog.setMinimumWidth(460);
     auto* layout = make_parent_owned<QFormLayout>(&dialog);
     auto* resource_box = make_parent_owned<QComboBox>(&dialog);
     resource_box->addItem("Удобрение для растений", "Удобрение");
@@ -91,6 +104,8 @@ void MainWindowCore::create_resource_order() {
     warehouse_box->addItem("Основной склад", "Основной склад");
     for (const auto& warehouse : state().model.additional_warehouses_)
         warehouse_box->addItem(warehouse.name, warehouse.name);
+    auto* agronomist_box = make_parent_owned<QComboBox>(&dialog);
+    for (const QString& name : available_agronomists) agronomist_box->addItem(name, name);
     auto* amount = make_parent_owned<QDoubleSpinBox>(&dialog);
     amount->setRange(0.1, 5000.0);
     amount->setDecimals(2);
@@ -99,6 +114,7 @@ void MainWindowCore::create_resource_order() {
     amount->setSuffix(" кг");
     layout->addRow("Ресурс:", resource_box);
     layout->addRow("Склад назначения:", warehouse_box);
+    layout->addRow("Ответственный агроном:", agronomist_box);
     layout->addRow("Количество:", amount);
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     buttons->button(QDialogButtonBox::Ok)->setText("Оформить заказ");
@@ -132,19 +148,11 @@ void MainWindowCore::create_resource_order() {
         QMessageBox::warning(this, "Недостаточно места", QString("На складе «%1» нет свободного места для этого заказа с учётом уже оформленных поставок.").arg(destination));
         return;
     }
-    QStringList available_agronomists;
-    for (const auto& person : state().model.humans_) {
-        if (person && person->get_role() == "Agronomist" && !MainWindowRuntimeSupport::is_agronomist_repairing(state(), person->get_full_name()))
-            available_agronomists << QString::fromStdString(person->get_full_name());
-    }
-    if (available_agronomists.isEmpty()) {
-        QMessageBox::warning(this, "Нет свободных агрономов", "Все агрономы заняты. Заказ можно оформить, когда кто-нибудь освободится.");
+    const QString agronomist = agronomist_box->currentData().toString();
+    if (agronomist.isEmpty()) {
+        QMessageBox::warning(this, "Не выбран агроном", "Назначьте сотрудника, который примет поставку.");
         return;
     }
-    bool agronomist_ok = false;
-    const QString agronomist = QInputDialog::getItem(this, "Назначить агронома",
-        "Кто поедет за ресурсом и примет поставку?", available_agronomists, 0, false, &agronomist_ok);
-    if (!agronomist_ok || agronomist.isEmpty()) return;
     MainWindowProcurementOrder order;
     order.resource = resource.toUtf8().toStdString();
     order.amount = quantity;
