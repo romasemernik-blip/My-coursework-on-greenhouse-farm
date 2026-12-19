@@ -995,7 +995,7 @@ void StaffController::on_remove_human_clicked(MainWindowCore& window, int human_
         }
         window.state().model.humans_.erase(window.state().model.humans_.begin() + human_index);
         Human_loader::save(window.state().paths.farm_humans_path_.toUtf8().toStdString(), window.state().model.humans_);
-        window.state().runtime.agronomist_action_times_.erase(full_name.toUtf8().toStdString());
+        window.state().runtime.agronomist_fatigue_points_.erase(full_name.toUtf8().toStdString());
         window.state().runtime.agronomist_rest_until_.erase(full_name.toUtf8().toStdString());
         window.refresh_humans_view();
         PersistenceController::save_current_data(window, false);

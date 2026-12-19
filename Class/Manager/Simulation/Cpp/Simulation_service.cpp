@@ -97,9 +97,6 @@ Climate_devices find_climate_devices(Greenhouse& greenhouse) {
     for (std::size_t index = 0; index < greenhouse.get_equipment_count(); ++index) {
         Equipment* equipment = greenhouse.get_equipment(index);
         if (!equipment || equipment->get_is_broken() || equipment->get_repair_in_progress()) continue;
-        if (auto* automatic_ventilation = dynamic_cast<Ventilation_equipment*>(equipment)) {
-            automatic_ventilation->turn_on();
-        }
         if (const auto* item = dynamic_cast<const Air_conditioner*>(equipment); item && item->get_is_on())
             devices.conditioner = item;
         if (const auto* item = dynamic_cast<const CO2_regulator*>(equipment); item && item->get_is_on())
@@ -119,7 +116,7 @@ void update_bed_climate(Bed& bed, const Climate_devices& devices,
     temperature += (ambient_temperature - temperature) * std::min(1.0, air_exchange * dt);
     if (devices.conditioner) {
         const double target = devices.conditioner->get_target_temperature();
-        temperature += std::clamp(target - temperature, -1.2 * dt, 1.2 * dt);
+        temperature += std::clamp(target - temperature, -2.5 * dt, 2.5 * dt);
     }
     bed.set_temperature(std::clamp(temperature, -20.0, 60.0));
 
@@ -132,7 +129,7 @@ void update_bed_climate(Bed& bed, const Climate_devices& devices,
         if (devices.generator && co2 < target) {
             co2 += std::min(devices.generator->get_generation_rate() * dt, target - co2);
         } else {
-            co2 += std::clamp(target - co2, -18.0 * dt, 18.0 * dt);
+            co2 += std::clamp(target - co2, -120.0 * dt, 120.0 * dt);
         }
     } else if (devices.generator) {
         co2 += devices.generator->get_generation_rate() * dt;

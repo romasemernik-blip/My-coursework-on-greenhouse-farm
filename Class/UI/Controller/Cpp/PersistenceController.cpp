@@ -228,6 +228,32 @@ void load_additional_warehouses(MainWindowState& state, const QMap<QString, QStr
     }
 }
 
+void load_agronomist_fatigue(MainWindowState& state, const QMap<QString, QString>& values) {
+    state.runtime.agronomist_fatigue_points_.clear();
+    state.runtime.agronomist_rest_until_.clear();
+    bool count_ok = false;
+    const int count = values.value("agronomist_status_count", "0").toInt(&count_ok);
+    if (!count_ok || count < 0 || count > 100) return;
+    for (int index = 0; index < count; ++index) {
+        const QString prefix = QString("agronomist_status_%1_").arg(index);
+        const std::string name = QString::fromUtf8(
+            QByteArray::fromBase64(values.value(prefix + "name").toUtf8())).toUtf8().toStdString();
+        bool fatigue_ok = false;
+        bool rest_ok = false;
+        const double fatigue = values.value(prefix + "fatigue", "0").toDouble(&fatigue_ok);
+        const double rest_until = values.value(prefix + "rest_until", "0").toDouble(&rest_ok);
+        const bool exists = std::any_of(state.model.humans_.begin(), state.model.humans_.end(),
+            [&name](const std::unique_ptr<Human>& person) {
+                return person && person->get_role() == "Agronomist" && person->get_full_name() == name;
+            });
+        if (name.empty() || !exists) continue;
+        if (fatigue_ok && std::isfinite(fatigue) && fatigue >= 0.0 && fatigue < 512.0 && fatigue > 0.0)
+            state.runtime.agronomist_fatigue_points_[name] = fatigue;
+        if (rest_ok && std::isfinite(rest_until) && rest_until > state.model.time_manager_.get_total_hours())
+            state.runtime.agronomist_rest_until_[name] = rest_until;
+    }
+}
+
 void load_procurement_orders(MainWindowState& state, const QMap<QString, QString>& values) {
     state.runtime.procurement_orders_.clear();
     bool count_ok = false;
@@ -285,7 +311,7 @@ QString required_equipment_type(const QString& operation_type) {
     if (operation_type == "Fertilizer") return "Fertilizer_equipment";
     if (operation_type == "TemperatureControl") return "Air_conditioner";
     if (operation_type == "CO2Control") return "CO2_regulator";
-    if (operation_type == "VentilationOn" || operation_type == "VentilationOff")
+    if (operation_type == "VentilationOn" || operation_type == "VentilationOff" || operation_type == "VentilationControl")
         return "Ventilation_equipment";
     if (operation_type == "PassiveEquipmentOn") return "*";
     return "Lighting";
@@ -303,12 +329,12 @@ QString operation_effect_label(const QString& operation_type) {
 EffectControlSettings effect_settings_for(const QString& operation_type) {
     EffectControlSettings settings;
     if (operation_type == "PassiveEquipmentOn") {
-        settings.minimum = 0.1;
-        settings.maximum = 24.0;
+        settings.minimum = 1.0;
+        settings.maximum = 300.0;
         settings.initial = 4.0;
         settings.decimals = 1;
-        settings.suffix = " игровых часов в сутки";
-        settings.tooltip = "На сколько игровых часов включать оборудование при каждом ежедневном запуске.";
+        settings.suffix = " игровых часов";
+        settings.tooltip = "На сколько игровых часов включить оборудование после запуска автооперации (от 1 до 300).";
         return settings;
     }
     if (operation_type == "CO2Control") {
@@ -346,7 +372,8 @@ void configure_effect_control(const QString& operation_type, QDoubleSpinBox* eff
                               const QFormLayout* form) {
     const EffectControlSettings settings = effect_settings_for(operation_type);
     const bool uses_effect = operation_type == "Watering" || operation_type == "Fertilizer" ||
-        operation_type == "TemperatureControl" || operation_type == "CO2Control";
+        operation_type == "TemperatureControl" || operation_type == "CO2Control" ||
+        operation_type == "PassiveEquipmentOn";
     effect_spin->setRange(settings.minimum, settings.maximum);
     effect_spin->setDecimals(settings.decimals);
     effect_spin->setSuffix(settings.suffix);
@@ -485,6 +512,7 @@ struct ScheduleDialogControls {
     QDoubleSpinBox* interval = nullptr;
     QSpinBox* priority = nullptr;
     QDoubleSpinBox* effect = nullptr;
+    QComboBox* ventilation_mode = nullptr;
     double energy_cost = 0.0;
 };
 
@@ -539,10 +567,10 @@ bool validate_schedule_dialog(QDialog& dialog, const ScheduleDialogControls& con
         controls.name->setFocus();
         return false;
     }
-    if (controls.first_run->value() > 720.0 || controls.interval->value() < 1.0 ||
-        controls.interval->value() > 720.0) {
+    if (controls.first_run->value() < 1.0 || controls.first_run->value() > 300.0 ||
+        controls.interval->value() < 1.0 || controls.interval->value() > 300.0) {
         QMessageBox::warning(&dialog, "Неверное расписание",
-            "До следующего применения: от 0 до 720 игровых часов. Повторение: от 1 до 720 игровых часов.");
+            "Время до запуска и период автооперации должны быть от 1 до 300 игровых часов.");
         return false;
     }
     return true;
@@ -562,8 +590,7 @@ void build_schedule_dialog(MainWindowState& state, QDialog& dialog,
     controls.type->addItem("Автоудобрение", "Fertilizer");
     controls.type->addItem("Автовключение освещения", "LightingOn");
     controls.type->addItem("Автовыключение освещения", "LightingOff");
-    controls.type->addItem("Автовключение вентиляции", "VentilationOn");
-    controls.type->addItem("Автовыключение вентиляции", "VentilationOff");
+    controls.type->addItem("Управление вентиляцией", "VentilationControl");
     controls.type->addItem("Включение пассивного оборудования на время", "PassiveEquipmentOn");
     controls.type->addItem("Настройка температуры грядки", "TemperatureControl");
     controls.type->addItem("Настройка уровня CO₂ грядки", "CO2Control");
@@ -572,15 +599,15 @@ void build_schedule_dialog(MainWindowState& state, QDialog& dialog,
     add_schedule_bed_options(*state.model.greenhouse_, state.model.current_selected_bed_, controls.bed);
     controls.equipment = make_parent_owned<QComboBox>(&dialog);
     controls.first_run = make_parent_owned<QDoubleSpinBox>(&dialog);
-    controls.first_run->setRange(0.0, 720.0);
-    controls.first_run->setDecimals(2);
-    controls.first_run->setValue(0.0);
+    controls.first_run->setRange(1.0, 300.0);
+    controls.first_run->setDecimals(1);
+    controls.first_run->setValue(1.0);
     controls.first_run->setSuffix(" ч до следующего применения");
     controls.first_run->setToolTip("Через сколько игровых часов выполнить операцию после её включения.");
 
     controls.interval = make_parent_owned<QDoubleSpinBox>(&dialog);
-    controls.interval->setRange(1.0, 720.0);
-    controls.interval->setDecimals(2);
+    controls.interval->setRange(1.0, 300.0);
+    controls.interval->setDecimals(1);
     controls.interval->setValue(24.0);
     controls.interval->setSuffix(" ч");
     controls.interval->setToolTip("Через сколько игровых часов повторять операцию после первого выполнения.");
@@ -588,7 +615,17 @@ void build_schedule_dialog(MainWindowState& state, QDialog& dialog,
     controls.priority = make_parent_owned<QSpinBox>(&dialog);
     controls.priority->setRange(0, 100);
     controls.priority->setValue(1);
+    controls.ventilation_mode = make_parent_owned<QComboBox>(&dialog);
+    controls.ventilation_mode->addItem("Включить", 1);
+    controls.ventilation_mode->addItem("Выключить", 0);
+    controls.form->addRow("Действие вентиляции:", controls.ventilation_mode);
+    controls.ventilation_mode->setVisible(false);
     controls.effect = make_parent_owned<QDoubleSpinBox>(&dialog);
+    controls.effect->setRange(1.0, 300.0);
+    controls.effect->setDecimals(1);
+    controls.effect->setValue(1.0);
+    controls.effect->setSuffix(" ч");
+    controls.effect->setToolTip("Длительность работы оборудования: от 1 до 300 игровых часов.");
 
     controls.form->addRow("Название:", controls.name);
     controls.form->addRow("Тип операции:", controls.type);
@@ -600,8 +637,15 @@ void build_schedule_dialog(MainWindowState& state, QDialog& dialog,
     controls.form->addRow("Эффект операции:", controls.effect);
 
     const auto refresh_options = [&state, &controls]() {
+        const bool ventilation = controls.type->currentData().toString() == "VentilationControl";
+        controls.ventilation_mode->setVisible(ventilation);
+        if (QWidget* mode_label = controls.form->labelForField(controls.ventilation_mode))
+            mode_label->setVisible(ventilation);
         populate_equipment_options(*state.model.greenhouse_, controls.equipment,
                                    controls.type, controls.effect, controls.form);
+        controls.effect->setVisible(!ventilation);
+        if (QWidget* effect_label = controls.form->labelForField(controls.effect))
+            effect_label->setVisible(!ventilation);
         update_schedule_energy_estimate(state, controls);
     };
     QObject::connect(controls.type, QOverload<int>::of(&QComboBox::currentIndexChanged),
@@ -659,7 +703,10 @@ void PersistenceController::on_add_schedule_operation_clicked(MainWindowCore& wi
 
     const ScheduleOperationConfig operation{
         controls.type->currentData().toString(), controls.name->text().trimmed(),
-        bed_index, equipment_index, controls.effect->value(), controls.interval->value(),
+        bed_index, equipment_index,
+        controls.type->currentData().toString() == "VentilationControl"
+            ? controls.ventilation_mode->currentData().toDouble() : controls.effect->value(),
+        controls.interval->value(),
         controls.first_run->value(), controls.energy_cost, controls.priority->value()};
     window.save_schedule_operation(operation);
 }
@@ -679,8 +726,11 @@ void PersistenceController::on_edit_schedule_operation_clicked(MainWindowCore& w
     build_schedule_dialog(state, dialog, controls);
     dialog.setWindowTitle("Изменение автоматической операции");
     controls.name->setText(QString::fromStdString(existing->get_name()));
-    if (const int type_index = controls.type->findData(QString::fromStdString(existing->get_operation_type()));
-        type_index >= 0) controls.type->setCurrentIndex(type_index);
+    const QString stored_type = QString::fromStdString(existing->get_operation_type());
+    QString existing_type = stored_type;
+    if (existing_type == "VentilationOn" || existing_type == "VentilationOff") existing_type = "VentilationControl";
+    if (const int type_index = controls.type->findData(existing_type); type_index >= 0)
+        controls.type->setCurrentIndex(type_index);
     if (const int bed_index = controls.bed->findData(existing->get_bed_index());
         bed_index >= 0) controls.bed->setCurrentIndex(bed_index);
     // Смена типа обновляет список совместимого оборудования.
@@ -692,6 +742,11 @@ void PersistenceController::on_edit_schedule_operation_clicked(MainWindowCore& w
     controls.interval->setValue(existing->get_interval());
     controls.priority->setValue(existing->get_priority_level());
     controls.effect->setValue(existing->get_effect());
+    if (existing_type == "VentilationControl") {
+        const bool turn_on = stored_type == "VentilationOn" ||
+            (stored_type != "VentilationOff" && existing->get_effect() >= 0.5);
+        controls.ventilation_mode->setCurrentIndex(turn_on ? 0 : 1);
+    }
 
     if (const auto* ok = dialog.findChild<QDialogButtonBox*>();
         ok && ok->button(QDialogButtonBox::Ok)) {
@@ -713,7 +768,10 @@ void PersistenceController::on_edit_schedule_operation_clicked(MainWindowCore& w
     }
     const ScheduleOperationConfig config{
         controls.type->currentData().toString(), controls.name->text().trimmed(),
-        selected_bed, selected_equipment, controls.effect->value(), controls.interval->value(),
+        selected_bed, selected_equipment,
+        controls.type->currentData().toString() == "VentilationControl"
+            ? controls.ventilation_mode->currentData().toDouble() : controls.effect->value(),
+        controls.interval->value(),
         controls.first_run->value(), controls.energy_cost, controls.priority->value()};
     window.replace_schedule_operation(operation_index, config,
         existing->get_elapsed_time(), existing->is_first_execution_pending());
@@ -791,6 +849,7 @@ void PersistenceController::load_farm_shared_state(MainWindowCore& window) {
     load_primary_storage(window.state(), values);
     load_additional_warehouses(window.state(), values);
     load_procurement_orders(window.state(), values);
+    load_agronomist_fatigue(window.state(), values);
 }
 
 void PersistenceController::save_farm_shared_state(const MainWindowCore& window) {
@@ -822,6 +881,25 @@ void PersistenceController::save_farm_shared_state(const MainWindowCore& window)
         out << prefix << "amount=" << order.amount << "\n";
         out << prefix << "hours=" << order.remaining_hours << "\n";
         out << prefix << "waiting=" << (order.waiting_for_space ? 1 : 0) << "\n";
+    }
+    std::set<std::string, std::less<>> agronomist_names;
+    for (const auto& [name, fatigue] : window.state().runtime.agronomist_fatigue_points_) {
+        Q_UNUSED(fatigue)
+        agronomist_names.insert(name);
+    }
+    for (const auto& [name, rest_until] : window.state().runtime.agronomist_rest_until_) {
+        Q_UNUSED(rest_until)
+        agronomist_names.insert(name);
+    }
+    out << "agronomist_status_count=" << agronomist_names.size() << "\n";
+    std::size_t status_index = 0;
+    for (const auto& name : agronomist_names) {
+        const QString prefix = QString("agronomist_status_%1_").arg(status_index++);
+        const auto fatigue = window.state().runtime.agronomist_fatigue_points_.find(name);
+        const auto rest = window.state().runtime.agronomist_rest_until_.find(name);
+        out << prefix << "name=" << QString::fromStdString(name).toUtf8().toBase64() << "\n";
+        out << prefix << "fatigue=" << (fatigue == window.state().runtime.agronomist_fatigue_points_.end() ? 0.0 : fatigue->second) << "\n";
+        out << prefix << "rest_until=" << (rest == window.state().runtime.agronomist_rest_until_.end() ? 0.0 : rest->second) << "\n";
     }
     out.flush();
     if (!file.commit())

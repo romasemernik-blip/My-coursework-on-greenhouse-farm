@@ -261,15 +261,22 @@ bool RuntimeTickProcessor::expire_agronomist_rests() {
 }
 
 void RuntimeTickProcessor::advance_agronomist_experience(double simulated_hours) const {
-    bool experience_changed = false;
+    bool view_changed = false;
+    constexpr double fatigue_recovery_per_game_hour = 20.0 * 60.0;
     for (const auto& person : state_.model.humans_) {
         auto* agronomist = dynamic_cast<Agronomist*>(person.get());
         if (!agronomist) continue;
         const int previous_experience = agronomist->get_experience_years();
         agronomist->accrue_work_hours(simulated_hours);
-        experience_changed = experience_changed || previous_experience != agronomist->get_experience_years();
+        view_changed = view_changed || previous_experience != agronomist->get_experience_years();
+        const std::string full_name = agronomist->get_full_name();
+        auto fatigue = state_.runtime.agronomist_fatigue_points_.find(full_name);
+        if (fatigue != state_.runtime.agronomist_fatigue_points_.end()) {
+            fatigue->second = std::max(0.0, fatigue->second - simulated_hours * fatigue_recovery_per_game_hour);
+            if (fatigue->second <= 1e-9) state_.runtime.agronomist_fatigue_points_.erase(fatigue);
+        }
     }
-    if (experience_changed) ui_.refresh_humans_view();
+    if (view_changed) ui_.refresh_humans_view();
 }
 
 void RuntimeTickProcessor::process_procurement_orders(double simulated_hours) const {
@@ -448,22 +455,17 @@ int MainWindowRuntimeSupport::agronomist_rest_seconds(const MainWindowState& sta
 void MainWindowRuntimeSupport::register_agronomist_action(MainWindowCore& window,
         MainWindowState& state, const std::string& full_name) {
     if (full_name.empty()) return;
-    const double now_hours = state.model.time_manager_.get_total_hours();
-    // Сохраняем прежнюю длительность ограничений при скорости x1:
-    // окно действий — 60 реальных секунд (0,6 игровых часа), отдых — 180 секунд (1,8 часа).
-    constexpr double action_window_game_hours = 0.6;
-    constexpr double rest_duration_game_hours = 1.8;
-    auto& actions = state.runtime.agronomist_action_times_[full_name];
-    actions.erase(std::remove_if(actions.begin(), actions.end(), [now_hours](double time) {
-        return now_hours - time > action_window_game_hours;
-    }), actions.end());
-    actions.push_back(now_hours);
-    if (constexpr std::size_t maximum_actions_in_window = 8;
-        actions.size() >= maximum_actions_in_window) {
-        state.runtime.agronomist_rest_until_[full_name] = now_hours + rest_duration_game_hours;
-        actions.clear();
+    constexpr double maximum_fatigue_points = 512.0;
+    auto& fatigue = state.runtime.agronomist_fatigue_points_[full_name];
+    // Операция уже выполнена; после достижения лимита назначаем отдых.
+    fatigue = std::min(maximum_fatigue_points, fatigue + 1.0);
+    if (fatigue + 1e-9 >= maximum_fatigue_points) {
+        const double rest_hours = 1.0 + 2.0 * (fatigue / maximum_fatigue_points);
+        const double now_hours = state.model.time_manager_.get_total_hours();
+        state.runtime.agronomist_rest_until_[full_name] = now_hours + std::clamp(rest_hours, 1.0, 3.0);
+        fatigue = 0.0;
         window.log("Агроном " + QString::fromStdString(full_name) +
-            " выполнил слишком много действий подряд. Назначен отдых по игровому времени.");
+            " достиг лимита усталости (512 очков). Операция завершена, назначен отдых на 3 игровых часа.");
     }
     window.refresh_humans_view();
 }

@@ -516,7 +516,7 @@ void MainWindowCore::setup_ui() {
     state().widgets.equipment_list_widget_->setUniformItemSizes(false);
     state().widgets.equipment_list_widget_->setSpacing(8);
     state().widgets.equipment_list_widget_->setContentsMargins(6, 6, 6, 6);
-    state().widgets.equipment_list_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    state().widgets.equipment_list_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     state().widgets.equipment_list_widget_->setStyleSheet(
         "QListWidget{background:#f4f6f4;border:1px solid #dce3dd;border-radius:10px;padding:5px;}"
         "QListWidget::item{border:0;background:transparent;padding:2px;}"
@@ -553,11 +553,11 @@ void MainWindowCore::setup_ui() {
     state().widgets.operators_table_widget_->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
     state().widgets.operators_table_widget_->setColumnWidth(0, 280);
     state().widgets.operators_table_widget_->setColumnWidth(1, 72);
-    state().widgets.operators_table_widget_->setColumnWidth(2, 250);
+    state().widgets.operators_table_widget_->setColumnWidth(2, 165);
     state().widgets.operators_table_widget_->setMinimumHeight(145);
     state().widgets.operators_table_widget_->setMaximumHeight(270);
     state().widgets.operators_table_widget_->setWordWrap(true);
-    state().widgets.operators_table_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    state().widgets.operators_table_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     state().widgets.operators_table_widget_->horizontalHeader()->setMinimumSectionSize(55);
     state().widgets.operators_table_widget_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     state().widgets.operators_table_widget_->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -581,10 +581,10 @@ void MainWindowCore::setup_ui() {
     state().widgets.agronomists_table_widget_->setColumnWidth(1, 68);
     state().widgets.agronomists_table_widget_->setColumnWidth(2, 72);
     state().widgets.agronomists_table_widget_->setColumnWidth(3, 110);
-    state().widgets.agronomists_table_widget_->setColumnWidth(5, 250);
+    state().widgets.agronomists_table_widget_->setColumnWidth(5, 165);
     state().widgets.agronomists_table_widget_->setMinimumHeight(260);
     state().widgets.agronomists_table_widget_->setWordWrap(true);
-    state().widgets.agronomists_table_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    state().widgets.agronomists_table_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     state().widgets.agronomists_table_widget_->horizontalHeader()->setMinimumSectionSize(55);
     state().widgets.agronomists_table_widget_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     state().widgets.agronomists_table_widget_->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -616,7 +616,7 @@ void MainWindowCore::setup_ui() {
     state().widgets.schedule_table_widget_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     state().widgets.schedule_table_widget_->setWordWrap(true);
     state().widgets.schedule_table_widget_->setTextElideMode(Qt::ElideNone);
-    state().widgets.schedule_table_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    state().widgets.schedule_table_widget_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     state().widgets.schedule_table_widget_->horizontalHeader()->setDefaultAlignment(Qt::AlignCenter);
     state().widgets.schedule_table_widget_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     state().widgets.schedule_table_widget_->setStyleSheet("QTableWidget::item { text-align: center; }");

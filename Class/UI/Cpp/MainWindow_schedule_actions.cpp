@@ -23,6 +23,7 @@ std::unique_ptr<Auto_operation> make_schedule_operation(
     const bool continuous_equipment_action =
         operation.operation_type == "LightingOn" || operation.operation_type == "LightingOff" ||
         operation.operation_type == "VentilationOn" || operation.operation_type == "VentilationOff" ||
+        operation.operation_type == "VentilationControl" ||
         operation.operation_type == "TemperatureControl" || operation.operation_type == "CO2Control" ||
         operation.operation_type == "PassiveEquipmentOn";
     const double launch_energy_cost = continuous_equipment_action ? 0.0 : operation.energy_cost;

@@ -79,7 +79,7 @@ BedsWidget::BedsWidget(QWidget *parent) : QWidget(parent) {
     grid_widget_->setStyleSheet("background-color: #f5f8f3; border: 1px solid #d7e2d5; border-radius: 14px; padding: 10px;");
     auto* grid_scroll = make_parent_owned<QScrollArea>(this);
     grid_scroll->setWidgetResizable(true);
-    grid_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    grid_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     grid_scroll->setFrameShape(QFrame::NoFrame);
     grid_scroll->setWidget(grid_widget_);
     grid_scroll->setMinimumHeight(300);

@@ -731,6 +731,7 @@ QStringList schedule_row_values(const Auto_operation& operation, const Greenhous
     else if (type == "LightingOff") type = "Выключение света";
     else if (type == "VentilationOn") type = "Включение вентиляции";
     else if (type == "VentilationOff") type = "Выключение вентиляции";
+    else if (type == "VentilationControl") type = operation.get_effect() >= 0.5 ? "Вентиляция: вкл." : "Вентиляция: выкл.";
     else if (type == "PassiveEquipmentOn") type = "Включение пассивного оборудования";
     else if (type == "TemperatureControl") type = "Настройка температуры";
     else if (type == "CO2Control") type = "Настройка CO₂";
@@ -804,8 +805,8 @@ void configure_human_table(QTableWidget* table, bool is_operator, const QString&
     }
     const int actions_column = is_operator ? 2 : 5;
     table->horizontalHeader()->setSectionResizeMode(actions_column, QHeaderView::Fixed);
-    table->setColumnWidth(actions_column, 214);
-    table->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    table->setColumnWidth(actions_column, 165);
+    table->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     table->resizeRowsToContents();
     table->setWordWrap(true);
     table->setTextElideMode(Qt::ElideNone);
@@ -1055,13 +1056,12 @@ void MainWindowCore::refresh_schedule_view() {
             schedule_row_values(*operation, state().model.greenhouse_));
         auto* actions = make_parent_owned<QWidget>(table);
         auto* actions_layout = make_parent_owned<QHBoxLayout>(actions);
-        actions_layout->setContentsMargins(3, 2, 3, 2);
-        actions_layout->setSpacing(4);
+        actions_layout->setContentsMargins(1, 1, 1, 1);
+        actions_layout->setSpacing(1);
         auto* remove_button = make_parent_owned<QPushButton>("Удалить", actions);
-        remove_button->setMinimumSize(76, 30);
-        remove_button->setMaximumHeight(32);
+        remove_button->setFixedSize(66, 24);
         remove_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-        remove_button->setStyleSheet("QPushButton{background:#fde9e8;color:#963b35;border:1px solid #efc1bd;border-radius:5px;padding:3px 7px;} QPushButton:hover{background:#f9d8d5;}");
+        remove_button->setStyleSheet("QPushButton{background:#fde9e8;color:#963b35;border:1px solid #efc1bd;border-radius:5px;padding:1px 4px;font-size:11px;} QPushButton:hover{background:#f9d8d5;}");
         actions_layout->addWidget(remove_button);
         actions_layout->addStretch(1);
         QObject::connect(remove_button, &QPushButton::clicked, this, [this, index]() {
@@ -1082,9 +1082,17 @@ void MainWindowCore::refresh_schedule_view() {
     }
 
     table->resizeColumnsToContents();
-    table->setColumnWidth(8, 110);
-    table->horizontalHeader()->setStretchLastSection(true);
-    table->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    table->setColumnWidth(8, 78);
+    table->setColumnHidden(6, true);
+    table->setColumnHidden(7, true);
+    table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    table->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+    table->horizontalHeader()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
+    table->horizontalHeader()->setSectionResizeMode(5, QHeaderView::ResizeToContents);
+    table->horizontalHeader()->setSectionResizeMode(8, QHeaderView::Fixed);
+    table->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     table->resizeRowsToContents();
     if (state().widgets.schedule_filter_) {
         const QString needle = state().widgets.schedule_filter_->text().trimmed();
@@ -1378,6 +1386,7 @@ void execute_watering_operation(Bed& bed, Equipment* equipment, double effect, S
         }
         watering->turn_on();
         watering->water(watering->get_resource_consumption());
+        watering->turn_off();
     }
     const auto* watering = dynamic_cast<const Watering_equipment*>(equipment);
     const double moisture_delta = watering ? watering->get_resource_consumption() : 0.0;
@@ -1416,6 +1425,7 @@ void execute_fertilizer_operation(Bed& bed, Equipment* equipment, double effect,
 
     fertilizer->turn_on();
     fertilizer->fertilize(total_dose);
+    fertilizer->turn_off();
     for (std::size_t index = 0; index < bed.get_plant_count(); ++index) {
         Plant* plant = bed.get_plant(index);
         if (plant && !plant->get_is_dead() && !plant->get_is_mature())
@@ -1423,7 +1433,7 @@ void execute_fertilizer_operation(Bed& bed, Equipment* equipment, double effect,
     }
 }
 
-void execute_ventilation_operation(Equipment* equipment, const QString& type) {
+void execute_ventilation_operation(Equipment* equipment, bool turn_on) {
     if (equipment == nullptr) {
         throw Invalid_argument_exception("schedule_operation", "Для автооперации вентиляции выберите вентиляционную установку.");
     }
@@ -1431,7 +1441,9 @@ void execute_ventilation_operation(Equipment* equipment, const QString& type) {
     if (ventilation == nullptr) {
         throw Invalid_argument_exception("schedule_operation", "Выбрано несовместимое оборудование для вентиляции.");
     }
-    if (type == "VentilationOn") ventilation->turn_on();
+    if (ventilation->get_is_broken() || ventilation->get_repair_in_progress())
+        throw Invalid_argument_exception("ventilation_equipment", "Вентиляция неисправна или находится на ремонте.");
+    if (turn_on) ventilation->turn_on();
     else ventilation->turn_off();
 }
 
@@ -1564,15 +1576,17 @@ void execute_schedule_operation(const QString& type, Bed& bed, Equipment* equipm
         execute_co2_control(bed, equipment, effect, greenhouse);
         return;
     }
-    if (type == "VentilationOn" || type == "VentilationOff") {
-        execute_ventilation_operation(equipment, type);
+    if (type == "VentilationOn" || type == "VentilationOff" || type == "VentilationControl") {
+        const bool turn_on = type == "VentilationOn" ||
+            (type == "VentilationControl" && effect >= 0.5);
+        execute_ventilation_operation(equipment, turn_on);
         return;
     }
     if (type == "PassiveEquipmentOn") {
         if (!equipment || equipment->get_is_broken() || equipment->get_repair_in_progress())
             throw Invalid_argument_exception("passive_equipment", "Пассивное оборудование отсутствует, неисправно или ремонтируется.");
         equipment->turn_on();
-        const double duration = std::clamp(effect, 0.1, 24.0);
+        const double duration = std::clamp(effect, 1.0, 300.0);
         state.runtime.passive_equipment_off_at_[equipment_index] =
             state.model.time_manager_.get_total_hours() + duration;
         return;
