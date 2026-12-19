@@ -1654,4 +1654,3 @@ void MainWindowCore::execute_schedule_action(const QString& type, const QString&
         defer_failed_schedule_operation(*this, state(), name, reason, bed_index, equipment_index);
     }
 }
-}
