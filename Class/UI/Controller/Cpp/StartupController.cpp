@@ -469,6 +469,7 @@ struct GreenhouseActivationData {
 struct InitialFarmFormFields {
     const QLineEdit& first;
     const QLineEdit& last;
+    const QLineEdit& middle;
     const QLineEdit& login;
     const QLineEdit& password;
     const QLineEdit& password_confirm;
@@ -602,6 +603,63 @@ bool validate_initial_farm_form(QWidget* parent, const InitialFarmFormFields& fi
         required_fields_filled && credentials_valid) return true;
     QMessageBox::warning(parent, "Недопустимый тип аргумента",
         "Пароль должен содержать 8–50 символов: латинские буквы, цифры или !@#$%^&*()_+=.,:;?-. Пробелы и другие символы не допускаются. Проверьте остальные поля.");
+    return false;
+}
+
+bool create_greenhouse_directory(QWidget* parent, const QString& parent_directory,
+                                 const QString& greenhouse_name, QString* directory);
+
+bool create_initial_farm_from_form(MainWindowCore& window, const InitialFarmFormFields& fields,
+        double greenhouse_length, double greenhouse_width, double capacity) {
+    const QString greenhouse_title = fields.greenhouse_name.text().trimmed();
+#ifdef GREENHOUSE_PROJECT_DIR
+    const QString project_root = QString::fromUtf8(GREENHOUSE_PROJECT_DIR);
+#else
+    const QString project_root = QCoreApplication::applicationDirPath();
+#endif
+    const QString parent_directory = QDir(project_root).filePath("project_data/greenhouses");
+    QString directory;
+    if (!create_greenhouse_directory(&window, parent_directory, greenhouse_title, &directory)) return false;
+
+    window.state().paths.farm_data_directory_ = directory;
+    window.state().paths.farm_humans_path_ = QDir(directory).filePath("humans.txt");
+    window.state().paths.farm_state_path_ = QDir(directory).filePath("farm_state.txt");
+    constexpr double energy_limit = 10000.0;
+    const QString progress = QString(
+        "[TIME]\ntotal_hours=0\nspeed=1\n\n[GREENHOUSE]\nname=%1\nlength=%2\nwidth=%3\nmax_energy=%4\ncurrent_energy=%4\n\n[STORAGE]\ncapacity=%5\n")
+        .arg(greenhouse_title).arg(greenhouse_length, 0, 'f', 1)
+        .arg(greenhouse_width, 0, 'f', 1).arg(energy_limit, 0, 'f', 1)
+        .arg(capacity, 0, 'f', 1);
+    const QString greenhouse_config = QString(
+        "name=%1\nlength=%2\nwidth=%3\nmax_energy=%4\n")
+        .arg(greenhouse_title).arg(greenhouse_length, 0, 'f', 1)
+        .arg(greenhouse_width, 0, 'f', 1).arg(energy_limit, 0, 'f', 1);
+
+    QString file_error;
+    if (!write_initial_greenhouse_files(&window, directory, progress, greenhouse_config, &file_error)) return false;
+
+    Human_factory factory;
+    std::vector<std::unique_ptr<Human>> initial_people;
+    initial_people.push_back(factory.create_operator(fields.first.text().trimmed().toUtf8().toStdString(),
+        fields.last.text().trimmed().toUtf8().toStdString(), fields.middle.text().trimmed().toUtf8().toStdString(),
+        static_cast<std::size_t>(fields.birth.value()), "M", "Day", 5));
+    try {
+        const std::string verified_operator = create_initial_admin_account(
+            window.state(), initial_people, fields.login.text(), fields.password.text(), capacity, &file_error);
+        const GreenhouseActivationData activation{directory, greenhouse_title, greenhouse_length,
+            greenhouse_width, capacity, energy_limit, verified_operator, &file_error};
+        return activate_created_greenhouse(window, window.state(), activation);
+    } catch (const Greenhouse_exception& error) {
+        QMessageBox::warning(&window, "Ошибка создания теплицы",
+            QString("Не удалось создать новую теплицу: %1\n\nПапка с ошибочными данными не будет использоваться.")
+                .arg(QString::fromUtf8(error.what())));
+    } catch (const std::filesystem::filesystem_error& error) {
+        QMessageBox::warning(&window, "Ошибка файловой системы", QString::fromUtf8(error.what()));
+    } catch (const std::invalid_argument& error) {
+        QMessageBox::warning(&window, "Некорректные данные новой теплицы", QString::fromUtf8(error.what()));
+    } catch (const std::out_of_range& error) {
+        QMessageBox::warning(&window, "Значение вне допустимого диапазона", QString::fromUtf8(error.what()));
+    }
     return false;
 }
 
@@ -782,62 +840,11 @@ bool StartupController::create_initial_farm_without_files(MainWindowCore& window
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     while (dialog.exec() == QDialog::Accepted) {
     if (!validate_initial_farm_form(&window,
-            {first, last, login, password, password_confirm, greenhouse_name, birth})) continue;
+            {first, last, middle, login, password, password_confirm, greenhouse_name, birth})) continue;
 
-    const QString greenhouse_title = greenhouse_name.text().trimmed();
-#ifdef GREENHOUSE_PROJECT_DIR
-    const QString project_root = QString::fromUtf8(GREENHOUSE_PROJECT_DIR);
-#else
-    const QString project_root = QCoreApplication::applicationDirPath();
-#endif
-    const QString parent_directory = QDir(project_root).filePath("project_data/greenhouses");
-    QString dir;
-    if (!create_greenhouse_directory(&window, parent_directory, greenhouse_title, &dir)) return false;
-    window.state().paths.farm_data_directory_ = dir;
-    window.state().paths.farm_humans_path_ = QDir(dir).filePath("humans.txt");
-    window.state().paths.farm_state_path_ = QDir(dir).filePath("farm_state.txt");
-    const double energy_limit = 10000.0;
-    const QString progress = QString(
-        "[TIME]\ntotal_hours=0\nspeed=1\n\n[GREENHOUSE]\nname=%1\nlength=%2\nwidth=%3\nmax_energy=%4\ncurrent_energy=%4\n\n[STORAGE]\ncapacity=%5\n")
-        .arg(greenhouse_title).arg(greenhouse_length.value(), 0, 'f', 1)
-        .arg(greenhouse_width.value(), 0, 'f', 1).arg(energy_limit, 0, 'f', 1)
-        .arg(capacity.value(), 0, 'f', 1);
-    const QString greenhouse_config = QString(
-        "name=%1\nlength=%2\nwidth=%3\nmax_energy=%4\n")
-        .arg(greenhouse_title).arg(greenhouse_length.value(), 0, 'f', 1)
-        .arg(greenhouse_width.value(), 0, 'f', 1).arg(energy_limit, 0, 'f', 1);
-
-    QString file_error;
-    if (!write_initial_greenhouse_files(&window, dir, progress, greenhouse_config, &file_error)) return false;
-
-    Human_factory factory;
-    std::vector<std::unique_ptr<Human>> initial_people;
-    initial_people.push_back(factory.create_operator(first.text().trimmed().toUtf8().toStdString(),
-        last.text().trimmed().toUtf8().toStdString(), middle.text().trimmed().toUtf8().toStdString(),
-        static_cast<std::size_t>(birth.value()), "M", "Day", 5));
-    try {
-        if (const std::string verified_operator = create_initial_admin_account(
-                window.state(), initial_people, login.text(), password.text(), capacity.value(), &file_error);
-            !activate_created_greenhouse(window, window.state(), {dir, greenhouse_title,
-                greenhouse_length.value(), greenhouse_width.value(), capacity.value(),
-                energy_limit, verified_operator, &file_error})) {
-            return false;
-        }
-        return true;
-    } catch (const Greenhouse_exception& error) {
-        QMessageBox::warning(&window, "Ошибка создания теплицы",
-            QString("Не удалось создать новую теплицу: %1\n\nПапка с ошибочными данными не будет использоваться.").arg(QString::fromUtf8(error.what())));
-        return false;
-    } catch (const std::filesystem::filesystem_error& error) {
-        QMessageBox::warning(&window, "Ошибка файловой системы", QString::fromUtf8(error.what()));
-        return false;
-    } catch (const std::invalid_argument& error) {
-        QMessageBox::warning(&window, "Некорректные данные новой теплицы", QString::fromUtf8(error.what()));
-        return false;
-    } catch (const std::out_of_range& error) {
-        QMessageBox::warning(&window, "Значение вне допустимого диапазона", QString::fromUtf8(error.what()));
-        return false;
-    }
+    return create_initial_farm_from_form(window,
+        {first, last, middle, login, password, password_confirm, greenhouse_name, birth},
+        greenhouse_length.value(), greenhouse_width.value(), capacity.value());
     }
     return false;
 }

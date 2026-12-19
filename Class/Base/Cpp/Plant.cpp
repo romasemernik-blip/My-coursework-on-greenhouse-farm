@@ -231,8 +231,8 @@ void Plant::set_bed_slot_index(int value) {
 
 
 void Plant::set_stage(Growth_stage value) {
-    const int stage_value = static_cast<int>(value);
-    if (stage_value < static_cast<int>(Growth_stage::Seed) ||
+    if (const auto stage_value = static_cast<int>(value);
+        stage_value < static_cast<int>(Growth_stage::Seed) ||
         stage_value > static_cast<int>(Growth_stage::Dead)) {
         throw Invalid_argument_exception("growth_stage", "unknown growth stage");
     }

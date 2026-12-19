@@ -9,6 +9,7 @@
 #include <QLineEdit>
 #include <QLabel>
 #include <QDir>
+#include "Class/UI/Header/Qt_owned_factory.h"
 #include "Class/Manager/Authorization/Header/Authorization_manager.h"
 #include <QString>
 #include <cstddef>
@@ -39,20 +40,20 @@ void MainWindowCore::delete_greenhouse_from_catalog(
     QDialog credentials_dialog(this);
     credentials_dialog.setWindowTitle("Подтверждение удаления теплицы");
     credentials_dialog.setMinimumWidth(390);
-    auto* credentials_form = new QFormLayout(&credentials_dialog);
-    auto* credentials_hint = new QLabel(
+    auto* credentials_form = make_parent_owned<QFormLayout>(&credentials_dialog);
+    auto* credentials_hint = make_parent_owned<QLabel>(
         QString("Введите логин и пароль оператора, закреплённого за теплицей «%1». ")
             .arg(name.toHtmlEscaped()), &credentials_dialog);
     credentials_hint->setWordWrap(true);
-    auto* login_edit = new QLineEdit(&credentials_dialog);
-    auto* password_edit = new QLineEdit(&credentials_dialog);
+    auto* login_edit = make_parent_owned<QLineEdit>(&credentials_dialog);
+    auto* password_edit = make_parent_owned<QLineEdit>(&credentials_dialog);
     password_edit->setEchoMode(QLineEdit::Password);
     login_edit->setPlaceholderText("Логин оператора");
     password_edit->setPlaceholderText("Пароль оператора");
     credentials_form->addRow(credentials_hint);
     credentials_form->addRow("Логин:", login_edit);
     credentials_form->addRow("Пароль:", password_edit);
-    auto* credentials_buttons = new QDialogButtonBox(
+    auto* credentials_buttons = make_parent_owned<QDialogButtonBox>(
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &credentials_dialog);
     credentials_buttons->button(QDialogButtonBox::Ok)->setText("Удалить из каталога");
     credentials_buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");

@@ -239,7 +239,7 @@ void MainWindow::connect_ui_signals() {
             const QString current = QString::fromStdString(bed->get_product_warehouse_name());
             const QString chosen = QInputDialog::getItem(this, "Склад грядки",
                 "Куда отправлять урожай с этой грядки:", names,
-                std::max(0, names.indexOf(current)), false, &accepted);
+                std::max<qsizetype>(0, names.indexOf(current)), false, &accepted);
             if (!accepted || chosen.isEmpty()) return;
             bed->set_product_warehouse_name(chosen.toUtf8().toStdString());
             PersistenceController::save_current_data(*this, false);

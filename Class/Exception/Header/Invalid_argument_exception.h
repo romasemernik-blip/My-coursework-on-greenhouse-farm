@@ -1,5 +1,6 @@
 #pragma once
 #include "Class/Exception/Header/Greenhouse_exception.h"
+#include <array>
 #include <string>
 #include <utility>
 
@@ -22,7 +23,7 @@ public:
 
 private:
     static std::string localize_name(const std::string& name) {
-        static const std::pair<const char*, const char*> names[] = {
+        static const std::array<std::pair<const char*, const char*>, 100> names{{
             {"height", "высота"}, {"water_requirement", "потребность в воде"},
             {"current_health", "здоровье"}, {"bed_slot_index", "место на грядке"},
             {"growth_stage", "стадия роста"}, {"stage_progress", "прогресс стадии"},
@@ -64,8 +65,10 @@ private:
             {"target", "цель"}, {"temperature", "температура"}, {"time_manager", "игровое время"},
             {"type_name", "название типа культуры"}, {"water", "вода"}, {"watering_equipment", "система полива"},
             {"watering_resource", "запас воды"}, {"wear_level", "степень износа"}, {"worked_hours", "отработанное время"}
-        };
-        for (const auto& entry : names) if (name == entry.first) return entry.second;
+        }};
+        for (const auto& [key, localized] : names) {
+            if (name == key) return localized;
+        }
         return name;
     }
 

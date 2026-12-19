@@ -73,7 +73,7 @@ void BottomPanelWidget::set_speed_multiplier(double multiplier) {
     }
     set_speed_text(QString("Скорость: x%1").arg(speed_combo_->itemData(best_index).toDouble(), 0, 'g', 3));
 }
-void BottomPanelWidget::set_speed_control_enabled(bool enabled) { speed_combo_->setEnabled(true); speed_combo_->setToolTip("Скорость симуляции можно менять в любой момент."); }
+void BottomPanelWidget::set_speed_control_enabled(bool) { speed_combo_->setEnabled(true); speed_combo_->setToolTip("Скорость симуляции можно менять в любой момент."); }
 void BottomPanelWidget::log_message(const QString& msg) {
     if (!log_widget_) return;
     auto* bar = log_widget_->verticalScrollBar();

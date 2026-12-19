@@ -262,6 +262,219 @@ struct NewEmployeeData {
     const QLineEdit* password;
 };
 
+int latest_allowed_birth_year();
+
+struct EmployeeRoleWidgets {
+    const QComboBox* role;
+    QWidget* shift;
+    QWidget* access;
+    QWidget* start_year;
+    QWidget* experience;
+    QWidget* login;
+    QWidget* password;
+    QWidget* confirmation;
+    const QFormLayout* form;
+};
+
+struct NewEmployeeWidgets {
+    QComboBox* role = nullptr;
+    QLineEdit* first = nullptr;
+    QLineEdit* last = nullptr;
+    QLineEdit* middle = nullptr;
+    QComboBox* gender = nullptr;
+    QComboBox* shift = nullptr;
+    QSpinBox* access = nullptr;
+    QSpinBox* birth = nullptr;
+    QSpinBox* start = nullptr;
+    QSpinBox* experience = nullptr;
+    QLineEdit* login = nullptr;
+    QLineEdit* password = nullptr;
+    QLineEdit* confirmation = nullptr;
+};
+
+void set_employee_role_visibility(const EmployeeRoleWidgets& widgets);
+
+NewEmployeeWidgets build_new_employee_dialog(QDialog& dialog, bool current_user_is_admin) {
+    NewEmployeeWidgets widgets;
+    auto* form = make_parent_owned<QFormLayout>(&dialog);
+    widgets.role = make_parent_owned<QComboBox>(&dialog);
+    if (current_user_is_admin) widgets.role->addItem("Оператор", "Operator");
+    widgets.role->addItem("Агроном", "Agronomist");
+    widgets.first = make_parent_owned<QLineEdit>(&dialog);
+    widgets.last = make_parent_owned<QLineEdit>(&dialog);
+    widgets.middle = make_parent_owned<QLineEdit>(&dialog);
+    const QRegularExpression name_pattern("^[А-Яа-яЁё\\s-]*$");
+    widgets.first->setValidator(make_parent_owned<QRegularExpressionValidator>(name_pattern, widgets.first));
+    widgets.last->setValidator(make_parent_owned<QRegularExpressionValidator>(name_pattern, widgets.last));
+    widgets.middle->setValidator(make_parent_owned<QRegularExpressionValidator>(name_pattern, widgets.middle));
+    widgets.birth = make_parent_owned<QSpinBox>(&dialog);
+    widgets.birth->setRange(1, 9999);
+    widgets.birth->setValue(std::min(1990, latest_allowed_birth_year()));
+    widgets.birth->setToolTip(QString("Допустимый год: 1950–%1 (не менее 18 лет по текущему календарному году).")
+        .arg(latest_allowed_birth_year()));
+    widgets.gender = make_parent_owned<QComboBox>(&dialog);
+    widgets.gender->addItem("Мужской", "M");
+    widgets.gender->addItem("Женский", "F");
+    widgets.shift = make_parent_owned<QComboBox>(&dialog);
+    widgets.shift->addItem("Дневная", "Day");
+    widgets.shift->addItem("Вечерняя", "Evening");
+    widgets.shift->addItem("Ночная", "Night");
+    widgets.access = make_parent_owned<QSpinBox>(&dialog);
+    widgets.access->setRange(0, 5);
+    widgets.access->setValue(1);
+    widgets.start = make_parent_owned<QSpinBox>(&dialog);
+    widgets.start->setRange(1, 9999);
+    widgets.start->setValue(QDate::currentDate().year());
+    widgets.experience = make_parent_owned<QSpinBox>(&dialog);
+    widgets.experience->setRange(0, std::max(0, QDate::currentDate().year() - widgets.start->value()));
+    QObject::connect(widgets.start, QOverload<int>::of(&QSpinBox::valueChanged), widgets.experience,
+        [experience = widgets.experience](int year) {
+            experience->setMaximum(std::max(0, QDate::currentDate().year() - year));
+        });
+    widgets.login = make_parent_owned<QLineEdit>(&dialog);
+    widgets.login->setValidator(make_parent_owned<QRegularExpressionValidator>(
+        QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), widgets.login));
+    widgets.password = make_parent_owned<QLineEdit>(&dialog);
+    widgets.password->setEchoMode(QLineEdit::Password);
+    widgets.confirmation = make_parent_owned<QLineEdit>(&dialog);
+    widgets.confirmation->setEchoMode(QLineEdit::Password);
+    widgets.login->setMaxLength(20);
+    widgets.password->setMaxLength(50);
+    widgets.confirmation->setMaxLength(50);
+    widgets.login->setPlaceholderText("Логин оператора (до 20 символов)");
+    widgets.password->setPlaceholderText("От 8 до 50 символов");
+    widgets.confirmation->setPlaceholderText("Повторите пароль");
+
+    form->addRow("Тип сотрудника:", widgets.role);
+    form->addRow("Имя:", widgets.first);
+    form->addRow("Фамилия:", widgets.last);
+    form->addRow("Отчество:", widgets.middle);
+    form->addRow("Год рождения:", widgets.birth);
+    form->addRow("Пол:", widgets.gender);
+    form->addRow("Смена:", widgets.shift);
+    form->addRow("Уровень доступа (0–5):", widgets.access);
+    form->addRow("Год начала работы:", widgets.start);
+    form->addRow("Стаж (лет):", widgets.experience);
+    form->addRow("Логин:", widgets.login);
+    form->addRow("Пароль:", widgets.password);
+    form->addRow("Повтор пароля:", widgets.confirmation);
+
+    const EmployeeRoleWidgets role_widgets{widgets.role, widgets.shift, widgets.access,
+        widgets.start, widgets.experience, widgets.login, widgets.password,
+        widgets.confirmation, form};
+    const auto update_role_fields = [role_widgets]() {
+        set_employee_role_visibility(role_widgets);
+    };
+    QObject::connect(widgets.role, QOverload<int>::of(&QComboBox::currentIndexChanged),
+        &dialog, [update_role_fields](int) { update_role_fields(); });
+    update_role_fields();
+
+    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    const EmployeeFormFields employee_fields{widgets.first, widgets.last, widgets.role, widgets.login,
+        widgets.password, widgets.confirmation, widgets.birth, widgets.start, widgets.experience};
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog,
+        [dialog_ptr = &dialog, employee_fields]() {
+            if (validate_new_employee_form(dialog_ptr, employee_fields)) dialog_ptr->accept();
+        });
+    return widgets;
+}
+
+struct EmployeeEditWidgets {
+    QLineEdit* first = nullptr;
+    QLineEdit* last = nullptr;
+    QLineEdit* middle = nullptr;
+    QSpinBox* birth = nullptr;
+    QComboBox* gender = nullptr;
+    QComboBox* shift = nullptr;
+    QSpinBox* access = nullptr;
+    QSpinBox* start_year = nullptr;
+    QSpinBox* experience = nullptr;
+    QLineEdit* account_login = nullptr;
+    QLineEdit* account_password = nullptr;
+};
+
+EmployeeEditWidgets build_employee_edit_dialog(QDialog& dialog, Human* person,
+        Operator* operator_person, Agronomist* agronomist_person) {
+    EmployeeEditWidgets widgets;
+    auto* form = make_parent_owned<QFormLayout>(&dialog);
+    widgets.first = make_parent_owned<QLineEdit>(QString::fromStdString(person->get_first_name()), &dialog);
+    widgets.last = make_parent_owned<QLineEdit>(QString::fromStdString(person->get_last_name()), &dialog);
+    widgets.middle = make_parent_owned<QLineEdit>(QString::fromStdString(person->get_middle_name()), &dialog);
+    const auto* validator = make_parent_owned<QRegularExpressionValidator>(
+        QRegularExpression("^[А-Яа-яЁё\\s-]*$"), &dialog);
+    widgets.first->setValidator(validator);
+    widgets.last->setValidator(validator);
+    widgets.middle->setValidator(validator);
+    widgets.birth = make_parent_owned<QSpinBox>(&dialog);
+    widgets.birth->setRange(1, 9999);
+    widgets.birth->setValue(static_cast<int>(person->get_birth_date()));
+    widgets.birth->setToolTip(QString("Допустимый год: 1950–%1 (не менее 18 лет по текущему календарному году).")
+        .arg(latest_allowed_birth_year()));
+    widgets.gender = make_parent_owned<QComboBox>(&dialog);
+    widgets.gender->addItem("Мужской", "M");
+    widgets.gender->addItem("Женский", "F");
+    widgets.gender->setCurrentIndex(person->get_gender() == "F" ? 1 : 0);
+    form->addRow("Имя:", widgets.first);
+    form->addRow("Фамилия:", widgets.last);
+    form->addRow("Отчество:", widgets.middle);
+    form->addRow("Год рождения:", widgets.birth);
+    form->addRow("Пол:", widgets.gender);
+
+    if (operator_person) {
+        widgets.shift = make_parent_owned<QComboBox>(&dialog);
+        widgets.shift->addItem("Дневная", "Day");
+        widgets.shift->addItem("Вечерняя", "Evening");
+        widgets.shift->addItem("Ночная", "Night");
+        if (const int index = widgets.shift->findData(QString::fromStdString(operator_person->get_shift()));
+            index >= 0) widgets.shift->setCurrentIndex(index);
+        widgets.access = make_parent_owned<QSpinBox>(&dialog);
+        widgets.access->setRange(0, 5);
+        widgets.access->setValue(operator_person->get_access_level());
+        form->addRow("Смена:", widgets.shift);
+        form->addRow("Уровень доступа (0–5):", widgets.access);
+        widgets.account_login = make_parent_owned<QLineEdit>(&dialog);
+        widgets.account_password = make_parent_owned<QLineEdit>(&dialog);
+        widgets.account_password->setEchoMode(QLineEdit::Password);
+        widgets.account_login->setPlaceholderText("Оставьте пустым, чтобы не менять логин");
+        widgets.account_login->setMaxLength(20);
+        widgets.account_password->setMaxLength(50);
+        widgets.account_password->setPlaceholderText("8–50 символов: латиница, цифры и !@#$%^&*()_+=.,:;?- ");
+        widgets.account_login->setValidator(make_parent_owned<QRegularExpressionValidator>(
+            QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), widgets.account_login));
+        form->addRow("Новый логин:", widgets.account_login);
+        form->addRow("Новый пароль:", widgets.account_password);
+    } else if (agronomist_person) {
+        widgets.start_year = make_parent_owned<QSpinBox>(&dialog);
+        widgets.start_year->setRange(1, 9999);
+        widgets.start_year->setValue(agronomist_person->get_start_year());
+        widgets.experience = make_parent_owned<QSpinBox>(&dialog);
+        widgets.experience->setRange(0, std::max(agronomist_person->get_experience_years(),
+            QDate::currentDate().year() - agronomist_person->get_start_year()));
+        widgets.experience->setValue(agronomist_person->get_experience_years());
+        form->addRow("Год начала работы:", widgets.start_year);
+        form->addRow("Стаж (лет):", widgets.experience);
+    }
+
+    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Save)->setText("Сохранить");
+    buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
+    form->addRow(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, birth = widgets.birth]() {
+        if (birth->value() < 1950 || birth->value() > latest_allowed_birth_year()) {
+            QMessageBox::warning(&dialog, "Неверный год рождения",
+                QString("Введите год от 1950 до %1 включительно. Исправьте значение вручную.")
+                    .arg(latest_allowed_birth_year()));
+            birth->setFocus();
+            return;
+        }
+        dialog.accept();
+    });
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    return widgets;
+}
+
 struct EmployeeEditData {
     int human_index;
     const Human* person;
@@ -289,18 +502,6 @@ struct EmployeeProfileData {
     const QSpinBox* experience;
     const QComboBox* shift;
     const QSpinBox* access;
-};
-
-struct EmployeeRoleWidgets {
-    const QComboBox* role;
-    QWidget* shift;
-    QWidget* access;
-    QWidget* start_year;
-    QWidget* experience;
-    QWidget* login;
-    QWidget* password;
-    QWidget* confirmation;
-    const QFormLayout* form;
 };
 
 bool validate_operator_form(QWidget* parent, const QLineEdit* login,
@@ -718,182 +919,48 @@ void StaffController::on_add_human_clicked(MainWindowCore& window) {
     QDialog dialog(&window);
     dialog.setWindowTitle("Найм нового сотрудника");
     dialog.setMinimumWidth(420);
-
-    auto* form = make_parent_owned<QFormLayout>(&dialog);
-    auto* role_box = make_parent_owned<QComboBox>(&dialog);
-    if (current_user_is_admin) role_box->addItem("Оператор", "Operator");
-    role_box->addItem("Агроном", "Agronomist");
-
-    auto* first_name = make_parent_owned<QLineEdit>(&dialog);
-    auto* last_name = make_parent_owned<QLineEdit>(&dialog);
-    auto* middle_name = make_parent_owned<QLineEdit>(&dialog);
-    const QRegularExpression russian_text("^[А-Яа-яЁё\\s-]*$");
-    first_name->setValidator(make_parent_owned<QRegularExpressionValidator>(russian_text, first_name));
-    last_name->setValidator(make_parent_owned<QRegularExpressionValidator>(russian_text, last_name));
-    middle_name->setValidator(make_parent_owned<QRegularExpressionValidator>(russian_text, middle_name));
-    auto* birth_year = make_parent_owned<QSpinBox>(&dialog);
-    birth_year->setRange(1, 9999);
-    birth_year->setValue(std::min(1990, latest_allowed_birth_year()));
-    birth_year->setToolTip(QString("Допустимый год: 1950–%1 (не менее 18 лет по текущему календарному году).")
-        .arg(latest_allowed_birth_year()));
-    auto* gender_box = make_parent_owned<QComboBox>(&dialog);
-    gender_box->addItem("Мужской", "M");
-    gender_box->addItem("Женский", "F");
-
-    auto* shift_box = make_parent_owned<QComboBox>(&dialog);
-    shift_box->addItem("Дневная", "Day");
-    shift_box->addItem("Вечерняя", "Evening");
-    shift_box->addItem("Ночная", "Night");
-    auto* access_level = make_parent_owned<QSpinBox>(&dialog);
-    access_level->setRange(0, 5);
-    access_level->setValue(1);
-
-    auto* start_year = make_parent_owned<QSpinBox>(&dialog);
-    start_year->setRange(1, 9999);
-    start_year->setValue(QDate::currentDate().year());
-    auto* experience = make_parent_owned<QSpinBox>(&dialog);
-    experience->setRange(0, std::max(0, QDate::currentDate().year() - start_year->value()));
-    experience->setValue(0);
-    QObject::connect(start_year, QOverload<int>::of(&QSpinBox::valueChanged), experience,
-        [experience](int year) { experience->setMaximum(std::max(0, QDate::currentDate().year() - year)); });
-    auto* login_edit = make_parent_owned<QLineEdit>(&dialog);
-    login_edit->setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), login_edit));
-    auto* password_edit = make_parent_owned<QLineEdit>(&dialog);
-    password_edit->setEchoMode(QLineEdit::Password);
-    auto* confirm_password_edit = make_parent_owned<QLineEdit>(&dialog);
-    confirm_password_edit->setEchoMode(QLineEdit::Password);
-    login_edit->setMaxLength(20);
-    password_edit->setMaxLength(50);
-    confirm_password_edit->setMaxLength(50);
-    login_edit->setPlaceholderText("Логин оператора (до 20 символов)");
-    password_edit->setPlaceholderText("От 8 до 50 символов");
-    confirm_password_edit->setPlaceholderText("Повторите пароль");
-
-    form->addRow("Тип сотрудника:", role_box);
-    form->addRow("Имя:", first_name);
-    form->addRow("Фамилия:", last_name);
-    form->addRow("Отчество:", middle_name);
-    form->addRow("Год рождения:", birth_year);
-    form->addRow("Пол:", gender_box);
-    form->addRow("Смена:", shift_box);
-    form->addRow("Уровень доступа (0–5):", access_level);
-    form->addRow("Год начала работы:", start_year);
-    form->addRow("Стаж (лет):", experience);
-    form->addRow("Логин:", login_edit);
-    form->addRow("Пароль:", password_edit);
-    form->addRow("Повтор пароля:", confirm_password_edit);
-
-    const auto update_role_fields = [role_box, shift_box, access_level, start_year, experience,
-        login_edit, password_edit, confirm_password_edit, form]() {
-        set_employee_role_visibility({role_box, shift_box, access_level, start_year,
-            experience, login_edit, password_edit, confirm_password_edit, form});
-    };
-    QObject::connect(role_box, QOverload<int>::of(&QComboBox::currentIndexChanged),
-                     &dialog, [update_role_fields](int) { update_role_fields(); });
-    update_role_fields();
-
-    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    form->addRow(buttons);
-    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog,
-        [&dialog, first_name, last_name, role_box, login_edit, password_edit,
-         confirm_password_edit, birth_year, start_year, experience]() {
-            const EmployeeFormFields fields{first_name, last_name, role_box, login_edit,
-                password_edit, confirm_password_edit, birth_year, start_year, experience};
-            if (validate_new_employee_form(&dialog, fields)) dialog.accept();
-        });
-
+    const NewEmployeeWidgets widgets = build_new_employee_dialog(dialog, current_user_is_admin);
     if (dialog.exec() != QDialog::Accepted) return;
 
-    persist_new_employee(window, window.state(), {current_user_is_admin, role_box, first_name,
-        last_name, middle_name, gender_box, shift_box, access_level, birth_year,
-        start_year, experience, login_edit, password_edit});
+    persist_new_employee(window, window.state(), {current_user_is_admin, widgets.role,
+        widgets.first, widgets.last, widgets.middle, widgets.gender, widgets.shift,
+        widgets.access, widgets.birth, widgets.start, widgets.experience,
+        widgets.login, widgets.password});
 }
 
 void StaffController::on_edit_human_clicked(MainWindowCore& window, int human_index) {
-    if (const bool is_admin = is_current_operator_admin(
-            window.state().model.humans_, window.state().model.current_operator_name_); !is_admin) {
-        QMessageBox::warning(&window, "Недостаточно прав", "Редактировать персонал может только администратор с высшим уровнем доступа (5).");
+    if (!is_current_operator_admin(window.state().model.humans_,
+            window.state().model.current_operator_name_)) {
+        QMessageBox::warning(&window, "Недостаточно прав",
+            "Редактировать персонал может только администратор с высшим уровнем доступа (5).");
         return;
     }
     if (human_index < 0 || static_cast<std::size_t>(human_index) >= window.state().model.humans_.size()) return;
     Human* person = window.state().model.humans_[static_cast<std::size_t>(human_index)].get();
     if (!person) return;
 
-    QDialog dialog(&window);
-    dialog.setWindowTitle("Изменение данных сотрудника");
-    auto* form = make_parent_owned<QFormLayout>(&dialog);
-    auto* first = make_parent_owned<QLineEdit>(QString::fromStdString(person->get_first_name()), &dialog);
-    auto* last = make_parent_owned<QLineEdit>(QString::fromStdString(person->get_last_name()), &dialog);
-    auto* middle = make_parent_owned<QLineEdit>(QString::fromStdString(person->get_middle_name()), &dialog);
-    const auto* russian_name_validator = make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[А-Яа-яЁё\\s-]*$"), &dialog);
-    first->setValidator(russian_name_validator); last->setValidator(russian_name_validator); middle->setValidator(russian_name_validator);
-    auto* birth = make_parent_owned<QSpinBox>(&dialog); birth->setRange(1, 9999); birth->setValue(static_cast<int>(person->get_birth_date()));
-    birth->setToolTip(QString("Допустимый год: 1950–%1 (не менее 18 лет по текущему календарному году).")
-        .arg(latest_allowed_birth_year()));
-    auto* gender = make_parent_owned<QComboBox>(&dialog); gender->addItem("Мужской", "M"); gender->addItem("Женский", "F"); gender->setCurrentIndex(person->get_gender() == "F" ? 1 : 0);
-    form->addRow("Имя:", first);
-    form->addRow("Фамилия:", last);
-    form->addRow("Отчество:", middle);
-    form->addRow("Год рождения:", birth);
-    form->addRow("Пол:", gender);
     auto* operator_person = dynamic_cast<Operator*>(person);
     auto* agronomist_person = dynamic_cast<Agronomist*>(person);
-    QComboBox* shift = nullptr; QSpinBox* access = nullptr; QSpinBox* start_year = nullptr; QSpinBox* experience = nullptr;
-    if (operator_person) {
-        shift = make_parent_owned<QComboBox>(&dialog); shift->addItem("Дневная", "Day"); shift->addItem("Вечерняя", "Evening"); shift->addItem("Ночная", "Night");
-        if (const int shift_index = shift->findData(QString::fromStdString(operator_person->get_shift()));
-            shift_index >= 0) {
-            shift->setCurrentIndex(shift_index);
-        }
-        access = make_parent_owned<QSpinBox>(&dialog); access->setRange(0, 5); access->setValue(operator_person->get_access_level());
-        form->addRow("Смена:", shift); form->addRow("Уровень доступа (0–5):", access);
-    } else if (agronomist_person) {
-        start_year = make_parent_owned<QSpinBox>(&dialog); start_year->setRange(1, 9999); start_year->setValue(agronomist_person->get_start_year());
-        experience = make_parent_owned<QSpinBox>(&dialog);
-        experience->setRange(0, std::max(agronomist_person->get_experience_years(),
-            QDate::currentDate().year() - agronomist_person->get_start_year()));
-        experience->setValue(agronomist_person->get_experience_years());
-        form->addRow("Год начала работы:", start_year); form->addRow("Стаж (лет):", experience);
-    }
-    QLineEdit* account_login = nullptr;
-    QLineEdit* account_password = nullptr;
-    if (operator_person) {
-        account_login = make_parent_owned<QLineEdit>(&dialog);
-        account_password = make_parent_owned<QLineEdit>(&dialog); account_password->setEchoMode(QLineEdit::Password);
-        account_login->setPlaceholderText("Оставьте пустым, чтобы не менять логин");
-        account_login->setMaxLength(20); account_password->setMaxLength(50);
-        account_password->setPlaceholderText("8–50 символов: латиница, цифры и !@#$%^&*()_+=.,:;?-");
-        account_login->setValidator(make_parent_owned<QRegularExpressionValidator>(QRegularExpression("^[A-Za-z0-9_.-]{3,20}$"), account_login));
-        form->addRow("Новый логин:", account_login);
-        form->addRow("Новый пароль:", account_password);
-    }
-    auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
-    buttons->button(QDialogButtonBox::Save)->setText("Сохранить");
-    buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
-    form->addRow(buttons);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, birth]() {
-        if (birth->value() < 1950 || birth->value() > latest_allowed_birth_year()) {
-            QMessageBox::warning(&dialog, "Неверный год рождения", QString("Введите год от 1950 до %1 включительно. Исправьте значение вручную.").arg(latest_allowed_birth_year()));
-            birth->setFocus(); return;
-        }
-        dialog.accept();
-    });
-    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QDialog dialog(&window);
+    dialog.setWindowTitle("Изменение данных сотрудника");
+    const EmployeeEditWidgets widgets = build_employee_edit_dialog(
+        dialog, person, operator_person, agronomist_person);
     if (dialog.exec() != QDialog::Accepted) return;
+
     QString proposed_full_name;
-    if (const EmployeeEditData edit_data{human_index, person, operator_person, agronomist_person,
-            first, last, middle, birth, start_year, experience, access};
-        !validate_employee_edit(window, window.state(), edit_data, &proposed_full_name)) {
-        return;
-    }
+    const EmployeeEditData edit_data{human_index, person, operator_person, agronomist_person,
+        widgets.first, widgets.last, widgets.middle, widgets.birth,
+        widgets.start_year, widgets.experience, widgets.access};
+    if (!validate_employee_edit(window, window.state(), edit_data, &proposed_full_name)) return;
+
     const std::string old_full_name = person->get_full_name();
-    if (const std::string new_full_name = proposed_full_name.toUtf8().toStdString();
-        operator_person && !update_operator_account(window, window.state(), operator_person,
-            account_login, account_password, old_full_name, new_full_name)) return;
     const std::string new_full_name = proposed_full_name.toUtf8().toStdString();
+    if (operator_person && !update_operator_account(window, window.state(), operator_person,
+            widgets.account_login, widgets.account_password, old_full_name, new_full_name)) return;
+
     persist_employee_profile(window, window.state(), {person, agronomist_person, operator_person,
-        first, last, middle, gender, birth, start_year, experience, shift, access});
+        widgets.first, widgets.last, widgets.middle, widgets.gender, widgets.birth,
+        widgets.start_year, widgets.experience, widgets.shift, widgets.access});
 }
 
 void StaffController::on_remove_human_clicked(MainWindowCore& window, int human_index) {

@@ -379,8 +379,8 @@ void add_compatible_equipment(const Greenhouse& greenhouse, const QString& requi
     for (std::size_t index = 0; index < greenhouse.get_equipment_count(); ++index) {
         const Equipment* equipment = greenhouse.get_equipment(index);
         if (!equipment) continue;
-        const QString actual_type = QString::fromStdString(equipment->get_type());
-        if ((required_type == "*" ? !passive_types.contains(actual_type) : actual_type != required_type) ||
+        if (const QString actual_type = QString::fromStdString(equipment->get_type());
+            (required_type == "*" ? !passive_types.contains(actual_type) : actual_type != required_type) ||
             equipment->get_is_broken() || equipment->get_repair_in_progress()) continue;
         equipment_box->addItem(QString::fromStdString(equipment->get_name()) +
             QString(" (%1)").arg(QString::fromStdString(equipment->get_type())),
@@ -679,13 +679,13 @@ void PersistenceController::on_edit_schedule_operation_clicked(MainWindowCore& w
     build_schedule_dialog(state, dialog, controls);
     dialog.setWindowTitle("Изменение автоматической операции");
     controls.name->setText(QString::fromStdString(existing->get_name()));
-    const int type_index = controls.type->findData(QString::fromStdString(existing->get_operation_type()));
-    if (type_index >= 0) controls.type->setCurrentIndex(type_index);
-    const int bed_index = controls.bed->findData(existing->get_bed_index());
-    if (bed_index >= 0) controls.bed->setCurrentIndex(bed_index);
+    if (const int type_index = controls.type->findData(QString::fromStdString(existing->get_operation_type()));
+        type_index >= 0) controls.type->setCurrentIndex(type_index);
+    if (const int bed_index = controls.bed->findData(existing->get_bed_index());
+        bed_index >= 0) controls.bed->setCurrentIndex(bed_index);
     // Смена типа обновляет список совместимого оборудования.
-    const int equipment_index = controls.equipment->findData(existing->get_equipment_index());
-    if (equipment_index >= 0) controls.equipment->setCurrentIndex(equipment_index);
+    if (const int equipment_index = controls.equipment->findData(existing->get_equipment_index());
+        equipment_index >= 0) controls.equipment->setCurrentIndex(equipment_index);
     controls.first_run->setValue(existing->is_first_execution_pending()
         ? existing->get_first_run_delay()
         : std::max(0.0, existing->get_interval() - existing->get_elapsed_time()));
@@ -693,9 +693,10 @@ void PersistenceController::on_edit_schedule_operation_clicked(MainWindowCore& w
     controls.priority->setValue(existing->get_priority_level());
     controls.effect->setValue(existing->get_effect());
 
-    auto* ok = dialog.findChild<QDialogButtonBox*>();
-    if (ok && ok->button(QDialogButtonBox::Ok))
+    if (const auto* ok = dialog.findChild<QDialogButtonBox*>();
+        ok && ok->button(QDialogButtonBox::Ok)) {
         ok->button(QDialogButtonBox::Ok)->setText("Сохранить изменения");
+    }
     if (dialog.exec() != QDialog::Accepted) return;
 
     const int selected_bed = controls.bed->currentData().toInt();

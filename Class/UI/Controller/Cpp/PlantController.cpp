@@ -551,8 +551,8 @@ void PlantController::collect_selected_plant(MainWindowCore& window) {
     const QString type = QString::fromStdString(plant->get_type());
     try {
         Storage* destination = &window.state().model.storage_;
-        const QString warehouse_name = QString::fromStdString(bed->get_product_warehouse_name());
-        if (warehouse_name != "Основной склад") {
+        if (const QString warehouse_name = QString::fromStdString(bed->get_product_warehouse_name());
+            warehouse_name != "Основной склад") {
             const auto found = std::find_if(window.state().model.additional_warehouses_.begin(),
                 window.state().model.additional_warehouses_.end(),
                 [&warehouse_name](const MainWindowWarehouse& item) { return item.name == warehouse_name; });
