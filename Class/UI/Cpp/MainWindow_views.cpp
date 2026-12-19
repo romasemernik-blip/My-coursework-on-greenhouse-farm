@@ -2,22 +2,13 @@
 #include "Class/UI/Header/MainWindow.h"
 #include "Class/UI/Controller/Header/PersistenceController.h"
 #include "Class/UI/Header/MainWindow_runtime_support.h"
-#include "Class/Manager/File_manager/Header/Storage_loader.h"
-#include "Class/Manager/File_manager/Header/Human_loader.h"
-#include "Class/Exception/Header/All_exception.h"
-#include "Class/Inheritor/Weather/Header/Clear.h"
-#include "Class/Inheritor/Weather/Header/Rain.h"
-#include "Class/Inheritor/Weather/Header/Storm.h"
-#include "Class/Inheritor/Weather/Header/Snow.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Lighting.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Air_conditioner.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_regulator.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_generator.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Solar_panel.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Soil_conditioner_equipment.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Humidity_sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Ventilation_Equipment.h"
-#include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/Light_sensor.h"
 #include "Class/Inheritor/Inheritor2/Permanent_Equipment/Header/CO2_sensor.h"
 #include "Class/Inheritor/Inheritor2/Single_use_Equipment/Header/Watering_Equipment.h"
@@ -25,15 +16,7 @@
 #include "Class/Inheritor/Operation/Header/Auto_Operation.h"
 #include "Class/Inheritor/Human/Header/Agronomist.h"
 #include "Class/Inheritor/Human/Header/Operator.h"
-#include "Class/Manager/Authorization/Header/Authorization_manager.h"
-#include "Class/Manager/Visual_loader/Header/Visual_asset_loader.h"
-#include "Class/Manager/Planting/Header/Planting_service.h"
-#include "Class/Manager/Equipment_service/Header/Equipment_repair_service.h"
 #include "Class/Manager/Bed_care/Header/Bed_care_service.h"
-#include "Class/Manager/Bed_management/Header/Bed_management_service.h"
-#include "Class/Manager/Simulation/Header/Simulation_service.h"
-#include "Class/Manager/Factory/Header/Equipment_factory.h"
-#include "Class/Manager/Factory/Header/Human_factory.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -78,12 +61,9 @@
 #include <QDebug>
 #include <QColor>
 #include <QFont>
-#include <fstream>
 #include <filesystem>
 #include <algorithm>
 #include <array>
-#include <random>
-#include <stdexcept>
 #include <QStringList>
 #include <QTextStream>
 

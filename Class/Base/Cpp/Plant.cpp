@@ -168,6 +168,12 @@ Growth_stage       Plant::get_stage()               const noexcept { return stag
 double             Plant::get_stage_progress()      const noexcept { return stage_progress_; }
 double             Plant::get_stage_duration()      const noexcept { return stage_duration_hours_; }
 double             Plant::get_mature_age_hours() const noexcept { return mature_age_hours_; }
+double             Plant::get_severe_deviation_hours() const noexcept { return severe_deviation_hours_; }
+void Plant::set_severe_deviation_hours(double value) {
+    if (!std::isfinite(value) || value < 0.0)
+        throw Invalid_argument_exception("severe_deviation_hours", "must be finite and non-negative");
+    severe_deviation_hours_ = value;
+}
 void Plant::set_mature_age_hours(double value) {
     if (!std::isfinite(value) || value < 0.0) throw Invalid_argument_exception("mature_age", "must be non-negative");
     mature_age_hours_ = value;
