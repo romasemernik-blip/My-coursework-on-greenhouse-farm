@@ -77,6 +77,7 @@ struct MainWindowScheduleRecord {
     int priority = 0;
     double elapsed = 0.0;
     int pending = 0;
+    bool enabled = true;
 };
 
 struct MainWindowModelState {

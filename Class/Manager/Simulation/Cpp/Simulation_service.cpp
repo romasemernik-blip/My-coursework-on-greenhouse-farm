@@ -95,7 +95,7 @@ struct Climate_devices {
 Climate_devices find_climate_devices(Greenhouse& greenhouse) {
     Climate_devices devices;
     for (std::size_t index = 0; index < greenhouse.get_equipment_count(); ++index) {
-        Equipment* equipment = greenhouse.get_equipment(index);
+        const Equipment* equipment = greenhouse.get_equipment(index);
         if (!equipment || equipment->get_is_broken() || equipment->get_repair_in_progress()) continue;
         if (const auto* item = dynamic_cast<const Air_conditioner*>(equipment); item && item->get_is_on())
             devices.conditioner = item;

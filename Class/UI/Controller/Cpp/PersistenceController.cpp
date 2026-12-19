@@ -242,11 +242,10 @@ void load_agronomist_fatigue(MainWindowState& state, const QMap<QString, QString
         bool rest_ok = false;
         const double fatigue = values.value(prefix + "fatigue", "0").toDouble(&fatigue_ok);
         const double rest_until = values.value(prefix + "rest_until", "0").toDouble(&rest_ok);
-        const bool exists = std::any_of(state.model.humans_.begin(), state.model.humans_.end(),
+        if (name.empty() || !std::any_of(state.model.humans_.begin(), state.model.humans_.end(),
             [&name](const std::unique_ptr<Human>& person) {
                 return person && person->get_role() == "Agronomist" && person->get_full_name() == name;
-            });
-        if (name.empty() || !exists) continue;
+            })) continue;
         if (fatigue_ok && std::isfinite(fatigue) && fatigue >= 0.0 && fatigue < 512.0 && fatigue > 0.0)
             state.runtime.agronomist_fatigue_points_[name] = fatigue;
         if (rest_ok && std::isfinite(rest_until) && rest_until > state.model.time_manager_.get_total_hours())
@@ -791,6 +790,7 @@ void apply_schedule_field(MainWindowScheduleRecord& record,
     else if (key == "priority") record.priority = std::stoi(std::string(value));
     else if (key == "elapsed") record.elapsed = std::stod(std::string(value));
     else if (key == "pending") record.pending = std::stoi(std::string(value));
+    else if (key == "enabled") record.enabled = std::stoi(std::string(value)) != 0;
 }
 }
 
@@ -932,6 +932,7 @@ void PersistenceController::save_schedule_data(const MainWindowCore& window) {
             << "priority=" << op->get_priority_level() << "\n"
             << "elapsed=" << op->get_elapsed_time() << "\n"
             << "pending=" << (op->is_first_execution_pending() ? 1 : 0) << "\n"
+            << "enabled=" << (op->is_enabled() ? 1 : 0) << "\n"
             << "[/OPERATION]\n";
     }
     out.flush();
@@ -958,6 +959,7 @@ void PersistenceController::restore_schedule_operation(MainWindowCore& window, c
     auto operation = std::make_unique<Auto_operation>(record.name, record.energy,
         nullptr, nullptr, std::move(options));
     operation->restore_timer_state(record.elapsed, record.pending != 0);
+    operation->set_enabled(record.enabled);
     window.state().model.schedule_.add_operation(std::move(operation));
 }
 

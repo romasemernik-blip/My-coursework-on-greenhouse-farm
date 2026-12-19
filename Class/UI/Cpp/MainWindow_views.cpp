@@ -601,34 +601,34 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     }
 
     auto* actions = make_parent_owned<QWidget>(table);
-    auto* action_layout = make_parent_owned<QHBoxLayout>(actions);
-    action_layout->setContentsMargins(2, 1, 2, 1);
-    action_layout->setSpacing(3);
+    auto* action_layout = make_parent_owned<QVBoxLayout>(actions);
+    action_layout->setContentsMargins(6, 5, 6, 5);
+    action_layout->setSpacing(5);
     action_layout->setAlignment(Qt::AlignCenter);
     auto* edit_button = make_parent_owned<QPushButton>("Изменить", actions);
-    edit_button->setMinimumWidth(96);
-    edit_button->setMaximumWidth(100);
+    edit_button->setMinimumWidth(132);
     edit_button->setMinimumHeight(30);
-    edit_button->setMaximumHeight(30);
+    edit_button->setMaximumHeight(32);
     edit_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     edit_button->setStyleSheet("QPushButton{padding:2px 6px;min-height:26px;max-height:30px;border-radius:5px;} QPushButton:pressed{padding-top:2px;padding-bottom:2px;}");
     auto* remove_button = make_parent_owned<QPushButton>("Удалить", actions);
-    remove_button->setMinimumWidth(84);
-    remove_button->setMaximumWidth(90);
+    remove_button->setMinimumWidth(132);
     remove_button->setMinimumHeight(30);
-    remove_button->setMaximumHeight(30);
+    remove_button->setMaximumHeight(32);
     remove_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     remove_button->setStyleSheet("QPushButton{padding:2px 6px;min-height:26px;max-height:30px;border-radius:5px;} QPushButton:pressed{padding-top:2px;padding-bottom:2px;}");
     remove_button->setEnabled(can_remove && full_name != current_operator_name);
     if (!can_remove) remove_button->setToolTip("Удалять сотрудников может только администратор.");
     else if (full_name == current_operator_name)
         remove_button->setToolTip("Нельзя удалить текущую учётную запись.");
+    edit_button->setStyleSheet("QPushButton{background:#e8f1fb;color:#28588a;border:1px solid #bfd2e9;border-radius:6px;padding:5px 12px;font-weight:600;} QPushButton:hover{background:#dceafb;}");
+    remove_button->setStyleSheet("QPushButton{background:#fff0ef;color:#963b35;border:1px solid #e8c3bf;border-radius:6px;padding:5px 12px;font-weight:600;} QPushButton:hover{background:#ffe1de;} QPushButton:disabled{background:#f1f2f1;color:#9da49f;border-color:#dfe3df;}");
     action_layout->addWidget(edit_button);
     action_layout->addWidget(remove_button);
-    actions->setMinimumHeight(40);
+    actions->setMinimumHeight(76);
     table->setCellWidget(row, is_operator ? 2 : 5, actions);
-    table->setRowHeight(row, 54);
-    table->setColumnWidth(is_operator ? 2 : 5, 210);
+    table->setRowHeight(row, 86);
+    table->setColumnWidth(is_operator ? 2 : 5, 160);
     QObject::connect(edit_button, &QPushButton::clicked, connection_context,
         [connection_context, human_index]() {
             if (connection_context)
@@ -639,7 +639,7 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
             if (connection_context)
                 StaffController::on_remove_human_clicked(*connection_context, static_cast<int>(human_index));
         });
-    table->setRowHeight(row, 54);
+    table->setRowHeight(row, 86);
 }
 
 
@@ -805,7 +805,7 @@ void configure_human_table(QTableWidget* table, bool is_operator, const QString&
     }
     const int actions_column = is_operator ? 2 : 5;
     table->horizontalHeader()->setSectionResizeMode(actions_column, QHeaderView::Fixed);
-    table->setColumnWidth(actions_column, 165);
+    table->setColumnWidth(actions_column, 176);
     table->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     table->resizeRowsToContents();
     table->setWordWrap(true);
@@ -1055,15 +1055,29 @@ void MainWindowCore::refresh_schedule_view() {
         populate_schedule_table_row(table, static_cast<int>(index),
             schedule_row_values(*operation, state().model.greenhouse_));
         auto* actions = make_parent_owned<QWidget>(table);
-        auto* actions_layout = make_parent_owned<QHBoxLayout>(actions);
-        actions_layout->setContentsMargins(1, 1, 1, 1);
-        actions_layout->setSpacing(1);
-        auto* remove_button = make_parent_owned<QPushButton>("Удалить", actions);
-        remove_button->setFixedSize(66, 24);
-        remove_button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-        remove_button->setStyleSheet("QPushButton{background:#fde9e8;color:#963b35;border:1px solid #efc1bd;border-radius:5px;padding:1px 4px;font-size:11px;} QPushButton:hover{background:#f9d8d5;}");
+        auto* actions_layout = make_parent_owned<QVBoxLayout>(actions);
+        actions_layout->setContentsMargins(5, 4, 5, 4);
+        actions_layout->setSpacing(5);
+        auto* toggle_button = make_parent_owned<QPushButton>(
+            operation->is_enabled() ? "Отключить" : "Включить", actions);
+        toggle_button->setMinimumHeight(28);
+        toggle_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        toggle_button->setStyleSheet(operation->is_enabled()
+            ? "QPushButton{background:#fff3dc;color:#80520d;border:1px solid #e8c98f;border-radius:6px;padding:4px 10px;font-weight:600;} QPushButton:hover{background:#ffebc5;}"
+            : "QPushButton{background:#e5f2e8;color:#285b38;border:1px solid #b9d5c0;border-radius:6px;padding:4px 10px;font-weight:600;} QPushButton:hover{background:#d7eadc;}");
+        QObject::connect(toggle_button, &QPushButton::clicked, this, [this, index]() {
+            auto* item = dynamic_cast<Auto_operation*>(state().model.schedule_.get_operation(index));
+            if (!item) return;
+            item->set_enabled(!item->is_enabled());
+            PersistenceController::save_schedule_data(*this);
+            refresh_schedule_view();
+        });
+        auto* remove_button = make_parent_owned<QPushButton>("Удалить операцию", actions);
+        remove_button->setMinimumHeight(28);
+        remove_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        remove_button->setStyleSheet("QPushButton{background:#fff0ef;color:#963b35;border:1px solid #e8c3bf;border-radius:6px;padding:4px 10px;font-weight:600;} QPushButton:hover{background:#ffe1de;}");
+        actions_layout->addWidget(toggle_button);
         actions_layout->addWidget(remove_button);
-        actions_layout->addStretch(1);
         QObject::connect(remove_button, &QPushButton::clicked, this, [this, index]() {
             if (QMessageBox::question(this, "Удаление автооперации",
                 "Удалить выбранную автоматическую операцию?") != QMessageBox::Yes) return;
@@ -1082,7 +1096,8 @@ void MainWindowCore::refresh_schedule_view() {
     }
 
     table->resizeColumnsToContents();
-    table->setColumnWidth(8, 78);
+    table->setColumnWidth(8, 150);
+    for (int row = 0; row < table->rowCount(); ++row) table->setRowHeight(row, 76);
     table->setColumnHidden(6, true);
     table->setColumnHidden(7, true);
     table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
@@ -1536,10 +1551,14 @@ void defer_failed_schedule_operation(MainWindowCore& window, MainWindowState& st
     auto* buttons = make_parent_owned<QDialogButtonBox>(
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     buttons->button(QDialogButtonBox::Ok)->setText("Отложить");
-    buttons->button(QDialogButtonBox::Cancel)->setText("Не менять расписание");
+    buttons->button(QDialogButtonBox::Cancel)->setText("Закрыть");
+    auto* disable_button = make_parent_owned<QPushButton>("Отключить автооперацию", &dialog);
+    disable_button->setStyleSheet("QPushButton{background:#fff0ef;color:#963b35;border:1px solid #e8c3bf;border-radius:6px;padding:7px 12px;font-weight:600;} QPushButton:hover{background:#ffe1de;}");
+    buttons->addButton(disable_button, QDialogButtonBox::DestructiveRole);
     layout->addWidget(buttons);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(disable_button, &QPushButton::clicked, &dialog, [&dialog]() { dialog.setProperty("disable_operation", true); dialog.accept(); });
     if (dialog.exec() != QDialog::Accepted) {
         window.refresh_schedule_view();
         return;
@@ -1550,7 +1569,8 @@ void defer_failed_schedule_operation(MainWindowCore& window, MainWindowState& st
         auto* operation = dynamic_cast<Auto_operation*>(state.model.schedule_.get_operation(index));
         if (!operation || operation->get_name() != operation_name ||
             operation->get_bed_index() != bed_index || operation->get_equipment_index() != equipment_index) continue;
-        operation->defer_next_run(delay->value());
+        if (dialog.property("disable_operation").toBool()) operation->set_enabled(false);
+        else operation->defer_next_run(delay->value());
         PersistenceController::save_schedule_data(window);
         break;
     }

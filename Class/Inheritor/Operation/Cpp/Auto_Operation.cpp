@@ -37,7 +37,11 @@ void Auto_operation::tick(double dt) {
     elapsed_time_ += dt;
 }
 
+bool Auto_operation::is_enabled() const noexcept { return enabled_; }
+void Auto_operation::set_enabled(bool enabled) noexcept { enabled_ = enabled; }
+
 bool Auto_operation::is_ready() const noexcept {
+    if (!enabled_) return false;
     const double required = first_execution_pending_ ? first_run_delay_ : interval_;
     return elapsed_time_ + 1e-8 >= required;
 }

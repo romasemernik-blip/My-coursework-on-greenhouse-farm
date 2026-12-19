@@ -35,7 +35,7 @@ void Schedule::update(double dt) const {
 
     for (const auto& op : operations_) {
         auto* auto_op = dynamic_cast<Auto_operation*>(op.get());
-        if (auto_op) auto_op->tick(dt);
+        if (auto_op && auto_op->is_enabled()) auto_op->tick(dt);
     }
 }
 
@@ -47,7 +47,7 @@ void Schedule::execute_all() const {
     std::vector<Operation*> ready_ops;
     for (const auto& op : operations_) {
         auto* auto_op = dynamic_cast<Auto_operation*>(op.get()); 
-        if (auto_op && auto_op->is_ready()) {
+        if (auto_op && auto_op->is_enabled() && auto_op->is_ready()) {
             ready_ops.push_back(auto_op);
         } else if (!auto_op) {
             ready_ops.push_back(op.get());

@@ -364,7 +364,7 @@ NewEmployeeWidgets build_new_employee_dialog(QDialog& dialog, bool current_user_
     const EmployeeRoleWidgets role_widgets{widgets.role, widgets.shift, widgets.access,
         widgets.start, widgets.experience, widgets.login, widgets.password,
         widgets.confirmation, form};
-    const auto update_role_fields = [role_widgets]() {
+    const auto update_role_fields = [&role_widgets]() {
         set_employee_role_visibility(role_widgets);
     };
     QObject::connect(widgets.role, QOverload<int>::of(&QComboBox::currentIndexChanged),

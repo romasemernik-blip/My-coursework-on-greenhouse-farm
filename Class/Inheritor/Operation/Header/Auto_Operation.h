@@ -22,6 +22,7 @@ private:
     int    priority_level_ = 0;
     double elapsed_time_ = 0.0;
     bool first_execution_pending_ = true;
+    bool enabled_ = true;
     std::function<void()> action_;
     std::string operation_type_;
     int bed_index_ = -1;
@@ -48,6 +49,8 @@ public:
 
     void tick(double dt);
     bool is_ready() const noexcept;
+    bool is_enabled() const noexcept;
+    void set_enabled(bool enabled) noexcept;
     void reset_timer();
 
     double get_interval()       const noexcept;
