@@ -395,8 +395,8 @@ struct EmployeeEditWidgets {
     QLineEdit* account_password = nullptr;
 };
 
-EmployeeEditWidgets build_employee_edit_dialog(QDialog& dialog, Human* person,
-        Operator* operator_person, Agronomist* agronomist_person) {
+EmployeeEditWidgets build_employee_edit_dialog(QDialog& dialog, const Human* person,
+        const Operator* operator_person, const Agronomist* agronomist_person) {
     EmployeeEditWidgets widgets;
     auto* form = make_parent_owned<QFormLayout>(&dialog);
     widgets.first = make_parent_owned<QLineEdit>(QString::fromStdString(person->get_first_name()), &dialog);
@@ -948,14 +948,14 @@ void StaffController::on_edit_human_clicked(MainWindowCore& window, int human_in
     if (dialog.exec() != QDialog::Accepted) return;
 
     QString proposed_full_name;
-    const EmployeeEditData edit_data{human_index, person, operator_person, agronomist_person,
-        widgets.first, widgets.last, widgets.middle, widgets.birth,
-        widgets.start_year, widgets.experience, widgets.access};
-    if (!validate_employee_edit(window, window.state(), edit_data, &proposed_full_name)) return;
+    if (const EmployeeEditData edit_data{human_index, person, operator_person, agronomist_person,
+            widgets.first, widgets.last, widgets.middle, widgets.birth,
+            widgets.start_year, widgets.experience, widgets.access};
+        !validate_employee_edit(window, window.state(), edit_data, &proposed_full_name)) return;
 
     const std::string old_full_name = person->get_full_name();
-    const std::string new_full_name = proposed_full_name.toUtf8().toStdString();
-    if (operator_person && !update_operator_account(window, window.state(), operator_person,
+    if (const std::string new_full_name = proposed_full_name.toUtf8().toStdString();
+        operator_person && !update_operator_account(window, window.state(), operator_person,
             widgets.account_login, widgets.account_password, old_full_name, new_full_name)) return;
 
     persist_employee_profile(window, window.state(), {person, agronomist_person, operator_person,

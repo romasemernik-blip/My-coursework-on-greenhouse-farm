@@ -158,12 +158,12 @@ MainWindowCore::MainWindowCore(QWidget *parent)
 }
 
 MainWindow::MainWindow(QWidget* parent) : MainWindowCore(parent) {
-    set_recovery_callback([this]() {
+    recovery_callback_ = [this]() {
         if (state().paths.current_save_folder_.isEmpty() || !begin_recovery()) return false;
         const bool restored = StartupController::load_source_folder(*this, state().paths.current_save_folder_);
         end_recovery();
         return restored;
-    });
+    };
     // Connect derived-window slots only after MainWindowCore has built the widgets.
     connect_ui_signals();
 }

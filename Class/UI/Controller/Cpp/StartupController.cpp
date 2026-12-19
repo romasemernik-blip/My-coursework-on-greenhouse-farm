@@ -609,8 +609,8 @@ bool validate_initial_farm_form(QWidget* parent, const InitialFarmFormFields& fi
 bool create_greenhouse_directory(QWidget* parent, const QString& parent_directory,
                                  const QString& greenhouse_name, QString* directory);
 
-bool create_initial_farm_from_form(MainWindowCore& window, const InitialFarmFormFields& fields,
-        double greenhouse_length, double greenhouse_width, double capacity) {
+bool create_initial_farm_from_form(MainWindowCore& window, MainWindowState& state,
+        const InitialFarmFormFields& fields, double greenhouse_length, double greenhouse_width, double capacity) {
     const QString greenhouse_title = fields.greenhouse_name.text().trimmed();
 #ifdef GREENHOUSE_PROJECT_DIR
     const QString project_root = QString::fromUtf8(GREENHOUSE_PROJECT_DIR);
@@ -621,9 +621,9 @@ bool create_initial_farm_from_form(MainWindowCore& window, const InitialFarmForm
     QString directory;
     if (!create_greenhouse_directory(&window, parent_directory, greenhouse_title, &directory)) return false;
 
-    window.state().paths.farm_data_directory_ = directory;
-    window.state().paths.farm_humans_path_ = QDir(directory).filePath("humans.txt");
-    window.state().paths.farm_state_path_ = QDir(directory).filePath("farm_state.txt");
+    state.paths.farm_data_directory_ = directory;
+    state.paths.farm_humans_path_ = QDir(directory).filePath("humans.txt");
+    state.paths.farm_state_path_ = QDir(directory).filePath("farm_state.txt");
     constexpr double energy_limit = 10000.0;
     const QString progress = QString(
         "[TIME]\ntotal_hours=0\nspeed=1\n\n[GREENHOUSE]\nname=%1\nlength=%2\nwidth=%3\nmax_energy=%4\ncurrent_energy=%4\n\n[STORAGE]\ncapacity=%5\n")
@@ -645,10 +645,10 @@ bool create_initial_farm_from_form(MainWindowCore& window, const InitialFarmForm
         static_cast<std::size_t>(fields.birth.value()), "M", "Day", 5));
     try {
         const std::string verified_operator = create_initial_admin_account(
-            window.state(), initial_people, fields.login.text(), fields.password.text(), capacity, &file_error);
+            state, initial_people, fields.login.text(), fields.password.text(), capacity, &file_error);
         const GreenhouseActivationData activation{directory, greenhouse_title, greenhouse_length,
             greenhouse_width, capacity, energy_limit, verified_operator, &file_error};
-        return activate_created_greenhouse(window, window.state(), activation);
+        return activate_created_greenhouse(window, state, activation);
     } catch (const Greenhouse_exception& error) {
         QMessageBox::warning(&window, "Ошибка создания теплицы",
             QString("Не удалось создать новую теплицу: %1\n\nПапка с ошибочными данными не будет использоваться.")
@@ -842,7 +842,7 @@ bool StartupController::create_initial_farm_without_files(MainWindowCore& window
     if (!validate_initial_farm_form(&window,
             {first, last, middle, login, password, password_confirm, greenhouse_name, birth})) continue;
 
-    return create_initial_farm_from_form(window,
+    return create_initial_farm_from_form(window, window.state(),
         {first, last, middle, login, password, password_confirm, greenhouse_name, birth},
         greenhouse_length.value(), greenhouse_width.value(), capacity.value());
     }

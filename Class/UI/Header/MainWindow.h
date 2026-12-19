@@ -67,9 +67,6 @@ protected:
     const MainWindowState& state() const noexcept { return state_; }
 
     // Узкий интерфейс для сценариев запуска; сами данные остаются инкапсулированы.
-    void set_recovery_callback(std::function<bool()> callback) {
-        recovery_callback_ = std::move(callback);
-    }
     bool begin_recovery() noexcept {
         if (recovery_in_progress_) return false;
         recovery_in_progress_ = true;
@@ -83,6 +80,7 @@ private:
     friend class EquipmentController;
     friend class PlantController;
     friend class PersistenceController;
+    friend class MainWindow;
 
     MainWindowState state_;
     std::function<bool()> recovery_callback_;

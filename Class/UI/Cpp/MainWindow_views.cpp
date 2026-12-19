@@ -268,7 +268,9 @@ void populate_equipment_row(MainWindowCore& window, MainWindowState& state,
     const bool broken = equipment.get_is_broken();
     const QString name = QString::fromStdString(equipment.get_name());
     const QString type = equipment_type_label(equipment);
-    const QString status = repairing ? " · ремонт" : (broken ? " · неисправно" : QString());
+    QString status;
+    if (repairing) status = " · ремонт";
+    else if (broken) status = " · неисправно";
     const QString row_text = QString("%1  ·  %2%3").arg(name.toHtmlEscaped(), type.toHtmlEscaped(), status);
     const bool repairable = broken || equipment.get_wear_level() >= 10.0;
     auto* item = make_parent_owned<QListWidgetItem>(row_text, state.widgets.equipment_list_widget_);
@@ -323,7 +325,7 @@ int find_plant_catalog_row(const QListWidget* catalog, int bed_index, const QStr
     return -1;
 }
 
-void apply_plant_catalog_filter(QListWidget* catalog, const QLineEdit* filter) {
+void apply_plant_catalog_filter(const QListWidget* catalog, const QLineEdit* filter) {
     if (!filter) return;
     const QString needle = filter->text().trimmed();
     for (int index = 0; index < catalog->count(); ++index) {

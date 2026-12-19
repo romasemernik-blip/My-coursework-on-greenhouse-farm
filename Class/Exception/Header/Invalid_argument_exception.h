@@ -3,6 +3,7 @@
 #include <array>
 #include <string>
 #include <utility>
+#include <unordered_map>
 
 class Invalid_argument_exception : public Greenhouse_exception {
 private:
@@ -73,47 +74,48 @@ private:
     }
 
     static std::string localize_detail(const std::string& detail) {
-        if (detail == "out of range") return "значение вне допустимого диапазона";
-        if (detail == "must be non-negative") return "значение не может быть отрицательным";
-        if (detail == "must be positive") return "значение должно быть положительным";
-        if (detail == "must not be null") return "значение не может быть пустым";
-        if (detail == "must not be empty") return "значение не должно быть пустым";
-        if (detail == "no resource left") return "ресурс закончился";
-        if (detail == "must be finite") return "значение должно быть конечным числом";
-        if (detail == "must be finite and non-negative") return "значение должно быть конечным неотрицательным числом";
-        if (detail == "must be finite and positive") return "значение должно быть конечным положительным числом";
-        if (detail == "must be in [0, 14]") return "значение должно находиться в диапазоне от 0 до 14";
-        if (detail == "must be in [0, 10000]") return "значение должно находиться в диапазоне от 0 до 10 000";
-        if (detail == "must be in [-20, 80]") return "значение должно находиться в диапазоне от −20 до 80";
-        if (detail == "must be in [0, 1]") return "значение должно находиться в диапазоне от 0 до 1";
-        if (detail == "must be >= -1") return "значение должно быть не меньше −1";
-        if (detail == "must be non-negative") return "значение не может быть отрицательным";
-        if (detail == "must be positive") return "значение должно быть положительным";
-        if (detail == "unknown growth stage") return "неизвестная стадия роста";
-        if (detail == "must be finite and in [0, 100]") return "значение должно находиться в диапазоне от 0 до 100";
-        if (detail == "must be in [0, 100]") return "значение должно находиться в диапазоне от 0 до 100";
-        if (detail == "must be in [380, 780]") return "значение должно находиться в диапазоне от 380 до 780";
-        if (detail == "must be less than max_value") return "значение должно быть меньше максимального";
-        if (detail == "must be greater than min_value") return "значение должно быть больше минимального";
-        if (detail == "plant is not mature") return "растение ещё не созрело";
-        if (detail == "is not set") return "значение не задано";
-        if (detail == "must be in [0, 5]") return "значение должно находиться в диапазоне от 0 до 5";
-        if (detail == "must be in [0, max_energy]") return "значение превышает доступную энергию";
-        if (detail == "must be in (0, 10]") return "значение должно быть больше 0 и не более 10";
-        if (detail == "must be finite and in (0, 10]") return "значение должно быть конечным, больше 0 и не более 10";
-        if (detail == "must be positive and finite") return "значение должно быть конечным и положительным";
-        if (detail == "cannot be less than current load") return "значение не может быть меньше текущей загрузки";
-        if (detail == "equipment index out of range") return "индекс оборудования вне допустимого диапазона";
-        if (detail == "operation index out of range") return "индекс операции вне допустимого диапазона";
-        if (detail == "plant index out of range") return "индекс растения вне допустимого диапазона";
-        if (detail == "not enough crop in storage") return "на складе недостаточно урожая";
-        if (detail == "not enough free bed area") return "на грядке недостаточно свободного места";
-        if (detail == "not enough resource") return "недостаточно ресурса";
-        if (detail == "repair already in progress") return "ремонт уже выполняется";
-        if (detail == "repair is not in progress") return "оборудование сейчас не ремонтируется";
-        if (detail == "string must not be empty") return "строка не должна быть пустой";
-        if (detail == "only ASCII letters, digits, underscore and hyphen are allowed")
-            return "допускаются только латинские буквы, цифры, знак подчёркивания и дефис";
+        static const std::unordered_map<std::string, std::string> translations{
+            {"out of range", "значение вне допустимого диапазона"},
+            {"must be non-negative", "значение не может быть отрицательным"},
+            {"must be positive", "значение должно быть положительным"},
+            {"must not be null", "значение не может быть пустым"},
+            {"must not be empty", "значение не должно быть пустым"},
+            {"no resource left", "ресурс закончился"},
+            {"must be finite", "значение должно быть конечным числом"},
+            {"must be finite and non-negative", "значение должно быть конечным неотрицательным числом"},
+            {"must be finite and positive", "значение должно быть конечным положительным числом"},
+            {"must be in [0, 14]", "значение должно находиться в диапазоне от 0 до 14"},
+            {"must be in [0, 10000]", "значение должно находиться в диапазоне от 0 до 10 000"},
+            {"must be in [-20, 80]", "значение должно находиться в диапазоне от −20 до 80"},
+            {"must be in [0, 1]", "значение должно находиться в диапазоне от 0 до 1"},
+            {"must be >= -1", "значение должно быть не меньше −1"},
+            {"unknown growth stage", "неизвестная стадия роста"},
+            {"must be finite and in [0, 100]", "значение должно находиться в диапазоне от 0 до 100"},
+            {"must be in [0, 100]", "значение должно находиться в диапазоне от 0 до 100"},
+            {"must be in [380, 780]", "значение должно находиться в диапазоне от 380 до 780"},
+            {"must be less than max_value", "значение должно быть меньше максимального"},
+            {"must be greater than min_value", "значение должно быть больше минимального"},
+            {"plant is not mature", "растение ещё не созрело"},
+            {"is not set", "значение не задано"},
+            {"must be in [0, 5]", "значение должно находиться в диапазоне от 0 до 5"},
+            {"must be in [0, max_energy]", "значение превышает доступную энергию"},
+            {"must be in (0, 10]", "значение должно быть больше 0 и не более 10"},
+            {"must be finite and in (0, 10]", "значение должно быть конечным, больше 0 и не более 10"},
+            {"must be positive and finite", "значение должно быть конечным и положительным"},
+            {"cannot be less than current load", "значение не может быть меньше текущей загрузки"},
+            {"equipment index out of range", "индекс оборудования вне допустимого диапазона"},
+            {"operation index out of range", "индекс операции вне допустимого диапазона"},
+            {"plant index out of range", "индекс растения вне допустимого диапазона"},
+            {"not enough crop in storage", "на складе недостаточно урожая"},
+            {"not enough free bed area", "на грядке недостаточно свободного места"},
+            {"not enough resource", "недостаточно ресурса"},
+            {"repair already in progress", "ремонт уже выполняется"},
+            {"repair is not in progress", "оборудование сейчас не ремонтируется"},
+            {"string must not be empty", "строка не должна быть пустой"},
+            {"only ASCII letters, digits, underscore and hyphen are allowed",
+             "допускаются только латинские буквы, цифры, знак подчёркивания и дефис"},
+        };
+        if (const auto it = translations.find(detail); it != translations.end()) return it->second;
         if (detail.rfind("not a number: ", 0) == 0) return "введено не число: " + detail.substr(14);
         if (detail.rfind("not an integer: ", 0) == 0) return "введено не целое число: " + detail.substr(16);
         if (detail.rfind("not a positive integer: ", 0) == 0) return "введено не положительное целое число: " + detail.substr(24);
