@@ -246,6 +246,8 @@ struct EmployeeFormFields {
     const QSpinBox* experience;
 };
 
+bool validate_new_employee_form(QDialog* dialog, const EmployeeFormFields& fields);
+
 struct NewEmployeeData {
     bool current_user_is_admin;
     const QComboBox* role;
