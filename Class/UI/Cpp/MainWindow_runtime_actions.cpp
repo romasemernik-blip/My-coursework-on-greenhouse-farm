@@ -560,12 +560,11 @@ bool MainWindowRuntimeSupport::confirm_greenhouse_owner(MainWindowCore& window,
         return false;
     }
 
-    const auto linked_operator = std::find_if(state.model.humans_.begin(), state.model.humans_.end(),
+    if (const auto linked_operator = std::find_if(state.model.humans_.begin(), state.model.humans_.end(),
         [&authenticated_name](const std::unique_ptr<Human>& person) {
             return person && person->get_role() == "Operator" &&
                    person->get_full_name() == authenticated_name;
-        });
-    if (linked_operator == state.model.humans_.end()) {
+        }); linked_operator == state.model.humans_.end()) {
         QMessageBox::warning(&window, "Доступ запрещён",
             "Эта учётная запись не принадлежит оператору, закреплённому за выбранной теплицей.");
         return false;

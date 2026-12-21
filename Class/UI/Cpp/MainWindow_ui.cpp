@@ -260,6 +260,115 @@ void show_equipment_details(QWidget* parent, const MainWindowState& state, const
         details.exec();
     
 }
+
+void write_report_greenhouse_section(QTextStream& out, const MainWindowState& state) {
+    out << "ПАПКА ДАННЫХ ТЕПЛИЦЫ\n"
+        << (state.paths.current_save_folder_.isEmpty()
+            ? QString("Не выбрана") : state.paths.current_save_folder_) << "\n\n";
+    if (!state.model.greenhouse_) {
+        out << "Теплица в данный момент не выбрана.\n";
+        return;
+    }
+    const Greenhouse* greenhouse = state.model.greenhouse_;
+    out << "ОБЩИЕ СВЕДЕНИЯ\n"
+        << "Количество грядок: " << greenhouse->get_bed_count() << "\n"
+        << "Количество оборудования: " << greenhouse->get_equipment_count() << "\n\n";
+    out << "ПЕРСОНАЛ\n";
+    for (const auto& human : state.model.humans_) {
+        if (!human) continue;
+        out << "ФИО: " << QString::fromStdString(human->get_full_name())
+            << "; роль: " << QString::fromStdString(human->get_role()) << "\n";
+    }
+    out << "\nГРЯДКИ И РАСТЕНИЯ\n";
+    for (std::size_t bed_index = 0; bed_index < greenhouse->get_bed_count(); ++bed_index) {
+        const Bed* bed = greenhouse->get_bed(bed_index);
+        if (!bed) continue;
+        out << "Грядка " << bed_index + 1 << "; площадь: " << bed->get_area()
+            << "; растений: " << bed->get_plant_count() << "\n";
+        for (std::size_t plant_index = 0; plant_index < bed->get_plant_count(); ++plant_index) {
+            const Plant* plant = bed->get_plant(plant_index);
+            if (!plant) continue;
+            out << "  Растение " << plant_index + 1
+                << "; культура: " << QString::fromStdString(plant->get_type())
+                << "; здоровье: " << plant->get_current_health()
+                << "; созрело: " << (plant->get_is_mature() ? "да" : "нет")
+                << "; погибло: " << (plant->get_is_dead() ? "да" : "нет") << "\n";
+        }
+    }
+    out << "\nОБОРУДОВАНИЕ\n";
+    for (std::size_t index = 0; index < greenhouse->get_equipment_count(); ++index) {
+        const Equipment* equipment = greenhouse->get_equipment(index);
+        if (!equipment) continue;
+        out << QString::fromStdString(equipment->get_name())
+            << "; состояние: " << (equipment->get_is_on() ? "включено" : "выключено")
+            << "; износ: " << equipment->get_wear_level() << "%\n";
+    }
+}
+
+void write_report_files_section(QTextStream& out, const MainWindowState& state) {
+    out << "\nФАЙЛЫ СОХРАНЁННЫХ ДАННЫХ\n";
+    const QStringList roots{
+        state.paths.current_save_folder_,
+        QFileInfo(state.paths.farm_humans_path_).absolutePath(),
+        QFileInfo(state.paths.farm_plants_path_).absolutePath()
+    };
+    QSet<QString> included;
+    if (!state.paths.greenhouse_registry_path_.isEmpty()) {
+        QFile registry(state.paths.greenhouse_registry_path_);
+        if (registry.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            out << "\n--- Реестр теплиц ---\n"
+                << QString::fromUtf8(registry.readAll()) << "\n";
+        }
+    }
+    for (const QString& root : roots) {
+        if (root.isEmpty() || !QDir(root).exists()) continue;
+        QDirIterator iterator(root, QDir::Files, QDirIterator::Subdirectories);
+        while (iterator.hasNext()) {
+            const QString file_path = iterator.next();
+            const QString canonical = QFileInfo(file_path).absoluteFilePath();
+            if (included.contains(canonical)) continue;
+            included.insert(canonical);
+            QFile source(file_path);
+            if (!source.open(QIODevice::ReadOnly)) {
+                out << "\n[Не удалось прочитать " << file_path << "]\n";
+                continue;
+            }
+            out << "\n--- " << file_path << " ---\n";
+            out << QString::fromUtf8(source.readAll()) << "\n";
+        }
+    }
+}
+
+void create_greenhouse_report(MainWindowCore& window, const MainWindowState& state) {
+    const QString suggested = QString("Отчёт_теплица_%1.txt")
+        .arg(QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss"));
+    const QString output_path = QFileDialog::getSaveFileName(
+        &window, "Сохранить отчёт о теплице", suggested, "Текстовый отчёт (*.txt)");
+    if (output_path.isEmpty()) return;
+    QFile output(output_path);
+    if (!output.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QMessageBox::warning(&window, "Ошибка создания отчёта",
+            QString("Не удалось создать файл отчёта:\n%1").arg(output.errorString()));
+        if (state.model.sys_log_) state.model.sys_log_->log(
+            "ОШИБКА СОЗДАНИЯ ОТЧЁТА: " + output.errorString().toUtf8().toStdString());
+        return;
+    }
+    QTextStream out(&output);
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    out.setCodec("UTF-8");
+#endif
+    out << "ОТЧЁТ О ТЕКУЩЕМ СОСТОЯНИИ ТЕПЛИЦЫ\n"
+        << "Дата формирования: " << QDateTime::currentDateTime().toString("dd.MM.yyyy HH:mm:ss")
+        << "\n========================================\n\n";
+    write_report_greenhouse_section(out, state);
+    write_report_files_section(out, state);
+    output.close();
+    if (state.model.sys_log_) state.model.sys_log_->log(
+        "СОЗДАН ОТЧЁТ О ТЕПЛИЦЕ: " + output_path.toUtf8().toStdString());
+    QMessageBox::information(&window, "Отчёт создан",
+        QString("Отчёт о текущем состоянии теплицы сохранён:\n%1").arg(output_path));
+}
+
 }
 
 void MainWindowCore::setup_ui() {
@@ -270,108 +379,7 @@ void MainWindowCore::setup_ui() {
     auto* btn_load_all = make_parent_owned<QPushButton>("Создать отчёт о теплице", this);
     btn_load_all->setObjectName("btn_greenhouse_report");
     connect(btn_load_all, &QPushButton::clicked, this, [this]() {
-        const QString suggested = QString("Отчёт_теплица_%1.txt")
-            .arg(QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss"));
-        const QString output_path = QFileDialog::getSaveFileName(
-            this, "Сохранить отчёт о теплице", suggested, "Текстовый отчёт (*.txt)");
-        if (output_path.isEmpty()) return;
-
-        QFile output(output_path);
-        if (!output.open(QIODevice::WriteOnly | QIODevice::Text)) {
-            QMessageBox::warning(this, "Ошибка создания отчёта",
-                QString("Не удалось создать файл отчёта:\n%1").arg(output.errorString()));
-            if (state().model.sys_log_) state().model.sys_log_->log(
-                "ОШИБКА СОЗДАНИЯ ОТЧЁТА: " + output.errorString().toUtf8().toStdString());
-            return;
-        }
-
-        QTextStream out(&output);
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-        out.setCodec("UTF-8");
-#endif
-        out << "ОТЧЁТ О ТЕКУЩЕМ СОСТОЯНИИ ТЕПЛИЦЫ\n"
-            << "Дата формирования: " << QDateTime::currentDateTime().toString("dd.MM.yyyy HH:mm:ss") << "\n"
-            << "========================================\n\n";
-        out << "ПАПКА ДАННЫХ ТЕПЛИЦЫ\n"
-            << (state().paths.current_save_folder_.isEmpty()
-                ? QString("Не выбрана") : state().paths.current_save_folder_) << "\n\n";
-
-        if (state().model.greenhouse_) {
-            const Greenhouse* greenhouse = state().model.greenhouse_;
-            out << "ОБЩИЕ СВЕДЕНИЯ\n"
-                << "Количество грядок: " << greenhouse->get_bed_count() << "\n"
-                << "Количество оборудования: " << greenhouse->get_equipment_count() << "\n\n";
-            out << "ПЕРСОНАЛ\n";
-            for (const auto& human : state().model.humans_) {
-                if (!human) continue;
-                out << "ФИО: " << QString::fromStdString(human->get_full_name())
-                    << "; роль: " << QString::fromStdString(human->get_role()) << "\n";
-            }
-            out << "\nГРЯДКИ И РАСТЕНИЯ\n";
-            for (std::size_t bed_index = 0; bed_index < greenhouse->get_bed_count(); ++bed_index) {
-                const Bed* bed = greenhouse->get_bed(bed_index);
-                if (!bed) continue;
-                out << "Грядка " << bed_index + 1
-                    << "; площадь: " << bed->get_area()
-                    << "; растений: " << bed->get_plant_count() << "\n";
-                for (std::size_t plant_index = 0; plant_index < bed->get_plant_count(); ++plant_index) {
-                    const Plant* plant = bed->get_plant(plant_index);
-                    if (!plant) continue;
-                    out << "  Растение " << plant_index + 1
-                        << "; культура: " << QString::fromStdString(plant->get_type())
-                        << "; здоровье: " << plant->get_current_health()
-                        << "; созрело: " << (plant->get_is_mature() ? "да" : "нет")
-                        << "; погибло: " << (plant->get_is_dead() ? "да" : "нет") << "\n";
-                }
-            }
-            out << "\nОБОРУДОВАНИЕ\n";
-            for (std::size_t index = 0; index < greenhouse->get_equipment_count(); ++index) {
-                const Equipment* equipment = greenhouse->get_equipment(index);
-                if (!equipment) continue;
-                out << QString::fromStdString(equipment->get_name())
-                    << "; состояние: " << (equipment->get_is_on() ? "включено" : "выключено")
-                    << "; износ: " << equipment->get_wear_level() << "%\n";
-            }
-        } else {
-            out << "Теплица в данный момент не выбрана.\n";
-        }
-
-        out << "\nФАЙЛЫ СОХРАНЁННЫХ ДАННЫХ\n";
-        const QStringList roots{
-            state().paths.current_save_folder_,
-            QFileInfo(state().paths.farm_humans_path_).absolutePath(),
-            QFileInfo(state().paths.farm_plants_path_).absolutePath()
-        };
-        QSet<QString> included;
-        if (!state().paths.greenhouse_registry_path_.isEmpty()) {
-            QFile registry(state().paths.greenhouse_registry_path_);
-            if (registry.open(QIODevice::ReadOnly | QIODevice::Text)) {
-                out << "\\n--- Реестр теплиц ---\\n"
-                    << QString::fromUtf8(registry.readAll()) << "\\n";
-            }
-        }
-        for (const QString& root : roots) {
-            if (root.isEmpty() || !QDir(root).exists()) continue;
-            QDirIterator iterator(root, QDir::Files, QDirIterator::Subdirectories);
-            while (iterator.hasNext()) {
-                const QString file_path = iterator.next();
-                const QString canonical = QFileInfo(file_path).absoluteFilePath();
-                if (included.contains(canonical)) continue;
-                included.insert(canonical);
-                QFile source(file_path);
-                if (!source.open(QIODevice::ReadOnly)) {
-                    out << "\n[Не удалось прочитать " << file_path << "]\n";
-                    continue;
-                }
-                out << "\n--- " << file_path << " ---\n";
-                out << QString::fromUtf8(source.readAll()) << "\n";
-            }
-        }
-        output.close();
-        if (state().model.sys_log_) state().model.sys_log_->log(
-            "СОЗДАН ОТЧЁТ О ТЕПЛИЦЕ: " + output_path.toUtf8().toStdString());
-        QMessageBox::information(this, "Отчёт создан",
-            QString("Отчёт о текущем состоянии теплицы сохранён:\n%1").arg(output_path));
+        create_greenhouse_report(*this, state());
     });
 
     auto* btn_create_greenhouse = make_parent_owned<QPushButton>("＋ Создать новую теплицу", this);

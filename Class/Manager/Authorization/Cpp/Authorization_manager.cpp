@@ -202,8 +202,8 @@ bool update_renamed_account_line(const QString& source_line,
     }
     const QString stored_name = normalized_person_name(fields[0]);
     const QString old_name = normalized_person_name(request.old_name);
-    const QString new_name = normalized_person_name(request.new_name);
-    if (stored_name == new_name && stored_name != old_name) {
+    if (const QString new_name = normalized_person_name(request.new_name);
+        stored_name == new_name && stored_name != old_name) {
         assign_error(error, "Оператор с таким ФИО уже существует в учётных записях.");
         return false;
     }

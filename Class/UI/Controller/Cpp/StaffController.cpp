@@ -115,10 +115,10 @@ bool OperatorLoginWorkflow::ensure_greenhouse_access(const Human* selected_perso
             "Войти в теплицу может только оператор, зарегистрированный в её персонале.");
         return false;
     }
-    const std::string_view owner = state_.model.greenhouse_manager_.owner_at(active_index);
-    if (owner.empty()) {
-        const auto* operator_person = dynamic_cast<const Operator*>(selected_person);
-        if (!operator_person || operator_person->get_access_level() < 5) {
+    if (const std::string_view owner = state_.model.greenhouse_manager_.owner_at(active_index);
+        owner.empty()) {
+        if (const auto* operator_person = dynamic_cast<const Operator*>(selected_person);
+            !operator_person || operator_person->get_access_level() < 5) {
             QMessageBox::warning(parent_, "Не назначен ответственный оператор",
                 "У теплицы ещё не назначен основной ответственный оператор. Первое закрепление выполняет администратор.");
             return false;
@@ -314,7 +314,7 @@ NewEmployeeWidgets build_new_employee_dialog(QDialog& dialog, bool current_user_
     const EmployeeRoleWidgets role_widgets{widgets.role, widgets.shift, widgets.access,
         widgets.start, widgets.experience, widgets.login, widgets.password,
         widgets.confirmation, form};
-    const auto update_role_fields = [role_widgets]() {
+    const auto update_role_fields = [&role_widgets]() {
         set_employee_role_visibility(role_widgets);
     };
     QObject::connect(widgets.role, QOverload<int>::of(&QComboBox::currentIndexChanged),
@@ -745,17 +745,10 @@ void persist_new_employee(MainWindowCore& window, MainWindowState& state,
         window.handle_exception(error, "Найм нового сотрудника");
     } catch (const std::filesystem::filesystem_error& error) {
         window.handle_exception(error, "Найм нового сотрудника: ошибка пути");
-    } catch (const std::exception& error) {
-        // Ошибки стандартной библиотеки (invalid_argument, runtime_error и т. п.)
-        // также должны обрабатываться здесь, а не приводить к завершению приложения.
-        window.handle_exception(error, "Создание агронома / найм сотрудника");
-    } catch (...) {
-        // Последняя защита от неизвестных исключений из фабрики и сохранения.
-        if (state.model.sys_log_) {
-            state.model.sys_log_->log("НЕИЗВЕСТНАЯ ОШИБКА при создании агронома / найме сотрудника");
-        }
-        QMessageBox::warning(&window, "Ошибка найма",
-            "Не удалось создать или сохранить сотрудника из-за неизвестной ошибки. Программа продолжит работу.");
+    } catch (const std::invalid_argument& error) {
+        window.handle_exception(error, "Некорректные данные сотрудника");
+    } catch (const std::runtime_error& error) {
+        window.handle_exception(error, "Ошибка выполнения при найме сотрудника");
     }
 }
 

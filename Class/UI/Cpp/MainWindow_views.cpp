@@ -601,20 +601,20 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     }
 
     auto* actions = make_parent_owned<QWidget>(table);
-    auto* action_layout = make_parent_owned<QHBoxLayout>(actions);
-    action_layout->setContentsMargins(5, 5, 5, 5);
-    action_layout->setSpacing(6);
+    auto* action_layout = make_parent_owned<QVBoxLayout>(actions);
+    action_layout->setContentsMargins(4, 4, 4, 4);
+    action_layout->setSpacing(4);
 
     auto* edit_button = make_parent_owned<QPushButton>("Изменить", actions);
-    edit_button->setMinimumSize(100, 38);
-    edit_button->setMaximumSize(112, 40);
+    edit_button->setMinimumSize(0, 34);
+    edit_button->setMaximumHeight(38);
     edit_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     edit_button->setAutoDefault(false);
     edit_button->setDefault(false);
 
     auto* remove_button = make_parent_owned<QPushButton>("Удалить", actions);
-    remove_button->setMinimumSize(100, 38);
-    remove_button->setMaximumSize(112, 40);
+    remove_button->setMinimumSize(0, 34);
+    remove_button->setMaximumHeight(38);
     remove_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     remove_button->setAutoDefault(false);
     remove_button->setDefault(false);
@@ -657,7 +657,9 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     actions->setMinimumSize(0, 0);
     actions->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     table->setCellWidget(row, is_operator ? 2 : 5, actions);
-    table->setRowHeight(row, std::max(58, action_layout->sizeHint().height() + 14));
+    actions->setMinimumWidth(0);
+    actions->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    table->setRowHeight(row, std::max(86, action_layout->sizeHint().height() + 10));
     QObject::connect(edit_button, &QPushButton::clicked, connection_context,
         [connection_context, human_index]() {
             if (connection_context)
@@ -828,10 +830,9 @@ void configure_human_table(QTableWidget* table, bool is_operator, const QString&
         table->setMinimumHeight(260);
     }
     const int actions_column = is_operator ? 2 : 5;
-    resize_action_column_to_contents(table, actions_column);
-    // Две кнопки по 112 px + промежуток и внутренние отступы.
-    // Фиксируем достаточную ширину, чтобы Qt не сжимал кнопки при обновлении таблицы.
-    table->setColumnWidth(actions_column, std::max(236, table->columnWidth(actions_column)));
+    // Кнопки расположены вертикально: даже в узкой панели они остаются
+    // внутри ячейки и не требуют горизонтального расширения таблицы.
+    table->setColumnWidth(actions_column, 142);
     table->horizontalHeader()->setSectionResizeMode(actions_column, QHeaderView::Fixed);
     table->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     if (!is_operator) {
@@ -844,7 +845,7 @@ void configure_human_table(QTableWidget* table, bool is_operator, const QString&
     // calculate a smaller height from the text cells and clip the cell widget.
     for (int row = 0; row < table->rowCount(); ++row) {
         int required_height = table->rowHeight(row);
-        if (QWidget* actions = table->cellWidget(row, actions_column)) {
+        if (const QWidget* actions = table->cellWidget(row, actions_column)) {
             if (actions->layout()) actions->layout()->activate();
             required_height = std::max(required_height,
                 std::max(actions->sizeHint().height(), actions->minimumSizeHint().height()) + 18);
@@ -931,7 +932,7 @@ int action_column_content_width(const QTableWidget* table, int column) {
     if (!table) return 0;
     int required_width = 0;
     for (int row = 0; row < table->rowCount(); ++row) {
-        if (QWidget* cell = table->cellWidget(row, column)) {
+        if (const QWidget* cell = table->cellWidget(row, column)) {
             if (cell->layout()) cell->layout()->activate();
             const QSize content_size = cell->layout()
                 ? cell->layout()->sizeHint() : cell->sizeHint();
@@ -1034,7 +1035,7 @@ void configure_schedule_table_layout(QTableWidget* table) {
 
     for (int row = 0; row < table->rowCount(); ++row) {
         int required_height = table->rowHeight(row);
-        if (QWidget* actions = table->cellWidget(row, 8)) {
+        if (const QWidget* actions = table->cellWidget(row, 8)) {
             if (actions->layout()) actions->layout()->activate();
             const int actions_height = std::max(
                 actions->sizeHint().height(),

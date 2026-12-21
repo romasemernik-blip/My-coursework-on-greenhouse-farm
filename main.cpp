@@ -29,7 +29,7 @@
 namespace {
 
 class MessageBoxLoggingFilter final : public QObject {
-protected:
+private:
     bool eventFilter(QObject* watched, QEvent* event) override {
         if (event->type() != QEvent::Show) return QObject::eventFilter(watched, event);
         auto* message_box = qobject_cast<QMessageBox*>(watched);
@@ -43,7 +43,7 @@ protected:
                                  message_box->detailedText()).simplified();
         const QString searchable = (title + " " + message).toLower();
         const bool warning_or_critical = icon == QMessageBox::Warning || icon == QMessageBox::Critical;
-        const bool informational_error = icon == QMessageBox::Information &&
+        if (const bool informational_error = icon == QMessageBox::Information &&
             (searchable.contains("ошиб") || searchable.contains("недостат") ||
              searchable.contains("не удалось") || searchable.contains("не доступ") ||
              searchable.contains("не выбран") || searchable.contains("не назнач") ||
@@ -60,8 +60,7 @@ protected:
              searchable.contains("ошиб") || searchable.contains("invalid") ||
              searchable.contains("error") || searchable.contains("failed") ||
              searchable.contains("unavailable") || searchable.contains("insufficient"));
-
-        if (warning_or_critical || informational_error) {
+            warning_or_critical || informational_error) {
             const QString level = icon == QMessageBox::Critical ? "CRITICAL" : "WARNING";
             System_logger::log_dialog_error(title.toUtf8().toStdString(),
                 message.toUtf8().toStdString(), level.toStdString());
