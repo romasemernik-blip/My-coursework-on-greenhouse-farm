@@ -747,9 +747,6 @@ void persist_new_employee(MainWindowCore& window, MainWindowState& state,
         window.handle_exception(error, "Найм нового сотрудника: ошибка пути");
     } catch (const std::invalid_argument& error) {
         window.handle_exception(error, "Некорректные данные сотрудника");
-    } catch (const std::runtime_error& error) {
-        window.handle_exception(error, "Ошибка выполнения при найме сотрудника");
-    }
 }
 
 
