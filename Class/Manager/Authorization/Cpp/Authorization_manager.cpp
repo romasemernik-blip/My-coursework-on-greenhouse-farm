@@ -181,9 +181,14 @@ struct Rename_account_request {
     const QString& new_name;
     std::string_view login;
     std::string_view password;
-    bool update_credentials;
+    bool update_login;
+    bool update_password;
     const Password_hasher& hasher;
 };
+
+QString normalized_person_name(const QString& value) {
+    return value.simplified().toCaseFolded();
+}
 
 bool update_renamed_account_line(const QString& source_line,
                                  const Rename_account_request& request,
@@ -195,14 +200,17 @@ bool update_renamed_account_line(const QString& source_line,
         *output_line = source_line;
         return true;
     }
-    if (fields[0] == request.new_name && fields[0] != request.old_name) {
+    const QString stored_name = normalized_person_name(fields[0]);
+    const QString old_name = normalized_person_name(request.old_name);
+    const QString new_name = normalized_person_name(request.new_name);
+    if (stored_name == new_name && stored_name != old_name) {
         assign_error(error, "Оператор с таким ФИО уже существует в учётных записях.");
         return false;
     }
-    if (fields[0] != request.old_name) {
+    if (stored_name != old_name) {
         if (const QString requested_login = QString::fromUtf8(
                 request.login.data(), static_cast<int>(request.login.size()));
-            request.update_credentials && fields[1] == requested_login) {
+            request.update_login && fields[1].compare(requested_login, Qt::CaseInsensitive) == 0) {
             assign_error(error, "Этот логин уже занят другим сотрудником.");
             return false;
         }
@@ -213,8 +221,10 @@ bool update_renamed_account_line(const QString& source_line,
     QString updated_login = fields[1];
     QString salt = fields[2];
     QString hash = fields[3];
-    if (request.update_credentials) {
+    if (request.update_login) {
         updated_login = QString::fromUtf8(request.login.data(), static_cast<int>(request.login.size()));
+    }
+    if (request.update_password) {
         salt = create_salt();
         const std::string password_value(request.password);
         const std::string salt_value = salt.toStdString();
@@ -242,7 +252,8 @@ bool Authorization_manager::has_account(std::string_view operator_name) const {
     QTextStream in(&file);
     while (!in.atEnd()) {
         const QStringList fields = in.readLine().split('|');
-        if (fields.size() == 4 && fields[0] == QString::fromUtf8(operator_name.data(), static_cast<int>(operator_name.size())) &&
+        if (fields.size() == 4 && normalized_person_name(fields[0]) == normalized_person_name(
+                QString::fromUtf8(operator_name.data(), static_cast<int>(operator_name.size()))) &&
             !fields[1].trimmed().isEmpty() && !fields[2].isEmpty() && !fields[3].isEmpty()) return true;
     }
     return false;
@@ -333,8 +344,18 @@ bool Authorization_manager::rename_account(std::string_view old_operator_name,
         return false;
     }
 
-    const bool update_credentials = !login.empty() || !password.empty();
-    if (update_credentials && !validate_credentials(login, password, error)) return false;
+    const bool update_login = !login.empty();
+    const bool update_password = !password.empty();
+    if (update_login && !QRegularExpression("^[A-Za-z0-9_.-]{3,20}$")
+            .match(QString::fromUtf8(login.data(), static_cast<int>(login.size()))).hasMatch()) {
+        assign_error(error, "Новый логин должен содержать 3–20 символов: латинские буквы, цифры, точку, дефис или подчёркивание.");
+        return false;
+    }
+    if (update_password && !QRegularExpression("^[A-Za-z0-9!@#$%^&*()_+=.,:;?-]{8,50}$")
+            .match(QString::fromUtf8(password.data(), static_cast<int>(password.size()))).hasMatch()) {
+        assign_error(error, "Новый пароль должен содержать 8–50 допустимых символов без пробелов.");
+        return false;
+    }
 
     QFile source(QString::fromUtf8(
         credentials_file_.data(), static_cast<int>(credentials_file_.size())));
@@ -352,7 +373,7 @@ bool Authorization_manager::rename_account(std::string_view old_operator_name,
         bool is_target = false;
         if (!update_renamed_account_line(source_line,
                 Rename_account_request{old_name, new_name, login, password,
-                                       update_credentials, *password_hasher_},
+                                       update_login, update_password, *password_hasher_},
                 &updated_line, &is_target, error)) {
             return false;
         }
@@ -409,7 +430,8 @@ bool Authorization_manager::authenticate_by_login(std::string_view login,
         const QString line = in.readLine().trimmed();
         if (line.isEmpty()) continue;
         const QStringList fields = line.split('|');
-        if (fields.size() != 4 || fields[1].trimmed() != QString::fromUtf8(login.data(), static_cast<int>(login.size())).trimmed()) continue;
+        if (fields.size() != 4 || fields[1].trimmed().compare(
+                QString::fromUtf8(login.data(), static_cast<int>(login.size())).trimmed(), Qt::CaseInsensitive) != 0) continue;
         if (const std::string password_value(password);
             !password_hasher_->verify_password(password_value, fields[2].trimmed().toStdString(), fields[3].trimmed().toStdString())) {
             return false;

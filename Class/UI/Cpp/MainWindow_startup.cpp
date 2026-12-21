@@ -208,7 +208,7 @@ void MainWindow::connect_ui_signals() {
             qWarning() << "Не найдена кнопка UI:" << name;
         }
     };
-    connect_button("btn_load_all", [this]() { StartupController::on_load_all_clicked(*this); });
+
     connect_button("btn_create_greenhouse", [this]() { StartupController::on_create_greenhouse_clicked(*this); });
     connect_button("btn_switch_greenhouse", [this]() { StartupController::on_switch_greenhouse_clicked(*this); });
     connect_button("btn_switch_operator", [this]() { StaffController::on_switch_operator_clicked(*this); });

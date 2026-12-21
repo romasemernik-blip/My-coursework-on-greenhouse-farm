@@ -1,3 +1,4 @@
+#include <QDebug>
 #include "Class/Manager/File_manager/Header/Path_utils.h"
 #include "Class/Greenhouse/Header/Greenhouse_manager.h"
 #include <fstream>
@@ -114,7 +115,10 @@ bool Greenhouse_manager::contains_directory(std::string_view directory) const {
     return std::any_of(greenhouses_.begin(), greenhouses_.end(), [directory](const auto& item) { return item.data_directory == directory; });
 }
 const std::string& Greenhouse_manager::owner_at(std::size_t index) const {
-    if (index >= greenhouses_.size()) throw std::out_of_range("Greenhouse owner index out of range");
+    if (index >= greenhouses_.size()) {
+        qCritical() << "[DOMAIN_ERROR] Greenhouse_manager: индекс владельца теплицы вне диапазона:" << index;
+        throw std::out_of_range("Greenhouse owner index out of range");
+    }
     return greenhouses_[index].owner_operator;
 }
 bool Greenhouse_manager::assign_owner(std::size_t index, std::string_view operator_name) {
@@ -216,7 +220,10 @@ bool Greenhouse_manager::load_manifest(const std::string& path) {
 
 
 Greenhouse& Greenhouse_manager::active_model() {
-    if (active_index_ >= greenhouses_.size()) throw std::out_of_range("No active greenhouse");
+    if (active_index_ >= greenhouses_.size()) {
+        qCritical() << "[DOMAIN_ERROR] Greenhouse_manager: активная теплица не выбрана или индекс повреждён:" << active_index_;
+        throw std::out_of_range("No active greenhouse");
+    }
     if (greenhouse_models_.size() < greenhouses_.size()) greenhouse_models_.resize(greenhouses_.size());
     if (!greenhouse_models_[active_index_]) greenhouse_models_[active_index_] = std::make_unique<Greenhouse>();
     return *greenhouse_models_[active_index_];

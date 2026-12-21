@@ -262,19 +262,18 @@ bool RuntimeTickProcessor::expire_agronomist_rests() {
 
 void RuntimeTickProcessor::advance_agronomist_experience(double simulated_hours) const {
     bool view_changed = false;
-    constexpr double fatigue_recovery_per_game_hour = 20.0 * 60.0;
     for (const auto& person : state_.model.humans_) {
         auto* agronomist = dynamic_cast<Agronomist*>(person.get());
         if (!agronomist) continue;
+
         const int previous_experience = agronomist->get_experience_years();
         agronomist->accrue_work_hours(simulated_hours);
         view_changed = view_changed || previous_experience != agronomist->get_experience_years();
-        const std::string full_name = agronomist->get_full_name();
-        auto fatigue = state_.runtime.agronomist_fatigue_points_.find(full_name);
-        if (fatigue != state_.runtime.agronomist_fatigue_points_.end()) {
-            fatigue->second = std::max(0.0, fatigue->second - simulated_hours * fatigue_recovery_per_game_hour);
-            if (fatigue->second <= 1e-9) state_.runtime.agronomist_fatigue_points_.erase(fatigue);
-        }
+
+        // Усталость накапливается после выполненных действий. Не уменьшаем её
+        // просто от течения игрового времени: иначе до порога отдыха она почти
+        // всегда успевала обнулиться. При достижении лимита register_agronomist_action
+        // обнуляет счётчик и назначает полноценный период отдыха.
     }
     if (view_changed) ui_.refresh_humans_view();
 }
@@ -520,31 +519,31 @@ bool MainWindowRuntimeSupport::ensure_bed_agronomist_available(MainWindowCore& w
 bool MainWindowRuntimeSupport::confirm_greenhouse_owner(MainWindowCore& window,
         const MainWindowState& state, const QString& action_description) {
     const Greenhouse_entry* active_entry = state.model.greenhouse_manager_.active();
-    if (!active_entry || active_entry->owner_operator.empty()) {
-        QMessageBox::warning(&window, "Не назначен оператор теплицы",
-            "Для выполнения этого действия сначала закрепите за теплицей оператора.");
+    if (!active_entry) {
+        QMessageBox::warning(&window, "Теплица не выбрана",
+            "Сначала выберите теплицу, для которой выполняется действие.");
         return false;
     }
 
     QDialog dialog(&window);
-    dialog.setWindowTitle("Подтверждение владельца теплицы");
+    dialog.setWindowTitle("Подтверждение оператора теплицы");
     dialog.setMinimumWidth(390);
     auto* layout = make_parent_owned<QFormLayout>(&dialog);
     auto* explanation = make_parent_owned<QLabel>(
-        QString("Для действия «%1» подтвердите учётную запись оператора, закреплённого за теплицей «%2». ")
+        QString("Для действия «%1» подтвердите учётную запись любого оператора, закреплённого за теплицей «%2». ")
             .arg(action_description.toHtmlEscaped(), QString::fromStdString(active_entry->name).toHtmlEscaped()),
         &dialog);
     explanation->setWordWrap(true);
     auto* login = make_parent_owned<QLineEdit>(&dialog);
     auto* password = make_parent_owned<QLineEdit>(&dialog);
     password->setEchoMode(QLineEdit::Password);
-    login->setPlaceholderText("Логин закреплённого оператора");
+    login->setPlaceholderText("Логин любого оператора этой теплицы");
     password->setPlaceholderText("Пароль");
     layout->addRow(explanation);
     layout->addRow("Логин:", login);
     layout->addRow("Пароль:", password);
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    buttons->button(QDialogButtonBox::Ok)->setText("Подтвердить удаление");
+    buttons->button(QDialogButtonBox::Ok)->setText("Подтвердить");
     buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     layout->addRow(buttons);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
@@ -553,11 +552,22 @@ bool MainWindowRuntimeSupport::confirm_greenhouse_owner(MainWindowCore& window,
 
     Authorization_manager authorization(
         QDir(state.paths.farm_data_directory_).filePath("auth.txt").toUtf8().toStdString());
-    if (const bool valid = authorization.authenticate(active_entry->owner_operator,
-            login->text().trimmed().toUtf8().toStdString(), password->text().toUtf8().toStdString());
-        !valid) {
+    std::string authenticated_name;
+    if (!authorization.authenticate_by_login(login->text().trimmed().toUtf8().toStdString(),
+            password->text().toUtf8().toStdString(), &authenticated_name)) {
         QMessageBox::warning(&window, "Авторизация не пройдена",
-            "Логин или пароль не принадлежат оператору, закреплённому за этой теплицей. Действие отменено.");
+            "Неверный логин или пароль оператора этой теплицы.");
+        return false;
+    }
+
+    const auto linked_operator = std::find_if(state.model.humans_.begin(), state.model.humans_.end(),
+        [&authenticated_name](const std::unique_ptr<Human>& person) {
+            return person && person->get_role() == "Operator" &&
+                   person->get_full_name() == authenticated_name;
+        });
+    if (linked_operator == state.model.humans_.end()) {
+        QMessageBox::warning(&window, "Доступ запрещён",
+            "Эта учётная запись не принадлежит оператору, закреплённому за выбранной теплицей.");
         return false;
     }
     return true;

@@ -601,31 +601,63 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     }
 
     auto* actions = make_parent_owned<QWidget>(table);
-    auto* action_layout = make_parent_owned<QVBoxLayout>(actions);
-action_layout->setContentsMargins(0, 0, 0, 0);
-action_layout->setSpacing(4);
+    auto* action_layout = make_parent_owned<QHBoxLayout>(actions);
+    action_layout->setContentsMargins(5, 5, 5, 5);
+    action_layout->setSpacing(6);
 
-auto* edit_button = make_parent_owned<QPushButton>("Изменить", actions);
-edit_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-edit_button->setStyleSheet("QPushButton { border-radius: 0px; }");
+    auto* edit_button = make_parent_owned<QPushButton>("Изменить", actions);
+    edit_button->setMinimumSize(100, 38);
+    edit_button->setMaximumSize(112, 40);
+    edit_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    edit_button->setAutoDefault(false);
+    edit_button->setDefault(false);
 
-auto* remove_button = make_parent_owned<QPushButton>("Удалить", actions);
-remove_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-remove_button->setStyleSheet("QPushButton { border-radius: 0px; }");
-    
-    remove_button->setStyleSheet("QPushButton{padding:2px 6px;min-height:26px;max-height:30px;border-radius:5px;} QPushButton:pressed{padding-top:2px;padding-bottom:2px;}");
-    remove_button->setEnabled(can_remove && full_name != current_operator_name);
-    if (!can_remove) remove_button->setToolTip("Удалять сотрудников может только администратор.");
-    else if (full_name == current_operator_name)
+    auto* remove_button = make_parent_owned<QPushButton>("Удалить", actions);
+    remove_button->setMinimumSize(100, 38);
+    remove_button->setMaximumSize(112, 40);
+    remove_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    remove_button->setAutoDefault(false);
+    remove_button->setDefault(false);
+
+    // Обе операции доступны администратору одновременно. Редактирование
+    // одной записи не должно менять доступность удаления других сотрудников.
+    // Кнопки остаются визуально активными при любом обновлении таблицы.
+    // Проверка прав выполняется в StaffController непосредственно перед действием.
+    edit_button->setEnabled(true);
+    remove_button->setEnabled(true);
+    if (!can_remove) {
+        edit_button->setToolTip("Редактирование доступно администратору с уровнем доступа 5.");
+        remove_button->setToolTip("Удаление доступно администратору с уровнем доступа 5.");
+    } else if (full_name == current_operator_name) {
         remove_button->setToolTip("Нельзя удалить текущую учётную запись.");
-    edit_button->setStyleSheet("QPushButton{background:#e8f1fb;color:#28588a;border:1px solid #bfd2e9;border-radius:6px;padding:5px 12px;font-weight:600;} QPushButton:hover{background:#dceafb;}");
-    remove_button->setStyleSheet("QPushButton{background:#fff0ef;color:#963b35;border:1px solid #e8c3bf;border-radius:6px;padding:5px 12px;font-weight:600;} QPushButton:hover{background:#ffe1de;} QPushButton:disabled{background:#f1f2f1;color:#9da49f;border-color:#dfe3df;}");
+    } else {
+        edit_button->setToolTip("Изменить данные сотрудника.");
+        remove_button->setToolTip("Удалить сотрудника.");
+    }
+    edit_button->setStyleSheet(
+        "QPushButton{background:#e8f1fb;color:#28588a;border:1px solid #bfd2e9;"
+        "border-radius:5px;padding:3px 5px;font-weight:600;}"
+        "QPushButton:hover{background:#dceafb;border-color:#9eb8dc;}"
+        "QPushButton:pressed{background:#cbdcf3;}"
+        "QPushButton:focus{outline:none;border:1px solid #bfd2e9;}"
+        "QPushButton:disabled{background:#f1f2f1;color:#9da49f;border-color:#dfe3df;}");
+    remove_button->setStyleSheet(
+        "QPushButton { background-color: #fff0ef; color: #963b35;"
+        " border: 1px solid #e8c3bf; border-radius: 5px;"
+        " padding: 3px 5px; font-weight: 600; }"
+        "QPushButton:hover { background-color: #ffe1de; border-color: #d9a09a; }"
+        "QPushButton:pressed { background-color: #f5c2bc; }"
+        "QPushButton:focus { outline:none; border: 1px solid #e8c3bf; }"
+        "QPushButton:disabled { background-color: #f1f2f1; color: #9da49f; border-color: #dfe3df; }");
     action_layout->addWidget(edit_button);
     action_layout->addWidget(remove_button);
-   actions->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    action_layout->activate();
+    // Do not give the cell widget a minimum width: QTableWidget must be able
+    // to keep it inside the actual column geometry.
+    actions->setMinimumSize(0, 0);
+    actions->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     table->setCellWidget(row, is_operator ? 2 : 5, actions);
-    table->setRowHeight(row, 108);
-    table->setColumnWidth(is_operator ? 2 : 5, 220);
+    table->setRowHeight(row, std::max(58, action_layout->sizeHint().height() + 14));
     QObject::connect(edit_button, &QPushButton::clicked, connection_context,
         [connection_context, human_index]() {
             if (connection_context)
@@ -636,7 +668,6 @@ remove_button->setStyleSheet("QPushButton { border-radius: 0px; }");
             if (connection_context)
                 StaffController::on_remove_human_clicked(*connection_context, static_cast<int>(human_index));
         });
-    table->setRowHeight(row, 108);
 }
 
 
@@ -774,6 +805,8 @@ void append_bed_catalog_entries(MainWindowState& state, const Bed& bed,
     }
 }
 
+void resize_action_column_to_contents(QTableWidget* table, int column);
+
 void configure_human_table(QTableWidget* table, bool is_operator, const QString& filter_text) {
     for (int row = 0; row < table->rowCount(); ++row) {
         for (int column = 0; column < table->columnCount(); ++column) {
@@ -795,19 +828,33 @@ void configure_human_table(QTableWidget* table, bool is_operator, const QString&
         table->setMinimumHeight(260);
     }
     const int actions_column = is_operator ? 2 : 5;
+    resize_action_column_to_contents(table, actions_column);
+    // Две кнопки по 112 px + промежуток и внутренние отступы.
+    // Фиксируем достаточную ширину, чтобы Qt не сжимал кнопки при обновлении таблицы.
+    table->setColumnWidth(actions_column, std::max(236, table->columnWidth(actions_column)));
     table->horizontalHeader()->setSectionResizeMode(actions_column, QHeaderView::Fixed);
-    table->setColumnWidth(actions_column, 220);
-    table->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    table->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    if (!is_operator) {
+        table->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
+    }
+    table->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    table->setMinimumWidth(0);
     table->resizeRowsToContents();
     // Keep both management buttons fully visible; resizeRowsToContents can otherwise
     // calculate a smaller height from the text cells and clip the cell widget.
     for (int row = 0; row < table->rowCount(); ++row) {
-        table->setRowHeight(row, 108);
+        int required_height = table->rowHeight(row);
+        if (QWidget* actions = table->cellWidget(row, actions_column)) {
+            if (actions->layout()) actions->layout()->activate();
+            required_height = std::max(required_height,
+                std::max(actions->sizeHint().height(), actions->minimumSizeHint().height()) + 18);
+        }
+        table->setRowHeight(row, required_height);
     }
     table->setWordWrap(true);
     table->setTextElideMode(Qt::ElideNone);
     table->setAlternatingRowColors(true);
-    table->setStyleSheet("QTableWidget { background: #ffffff; alternate-background-color: #f5f8f5; gridline-color: #e1e8e2; border: 1px solid #d2ded4; border-radius: 9px; selection-background-color: #dcefe1; selection-color: #1f4d31; } QTableWidget::item { padding: 6px; border-bottom: 1px solid #edf1ed; } QTableWidget::item:hover { background: #eef6ef; } QHeaderView::section { background: #e8f0e9; color: #294d37; font-weight: 700; padding: 8px 6px; border: none; border-bottom: 1px solid #d4e0d5; }");
+    table->setStyleSheet("QTableWidget { background: #ffffff; alternate-background-color: #f5f8f5; gridline-color: #e1e8e2; border: 1px solid #d2ded4; border-radius: 9px; selection-background-color: #dcefe1; selection-color: #1f4d31; } QTableWidget::item { padding: 4px 5px; border-bottom: 1px solid #edf1ed; } QTableWidget::item:hover { background: #eef6ef; } QHeaderView::section { background: #e8f0e9; color: #294d37; font-weight: 700; padding: 8px 6px; border: none; border-bottom: 1px solid #d4e0d5; }");
 }
 
 
@@ -877,6 +924,126 @@ void refresh_procurement_widgets(MainWindowState& state) {
     }
 }
 
+}
+
+namespace {
+int action_column_content_width(const QTableWidget* table, int column) {
+    if (!table) return 0;
+    int required_width = 0;
+    for (int row = 0; row < table->rowCount(); ++row) {
+        if (QWidget* cell = table->cellWidget(row, column)) {
+            if (cell->layout()) cell->layout()->activate();
+            const QSize content_size = cell->layout()
+                ? cell->layout()->sizeHint() : cell->sizeHint();
+            required_width = std::max(required_width, content_size.width());
+        }
+    }
+    return required_width > 0 ? required_width + 12 : 0;
+}
+
+void resize_action_column_to_contents(QTableWidget* table, int column) {
+    if (!table) return;
+    const int width = action_column_content_width(table, column);
+    if (width <= 0) return;
+    table->setColumnWidth(column, width);
+    table->horizontalHeader()->setSectionResizeMode(column, QHeaderView::Fixed);
+}
+
+QWidget* create_schedule_actions(MainWindowCore* window, Schedule& schedule,
+                                 std::size_t index, const Auto_operation& operation) {
+    auto* actions = make_parent_owned<QWidget>();
+    auto* layout = make_parent_owned<QVBoxLayout>(actions);
+    layout->setContentsMargins(8, 8, 8, 8);
+    layout->setSpacing(8);
+
+    auto* toggle_button = make_parent_owned<QPushButton>(
+        operation.is_enabled() ? "Отключить" : "Включить", actions);
+    auto* remove_button = make_parent_owned<QPushButton>("Удалить операцию", actions);
+    toggle_button->setMinimumWidth(204);
+    remove_button->setMinimumWidth(204);
+    toggle_button->setMinimumHeight(36);
+    remove_button->setMinimumHeight(36);
+    toggle_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    remove_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    toggle_button->setAttribute(Qt::WA_Hover, true);
+    remove_button->setAttribute(Qt::WA_Hover, true);
+    toggle_button->setMouseTracking(true);
+    remove_button->setMouseTracking(true);
+    remove_button->setFocusPolicy(Qt::StrongFocus);
+    toggle_button->setStyleSheet(operation.is_enabled()
+        ? "QPushButton{background:#fff3dc;color:#80520d;border:1px solid #e8c98f;border-radius:6px;padding:4px 10px;font-weight:600;} QPushButton:hover{background:#ffebc5;}"
+        : "QPushButton{background:#e5f2e8;color:#285b38;border:1px solid #b9d5c0;border-radius:6px;padding:4px 10px;font-weight:600;} QPushButton:hover{background:#d7eadc;}");
+    remove_button->setStyleSheet(
+        "QPushButton { background-color: #fff0ef; color: #963b35;"
+        " border: 1px solid #e8c3bf; border-radius: 6px;"
+        " padding: 6px 10px; font-weight: 600; }"
+        "QPushButton:hover { background-color: #ffd9d5; border-color: #d98f88; }"
+        "QPushButton:pressed { background-color: #f5c2bc; }"
+        "QPushButton:focus { border: 2px solid #c96e65; }");
+    layout->addWidget(toggle_button);
+    layout->addWidget(remove_button);
+    layout->activate();
+    actions->setMinimumSize(layout->sizeHint());
+    actions->resize(layout->sizeHint());
+
+    QObject::connect(toggle_button, &QPushButton::clicked, window,
+        [window, schedule_ptr = &schedule, index, toggle_button]() {
+            auto* item = dynamic_cast<Auto_operation*>(
+                schedule_ptr->get_operation(index));
+            if (!item) return;
+            const bool enabled = !item->is_enabled();
+            item->set_enabled(enabled);
+            toggle_button->setText(enabled ? "Отключить" : "Включить");
+            toggle_button->setStyleSheet(enabled
+                ? "QPushButton{background:#fff3dc;color:#80520d;border:1px solid #e8c98f;border-radius:6px;padding:4px 10px;font-weight:600;} QPushButton:hover{background:#ffebc5;}"
+                : "QPushButton{background:#e5f2e8;color:#285b38;border:1px solid #b9d5c0;border-radius:6px;padding:4px 10px;font-weight:600;} QPushButton:hover{background:#d7eadc;}");
+            PersistenceController::save_schedule_data(*window);
+            window->refresh_schedule_view();
+        });
+    QObject::connect(remove_button, &QPushButton::clicked, window,
+        [window, schedule_ptr = &schedule, index]() {
+        if (QMessageBox::question(window, "Удаление автооперации",
+            "Удалить выбранную автоматическую операцию?") != QMessageBox::Yes) return;
+        try {
+            const auto removed = schedule_ptr->remove_operation(index);
+            PersistenceController::save_schedule_data(*window);
+            window->log_business_action(QString("Удалена автооперация «%1»")
+                .arg(QString::fromStdString(removed ? removed->get_name() : std::string("без названия"))),
+                "Администратор");
+            window->refresh_schedule_view();
+        } catch (const Greenhouse_exception& error) {
+            window->handle_exception(error, "Удаление автооперации");
+        }
+    });
+    return actions;
+}
+
+void configure_schedule_table_layout(QTableWidget* table) {
+    table->resizeColumnsToContents();
+    table->setColumnHidden(6, true);
+    table->setColumnHidden(7, true);
+    table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    table->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+    table->horizontalHeader()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
+    table->horizontalHeader()->setSectionResizeMode(5, QHeaderView::ResizeToContents);
+    resize_action_column_to_contents(table, 8);
+    table->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    table->resizeRowsToContents();
+
+    for (int row = 0; row < table->rowCount(); ++row) {
+        int required_height = table->rowHeight(row);
+        if (QWidget* actions = table->cellWidget(row, 8)) {
+            if (actions->layout()) actions->layout()->activate();
+            const int actions_height = std::max(
+                actions->sizeHint().height(),
+                actions->minimumSizeHint().height());
+            required_height = std::max(required_height, actions_height + 8);
+        }
+        table->setRowHeight(row, required_height);
+    }
+}
 }
 
 void MainWindowCore::refresh_all_views() {
@@ -1050,88 +1217,15 @@ void MainWindowCore::refresh_schedule_view() {
         if (!operation) continue;
         populate_schedule_table_row(table, static_cast<int>(index),
             schedule_row_values(*operation, state().model.greenhouse_));
-        auto* actions = make_parent_owned<QWidget>(table);
-        auto* actions_layout = make_parent_owned<QVBoxLayout>(actions);
-        actions_layout->setContentsMargins(0, 0, 0, 0);
-actions_layout->setSpacing(4);
-        auto* toggle_button = make_parent_owned<QPushButton>(
-            operation->is_enabled() ? "Отключить" : "Включить", actions);
-        toggle_button->setMinimumWidth(204);
-toggle_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-toggle_button->setStyleSheet("QPushButton { border-radius: 0px; }");
-        toggle_button->setStyleSheet(operation->is_enabled()
-            ? "QPushButton{background:#fff3dc;color:#80520d;border:1px solid #e8c98f;border-radius:6px;padding:4px 10px;font-weight:600;} QPushButton:hover{background:#ffebc5;}"
-            : "QPushButton{background:#e5f2e8;color:#285b38;border:1px solid #b9d5c0;border-radius:6px;padding:4px 10px;font-weight:600;} QPushButton:hover{background:#d7eadc;}");
-        QObject::connect(toggle_button, &QPushButton::clicked, this,
-            [this, index, toggle_button]() {
-                auto* item = dynamic_cast<Auto_operation*>(
-                    state().model.schedule_.get_operation(index));
-                if (!item) return;
-
-                // The button text describes the action available to the user,
-                // not the current state of the operation.
-                const bool enabled = !item->is_enabled();
-                item->set_enabled(enabled);
-                toggle_button->setText(enabled ? "Отключить" : "Включить");
-                toggle_button->setStyleSheet(enabled
-                    ? "QPushButton{background:#fff3dc;color:#80520d;border:1px solid #e8c98f;border-radius:6px;padding:4px 10px;font-weight:600;} QPushButton:hover{background:#ffebc5;}"
-                    : "QPushButton{background:#e5f2e8;color:#285b38;border:1px solid #b9d5c0;border-radius:6px;padding:4px 10px;font-weight:600;} QPushButton:hover{background:#d7eadc;}");
-
-                PersistenceController::save_schedule_data(*this);
-                refresh_schedule_view();
-            });
-        auto* remove_button = make_parent_owned<QPushButton>("Удалить операцию", actions);
-       remove_button->setMinimumWidth(204);
-remove_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-remove_button->setStyleSheet("QPushButton { border-radius: 0px; }");
-        remove_button->setStyleSheet("QPushButton{background:#fff0ef;color:#963b35;border:1px solid #e8c3bf;border-radius:6px;padding:4px 10px;font-weight:600;} QPushButton:hover{background:#ffe1de;}");
-        actions_layout->addWidget(toggle_button);
-        actions_layout->addWidget(remove_button);
-        actions->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-        QObject::connect(remove_button, &QPushButton::clicked, this, [this, index]() {
-            if (QMessageBox::question(this, "Удаление автооперации",
-                "Удалить выбранную автоматическую операцию?") != QMessageBox::Yes) return;
-            try {
-                const auto removed = state().model.schedule_.remove_operation(index);
-                PersistenceController::save_schedule_data(*this);
-                log_business_action(QString("Удалена автооперация «%1»")
-                    .arg(QString::fromStdString(removed ? removed->get_name() : std::string("без названия"))),
-                    "Администратор");
-                refresh_schedule_view();
-            } catch (const Greenhouse_exception& error) {
-                handle_exception(error, "Удаление автооперации");
-            }
-        });
-        table->setCellWidget(static_cast<int>(index), 8, actions);
+        table->setCellWidget(static_cast<int>(index), 8,
+            create_schedule_actions(this, state().model.schedule_, index, *operation));
     }
 
-    table->resizeColumnsToContents();
-    table->setColumnWidth(8, 230);
-    for (int row = 0; row < table->rowCount(); ++row) {
-        table->setRowHeight(row, 108);
-    }
-    table->setColumnHidden(6, true);
-    table->setColumnHidden(7, true);
-    table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-    table->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
-    table->horizontalHeader()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
-    table->horizontalHeader()->setSectionResizeMode(5, QHeaderView::ResizeToContents);
-    table->horizontalHeader()->setSectionResizeMode(8, QHeaderView::Fixed);
-    table->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    table->resizeRowsToContents();
+    configure_schedule_table_layout(table);
     if (state().widgets.schedule_filter_) {
-        const QString needle = state().widgets.schedule_filter_->text().trimmed();
-        apply_table_text_filter(table, needle);
+        apply_table_text_filter(table, state().widgets.schedule_filter_->text().trimmed());
     }
-    table->resizeRowsToContents();
-
-for (int row = 0; row < table->rowCount(); ++row) {
-    table->setRowHeight(row, 108);
-}
-
-table->verticalScrollBar()->setValue(previous_scroll);
+    table->verticalScrollBar()->setValue(previous_scroll);
 }
 
 void MainWindowCore::handle_tree_item_clicked(QTreeWidgetItem *item, int column) {

@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <array>
 #include <filesystem>
+#include <exception>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -43,10 +44,9 @@ public:
     OperatorLoginWorkflow(MainWindowState& state, QWidget* parent) : state_(state), parent_(parent) {}
     bool run(bool is_startup);
 private:
-    const Human* find_bootstrap_admin(bool& account_exists, const QString& credentials_path) const;
-    bool show_operator_login_dialog(bool bootstrap, const QString& title, QString& login, QString& password) const;
-    bool authenticate_operator_credentials(bool bootstrap, const Human* bootstrap_admin,
-        const QString& login, const QString& password, std::string* operator_name) const;
+    bool show_operator_login_dialog(const QString& title, QString& login, QString& password) const;
+    bool authenticate_operator_credentials(const QString& login, const QString& password,
+        std::string* operator_name) const;
     const Human* find_operator(std::string_view operator_name) const;
     bool ensure_greenhouse_access(const Human* selected_person, const std::string& operator_name);
     void set_authenticated_operator(const Human* selected_person, const std::string& operator_name);
@@ -54,23 +54,7 @@ private:
     QWidget* parent_ = nullptr;
 };
 
-const Human* OperatorLoginWorkflow::find_bootstrap_admin(bool& account_exists, const QString& credentials_path) const {
-    Authorization_manager authorization(credentials_path.toUtf8().toStdString());
-    const Human* bootstrap_admin = nullptr;
-    account_exists = false;
-    for (const auto& person : state_.model.humans_) {
-        if (!person || person->get_role() != "Operator") continue;
-        if (const auto* operator_person = dynamic_cast<const Operator*>(person.get());
-            !operator_person || operator_person->get_access_level() < 5) {
-            continue;
-        }
-        if (!bootstrap_admin) bootstrap_admin = person.get();
-        if (authorization.has_account(person->get_full_name())) account_exists = true;
-    }
-    return bootstrap_admin;
-}
-
-bool OperatorLoginWorkflow::show_operator_login_dialog(bool bootstrap, const QString& title,
+bool OperatorLoginWorkflow::show_operator_login_dialog(const QString& title,
                                              QString& login, QString& password) const {
     QDialog dialog(parent_);
     dialog.setWindowTitle(title);
@@ -89,17 +73,8 @@ bool OperatorLoginWorkflow::show_operator_login_dialog(bool bootstrap, const QSt
     form->addRow("Логин:", login_edit);
     form->addRow("Пароль:", password_edit);
 
-    QLineEdit* confirm_edit = nullptr;
-    if (bootstrap) {
-        confirm_edit = make_parent_owned<QLineEdit>(&dialog);
-        confirm_edit->setEchoMode(QLineEdit::Password);
-        confirm_edit->setMaxLength(50);
-        confirm_edit->setPlaceholderText("Повторите пароль");
-        form->addRow("Подтверждение:", confirm_edit);
-    }
-
     auto* buttons = make_parent_owned<QDialogButtonBox>(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    buttons->button(QDialogButtonBox::Ok)->setText(bootstrap ? "Создать и войти" : "Войти");
+    buttons->button(QDialogButtonBox::Ok)->setText("Войти");
     buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
     form->addRow(buttons);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
@@ -107,41 +82,22 @@ bool OperatorLoginWorkflow::show_operator_login_dialog(bool bootstrap, const QSt
     if (dialog.exec() != QDialog::Accepted) return false;
     login = login_edit->text().trimmed();
     password = password_edit->text();
-    if (bootstrap && (!confirm_edit || confirm_edit->text() != password)) {
-        QMessageBox::warning(parent_, "Ошибка создания учётной записи",
-                             "Оба поля пароля должны совпадать.");
-        login.clear();
-        return true;
-    }
     return true;
 }
 
-bool OperatorLoginWorkflow::authenticate_operator_credentials(bool bootstrap, const Human* bootstrap_admin,
-        const QString& login, const QString& password, std::string* operator_name) const {
+bool OperatorLoginWorkflow::authenticate_operator_credentials(const QString& login, const QString& password,
+        std::string* operator_name) const {
     const QString credentials_path = QDir(state_.paths.farm_data_directory_).filePath("auth.txt");
     Authorization_manager authorization(credentials_path.toUtf8().toStdString());
-    if (bootstrap) {
-        if (!bootstrap_admin || password.size() < 8 || password.size() > 50) return false;
-        if (std::string error; !authorization.create_account(bootstrap_admin->get_full_name(),
-                login.toUtf8().toStdString(), password.toUtf8().toStdString(), &error)) {
-            QMessageBox::warning(parent_, "Не удалось создать учётную запись", QString::fromStdString(error));
-            return false;
-        }
-        if (!authorization.authenticate_by_login(login.toUtf8().toStdString(),
-                password.toUtf8().toStdString(), operator_name)) {
-            QMessageBox::critical(parent_, "Ошибка проверки учётной записи",
-                "Учётная запись была сохранена, но контрольный вход не прошёл. Повторите создание учётной записи.");
-            return false;
-        }
-        return true;
-    }
     return authorization.authenticate_by_login(login.toUtf8().toStdString(),
                                                 password.toUtf8().toStdString(), operator_name);
 }
 
 const Human* OperatorLoginWorkflow::find_operator(std::string_view operator_name) const {
     for (const auto& person : state_.model.humans_) {
-        if (person && person->get_role() == "Operator" && person->get_full_name() == operator_name) {
+        if (person && person->get_role() == "Operator" &&
+            QString::fromStdString(person->get_full_name()).simplified().compare(
+                QString::fromStdString(std::string(operator_name)).simplified(), Qt::CaseInsensitive) == 0) {
             return person.get();
         }
     }
@@ -151,23 +107,26 @@ const Human* OperatorLoginWorkflow::find_operator(std::string_view operator_name
 bool OperatorLoginWorkflow::ensure_greenhouse_access(const Human* selected_person, const std::string& operator_name) {
     const std::size_t active_index = state_.model.greenhouse_manager_.active_index();
     if (active_index >= state_.model.greenhouse_manager_.all().size()) return true;
-    if (const std::string_view owner = state_.model.greenhouse_manager_.owner_at(active_index);
-        !owner.empty()) {
-        if (owner == operator_name) return true;
+    // Владелец в реестре остаётся основным ответственным оператором,
+    // но доступ к общей теплице имеют все операторы, чьи учётные записи
+    // находятся в её общем auth.txt и чьи записи присутствуют в персонале.
+    if (selected_person == nullptr || selected_person->get_role() != "Operator") {
         QMessageBox::warning(parent_, "Доступ к теплице запрещён",
-            "Эта теплица закреплена за оператором «" + QString::fromUtf8(owner.data(), static_cast<int>(owner.size())) +
-            "». Войти в неё под другим оператором нельзя.");
+            "Войти в теплицу может только оператор, зарегистрированный в её персонале.");
         return false;
     }
-    if (const auto* operator_person = dynamic_cast<const Operator*>(selected_person);
-        !operator_person || operator_person->get_access_level() < 5) {
-        QMessageBox::warning(parent_, "Доступ к теплице запрещён",
-            "У этой теплицы ещё не назначен владелец. Закрепить её за собой может только администратор.");
-        return false;
+    const std::string_view owner = state_.model.greenhouse_manager_.owner_at(active_index);
+    if (owner.empty()) {
+        const auto* operator_person = dynamic_cast<const Operator*>(selected_person);
+        if (!operator_person || operator_person->get_access_level() < 5) {
+            QMessageBox::warning(parent_, "Не назначен ответственный оператор",
+                "У теплицы ещё не назначен основной ответственный оператор. Первое закрепление выполняет администратор.");
+            return false;
+        }
+        state_.model.greenhouse_manager_.assign_owner(active_index, operator_name);
+        state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
+        if (state_.model.sys_log_) state_.model.sys_log_->log("Теплица закреплена за оператором: " + operator_name);
     }
-    state_.model.greenhouse_manager_.assign_owner(active_index, operator_name);
-    state_.model.greenhouse_manager_.save_manifest(state_.paths.greenhouse_registry_path_.toUtf8().toStdString());
-    if (state_.model.sys_log_) state_.model.sys_log_->log("Теплица закреплена за оператором: " + operator_name);
     return true;
 }
 
@@ -185,16 +144,11 @@ void OperatorLoginWorkflow::set_authenticated_operator(const Human* selected_per
 
 bool OperatorLoginWorkflow::run(bool is_startup) {
     const QString title = is_startup ? "Вход в систему" : "Смена оператора";
-    const QString credentials_path = QDir(state_.paths.farm_data_directory_).filePath("auth.txt");
-    bool admin_account_exists = false;
-    const Human* bootstrap_admin = find_bootstrap_admin(admin_account_exists, credentials_path);
-    const bool bootstrap = !admin_account_exists && bootstrap_admin != nullptr;
-
     for (int attempt = 0; ; ++attempt) {
         QString login;
         QString password;
         if (const QString attempt_title = attempt == 0 ? title : title + QString(" — попытка %1").arg(attempt + 1);
-            !show_operator_login_dialog(bootstrap, attempt_title, login, password)) {
+            !show_operator_login_dialog(attempt_title, login, password)) {
             return false;
         }
         if (login.isEmpty()) continue;
@@ -202,12 +156,8 @@ bool OperatorLoginWorkflow::run(bool is_startup) {
             QMessageBox::warning(parent_, "Ошибка входа", "Логин должен содержать 3–20 допустимых символов.");
             continue;
         }
-        if (bootstrap && (password.size() < 8 || password.size() > 50)) {
-            QMessageBox::warning(parent_, "Ошибка создания учётной записи", "Пароль должен содержать от 8 до 50 символов.");
-            continue;
-        }
         std::string operator_name;
-        if (!authenticate_operator_credentials(bootstrap, bootstrap_admin, login, password, &operator_name)) {
+        if (!authenticate_operator_credentials(login, password, &operator_name)) {
             QMessageBox::warning(parent_, "Ошибка авторизации", "Не удалось подтвердить логин и пароль. Проверьте данные и повторите попытку.");
             continue;
         }
@@ -364,7 +314,7 @@ NewEmployeeWidgets build_new_employee_dialog(QDialog& dialog, bool current_user_
     const EmployeeRoleWidgets role_widgets{widgets.role, widgets.shift, widgets.access,
         widgets.start, widgets.experience, widgets.login, widgets.password,
         widgets.confirmation, form};
-    const auto update_role_fields = [&role_widgets]() {
+    const auto update_role_fields = [role_widgets]() {
         set_employee_role_visibility(role_widgets);
     };
     QObject::connect(widgets.role, QOverload<int>::of(&QComboBox::currentIndexChanged),
@@ -684,7 +634,11 @@ bool save_operator_credentials(MainWindowCore& window, const Authorization_manag
         }
         return true;
     }
-    if (new_login.empty() && new_password.empty()) return true;
+    if (new_login.empty() || new_password.empty()) {
+        QMessageBox::warning(&window, "Учётная запись не найдена",
+            "Для этого оператора не найдена прежняя учётная запись. Чтобы создать новую, укажите и логин, и пароль. Изменение ФИО без восстановления учётной записи отменено.");
+        return false;
+    }
     if (std::string auth_error; !authorization.create_account(new_full_name, new_login,
             new_password, &auth_error)) {
         QMessageBox::warning(&window, "Учётная запись не создана", QString::fromStdString(auth_error));
@@ -752,6 +706,14 @@ void persist_new_employee(MainWindowCore& window, MainWindowState& state,
                 data.start->value(), data.experience->value());
         }
 
+        if (!new_person) {
+            QMessageBox::critical(&window, "Ошибка найма",
+                "Не удалось создать объект сотрудника. Проверьте введённые данные и повторите попытку.");
+            if (state.model.sys_log_)
+                state.model.sys_log_->log("ОШИБКА: фабрика вернула пустой объект при создании сотрудника.");
+            return;
+        }
+
         const QString hired_name = QString::fromStdString(new_person->get_full_name());
         const QString hired_role = data.role->currentText();
         if (new_person->get_role() == "Operator") {
@@ -783,6 +745,17 @@ void persist_new_employee(MainWindowCore& window, MainWindowState& state,
         window.handle_exception(error, "Найм нового сотрудника");
     } catch (const std::filesystem::filesystem_error& error) {
         window.handle_exception(error, "Найм нового сотрудника: ошибка пути");
+    } catch (const std::exception& error) {
+        // Ошибки стандартной библиотеки (invalid_argument, runtime_error и т. п.)
+        // также должны обрабатываться здесь, а не приводить к завершению приложения.
+        window.handle_exception(error, "Создание агронома / найм сотрудника");
+    } catch (...) {
+        // Последняя защита от неизвестных исключений из фабрики и сохранения.
+        if (state.model.sys_log_) {
+            state.model.sys_log_->log("НЕИЗВЕСТНАЯ ОШИБКА при создании агронома / найме сотрудника");
+        }
+        QMessageBox::warning(&window, "Ошибка найма",
+            "Не удалось создать или сохранить сотрудника из-за неизвестной ошибки. Программа продолжит работу.");
     }
 }
 
@@ -820,6 +793,12 @@ bool validate_employee_edit(MainWindowCore& window, const MainWindowState& state
 
 void persist_employee_profile(MainWindowCore& window, MainWindowState& state,
         const EmployeeProfileData& data) {
+    // Если администратор переименовывает собственную учётную запись,
+    // обновляем активное имя сразу: проверка прав и кнопки управления
+    // продолжат распознавать его как оператора с максимальным доступом.
+    const QString previous_full_name = QString::fromStdString(data.person->get_full_name());
+    const bool editing_current_operator = data.operator_person &&
+        previous_full_name == state.model.current_operator_name_;
     data.person->set_first_name(data.first->text().trimmed().toUtf8().toStdString());
     data.person->set_last_name(data.last->text().trimmed().toUtf8().toStdString());
     data.person->set_middle_name(data.middle->text().trimmed().toUtf8().toStdString());
@@ -834,11 +813,16 @@ void persist_employee_profile(MainWindowCore& window, MainWindowState& state,
         data.operator_person->set_shift(data.shift->currentData().toString().toUtf8().toStdString());
         data.operator_person->set_access_level(data.access->value());
     }
+    if (editing_current_operator) {
+        state.model.current_operator_name_ = QString::fromStdString(data.person->get_full_name());
+    }
     try {
         Human_loader::save(state.paths.farm_humans_path_.toUtf8().toStdString(), state.model.humans_);
         if (state.widgets.operator_label_ && data.operator_person) {
+            const bool is_admin = data.operator_person->get_access_level() >= 5;
             state.widgets.operator_label_->setText(
-                "Текущий оператор: " + state.model.current_operator_name_ + " (Администратор)");
+                "Текущий оператор: " + state.model.current_operator_name_ +
+                (is_admin ? " (Администратор)" : QString()));
         }
         window.refresh_humans_view();
         window.log("Кадровые данные сотрудника изменены администратором.");

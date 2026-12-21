@@ -800,9 +800,6 @@ void PersistenceController::save_current_data(MainWindowCore& window, bool show_
     try {
         persist_current_data(window.state(), [&window]() { PersistenceController::save_farm_shared_state(window); },
             [&window]() { PersistenceController::save_schedule_data(window); });
-        if (window.state().model.sys_log_) window.state().model.sys_log_->log(
-            "Автоматическое сохранение и контрольная проверка файлов: " +
-            window.state().paths.current_save_folder_.toUtf8().toStdString());
         if (show_message && window.state().widgets.bottom_panel_)
             window.state().widgets.bottom_panel_->log_message(
                 "Изменения сохранены, все обязательные файлы прошли контрольную проверку.");
