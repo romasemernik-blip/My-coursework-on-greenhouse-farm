@@ -913,18 +913,19 @@ void set_operator_session(MainWindowState& state, const QString& operator_name) 
     }
 }
 
-bool load_staff_records(MainWindowCore& window,
+bool load_staff_records(const MainWindowState& state,
+                        QWidget* dialog_parent,
                         std::vector<std::unique_ptr<Human>>& loaded_humans,
                         std::size_t& operator_count,
                         std::size_t& agronomist_count) {
     auto collection = Human_loader::load(
-        window.state().paths.farm_humans_path_.toUtf8().toStdString());
+        state.paths.farm_humans_path_.toUtf8().toStdString());
     loaded_humans.reserve(collection.size());
     for (auto& human : collection) {
         if (human) loaded_humans.push_back(std::move(human));
     }
     if (loaded_humans.empty()) {
-        QMessageBox::warning(&window, "Пустой файл персонала",
+        QMessageBox::warning(dialog_parent, "Пустой файл персонала",
             "Файл people/humans.txt обязателен и должен содержать сотрудников. Запуск остановлен.");
         return false;
     }
@@ -932,7 +933,7 @@ bool load_staff_records(MainWindowCore& window,
     operator_count = counts.first;
     agronomist_count = counts.second;
     if (operator_count == 0) {
-        QMessageBox::warning(&window, "Нет операторов",
+        QMessageBox::warning(dialog_parent, "Нет операторов",
             "В файле humans.txt этой теплицы не найден ни один сотрудник с role=Operator.");
         return false;
     }
@@ -1013,7 +1014,7 @@ bool StartupController::load_source_folder(MainWindowCore& window, const QString
         std::vector<std::unique_ptr<Human>> loaded_humans;
         std::size_t operator_count = 0;
         std::size_t agronomist_count = 0;
-        if (!load_staff_records(window, loaded_humans, operator_count, agronomist_count)) {
+        if (!load_staff_records(window.state(), &window, loaded_humans, operator_count, agronomist_count)) {
             restore_operator_session();
             return false;
         }
