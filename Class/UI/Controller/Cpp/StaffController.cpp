@@ -314,7 +314,7 @@ NewEmployeeWidgets build_new_employee_dialog(QDialog& dialog, bool current_user_
     const EmployeeRoleWidgets role_widgets{widgets.role, widgets.shift, widgets.access,
         widgets.start, widgets.experience, widgets.login, widgets.password,
         widgets.confirmation, form};
-    const auto update_role_fields = [&role_widgets]() {
+    const auto update_role_fields = [role_widgets]() {
         set_employee_role_visibility(role_widgets);
     };
     QObject::connect(widgets.role, QOverload<int>::of(&QComboBox::currentIndexChanged),
@@ -747,6 +747,16 @@ void persist_new_employee(MainWindowCore& window, MainWindowState& state,
         window.handle_exception(error, "Найм нового сотрудника: ошибка пути");
     } catch (const std::invalid_argument& error) {
         window.handle_exception(error, "Некорректные данные сотрудника");
+    } catch (const std::exception& error) {
+        QMessageBox::critical(&window, "Ошибка найма",
+            QString("Не удалось завершить найм сотрудника: %1").arg(QString::fromUtf8(error.what())));
+        if (state.model.sys_log_)
+            state.model.sys_log_->log(std::string("ОШИБКА найма сотрудника: ") + error.what());
+    } catch (...) {
+        QMessageBox::critical(&window, "Ошибка найма",
+            "Произошла неизвестная ошибка при создании сотрудника. Программа продолжит работу.");
+        if (state.model.sys_log_)
+            state.model.sys_log_->log("ОШИБКА найма сотрудника: неизвестное исключение.");
     }
 }
 

@@ -951,9 +951,17 @@ bool StartupController::load_source_folder(MainWindowCore& window, const QString
         PersistenceController::load_schedule_data(window);
         preload_bed_visuals(window.state());
 
-        auto loaded_humans = Human_loader::load(window.state().paths.farm_humans_path_.toUtf8().toStdString());
-        loaded_humans.erase(std::remove_if(loaded_humans.begin(), loaded_humans.end(),
-            [](const std::unique_ptr<Human>& human) { return !human; }), loaded_humans.end());
+        auto loaded_humans_collection = Human_loader::load(
+            window.state().paths.farm_humans_path_.toUtf8().toStdString());
+        // Human_loader возвращает собственный Collection, а модель хранит std::vector.
+        // Переносим владение объектами в контейнер модели и отбрасываем пустые указатели.
+        std::vector<std::unique_ptr<Human>> loaded_humans;
+        loaded_humans.reserve(loaded_humans_collection.size());
+        for (auto& human : loaded_humans_collection) {
+            if (human) {
+                loaded_humans.push_back(std::move(human));
+            }
+        }
         if (loaded_humans.empty()) {
             restore_operator_session();
             QMessageBox::warning(&window, "Пустой файл персонала",
