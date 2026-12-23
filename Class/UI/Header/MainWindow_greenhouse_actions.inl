@@ -112,7 +112,9 @@ void MainWindowCore::select_greenhouse_from_catalog(
     // Важно: проверка владельца при авторизации должна выполняться для
     // выбранной целевой теплицы, а не для ранее активной записи каталога.
     state().model.greenhouse_manager_.set_active(index);
-    if (!select_operator(false)) {
+    const bool existing_session_restored = !previous_operator.isEmpty() &&
+        state().model.current_operator_name_ == previous_operator;
+    if (!existing_session_restored && !select_operator(false)) {
         if (!previous_directory.isEmpty()) {
             load_folder(previous_directory);
             if (previous_active < state().model.greenhouse_manager_.all().size())
