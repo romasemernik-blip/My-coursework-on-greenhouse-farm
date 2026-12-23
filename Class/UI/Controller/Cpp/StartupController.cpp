@@ -353,7 +353,8 @@ void activate_greenhouse_directory(MainWindowState& state, const QString& direct
     state.model.storage_.clear();
     state.model.humans_.clear();
     state.model.current_selected_bed_ = nullptr;
-    state.model.current_operator_name_.clear();
+    // Не сбрасываем активного оператора здесь: загрузка может завершиться
+    // ошибкой, а восстановление контрольной точки должно сохранить сессию.
 }
 
 void load_greenhouse_configuration(Greenhouse& greenhouse, const QString& directory) {
@@ -851,8 +852,21 @@ bool StartupController::create_initial_farm_without_files(MainWindowCore& window
 
 bool StartupController::load_source_folder(MainWindowCore& window, const QString& dir) {
     if (!validate_source_folder(&window, dir)) return false;
-    if (!window.state().paths.current_save_folder_.isEmpty() && window.state().paths.current_save_folder_ != dir)
+    const QString previous_directory = window.state().paths.current_save_folder_;
+    const QString previous_operator = window.state().model.current_operator_name_;
+    const bool reloading_same_greenhouse = !previous_directory.isEmpty() && previous_directory == dir;
+    if (!previous_directory.isEmpty() && previous_directory != dir)
         PersistenceController::save_current_data(window, false);
+
+    const auto restore_operator_session = [&window, &previous_operator]() {
+        window.state().model.current_operator_name_ = previous_operator;
+        if (window.state().widgets.operator_label_) {
+            window.state().widgets.operator_label_->setText(
+                previous_operator.isEmpty()
+                    ? QStringLiteral("Текущий оператор: Не выбран")
+                    : QStringLiteral("Текущий оператор: ") + previous_operator);
+        }
+    };
 
     const QString previous_farm_data_directory = window.state().paths.farm_data_directory_;
     const QString previous_humans_path = window.state().paths.farm_humans_path_;
@@ -908,6 +922,7 @@ bool StartupController::load_source_folder(MainWindowCore& window, const QString
             if (human != nullptr) window.state().model.humans_.push_back(std::move(human));
         }
         if (window.state().model.humans_.empty()) {
+            restore_operator_session();
             QMessageBox::warning(&window, "Пустой файл персонала",
                 "Файл people/humans.txt обязателен и должен содержать сотрудников. Запуск остановлен.");
             return false;
@@ -915,6 +930,7 @@ bool StartupController::load_source_folder(MainWindowCore& window, const QString
         PersistenceController::load_farm_shared_state(window);
         const auto [operator_count, agronomist_count] = count_staff(window.state().model.humans_);
         if (operator_count == 0) {
+            restore_operator_session();
             QMessageBox::warning(&window, "Нет операторов",
                 "В файле humans.txt этой теплицы не найден ни один сотрудник с role=Operator.");
             return false;
@@ -924,7 +940,25 @@ bool StartupController::load_source_folder(MainWindowCore& window, const QString
                 window.state().paths.greenhouse_registry_path_.toUtf8().toStdString())) {
             throw File_open_exception(window.state().paths.greenhouse_registry_path_.toUtf8().toStdString(), "writing greenhouse registry");
         }
-        window.state().widgets.operator_label_->setText("Текущий оператор: Не выбран");
+        // При повторной загрузке той же теплицы сохраняем активную сессию,
+        // только если этот оператор по-прежнему присутствует в её персонале.
+        bool restored_operator = false;
+        if (reloading_same_greenhouse && !previous_operator.isEmpty()) {
+            restored_operator = std::any_of(window.state().model.humans_.begin(),
+                window.state().model.humans_.end(), [&previous_operator](const std::unique_ptr<Human>& person) {
+                    return person && person->get_role() == "Operator" &&
+                           QString::fromStdString(person->get_full_name()) == previous_operator;
+                });
+        }
+        if (restored_operator) {
+            window.state().model.current_operator_name_ = previous_operator;
+            if (window.state().widgets.operator_label_)
+                window.state().widgets.operator_label_->setText("Текущий оператор: " + previous_operator);
+        } else {
+            window.state().model.current_operator_name_.clear();
+            if (window.state().widgets.operator_label_)
+                window.state().widgets.operator_label_->setText("Текущий оператор: Не выбран");
+        }
         window.refresh_all_views();
         if (window.state().model.sys_log_) {
             window.state().model.sys_log_->log("Загружена папка исходных данных: " + dir.toUtf8().toStdString());
@@ -937,18 +971,22 @@ bool StartupController::load_source_folder(MainWindowCore& window, const QString
         return true;
     } catch (const Greenhouse_exception& error) {
         restore_shared_paths();
+        restore_operator_session();
         window.handle_exception(error, "Загрузка исходных данных из " + dir);
         return false;
     } catch (const std::filesystem::filesystem_error& error) {
         restore_shared_paths();
+        restore_operator_session();
         window.handle_exception(error, "Загрузка исходных данных из " + dir);
         return false;
     } catch (const std::invalid_argument& error) {
         restore_shared_paths();
+        restore_operator_session();
         window.handle_exception(error, "Некорректные данные при загрузке из " + dir);
         return false;
     } catch (const std::out_of_range& error) {
         restore_shared_paths();
+        restore_operator_session();
         window.handle_exception(error, "Числовое значение вне диапазона при загрузке из " + dir);
         return false;
     }
