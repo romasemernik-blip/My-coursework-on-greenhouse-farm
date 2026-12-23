@@ -601,20 +601,20 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     }
 
     auto* actions = make_parent_owned<QWidget>(table);
-    auto* action_layout = make_parent_owned<QVBoxLayout>(actions);
-    action_layout->setContentsMargins(4, 4, 4, 4);
-    action_layout->setSpacing(4);
+    auto* action_layout = make_parent_owned<QHBoxLayout>(actions);
+    action_layout->setContentsMargins(5, 4, 5, 4);
+    action_layout->setSpacing(6);
 
     auto* edit_button = make_parent_owned<QPushButton>("Изменить", actions);
-    edit_button->setMinimumSize(0, 34);
-    edit_button->setMaximumHeight(38);
+    edit_button->setMinimumSize(76, 32);
+    edit_button->setMaximumHeight(34);
     edit_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     edit_button->setAutoDefault(false);
     edit_button->setDefault(false);
 
     auto* remove_button = make_parent_owned<QPushButton>("Удалить", actions);
-    remove_button->setMinimumSize(0, 34);
-    remove_button->setMaximumHeight(38);
+    remove_button->setMinimumSize(76, 32);
+    remove_button->setMaximumHeight(34);
     remove_button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     remove_button->setAutoDefault(false);
     remove_button->setDefault(false);
@@ -652,14 +652,12 @@ void append_human_table_row(QTableWidget* table, const Human& human, std::size_t
     action_layout->addWidget(edit_button);
     action_layout->addWidget(remove_button);
     action_layout->activate();
-    // Do not give the cell widget a minimum width: QTableWidget must be able
-    // to keep it inside the actual column geometry.
+    // Compact horizontal controls: the fixed action column is wide enough for
+    // both buttons, while the cell widget itself never requests extra width.
     actions->setMinimumSize(0, 0);
-    actions->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    actions->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     table->setCellWidget(row, is_operator ? 2 : 5, actions);
-    actions->setMinimumWidth(0);
-    actions->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    table->setRowHeight(row, std::max(86, action_layout->sizeHint().height() + 10));
+    table->setRowHeight(row, std::max(48, action_layout->sizeHint().height() + 4));
     QObject::connect(edit_button, &QPushButton::clicked, connection_context,
         [connection_context, human_index]() {
             if (connection_context)
@@ -830,9 +828,9 @@ void configure_human_table(QTableWidget* table, bool is_operator, const QString&
         table->setMinimumHeight(260);
     }
     const int actions_column = is_operator ? 2 : 5;
-    // Кнопки расположены вертикально: даже в узкой панели они остаются
-    // внутри ячейки и не требуют горизонтального расширения таблицы.
-    table->setColumnWidth(actions_column, 142);
+    // Фиксированная ширина рассчитана под две компактные кнопки в одну строку.
+    // Если окно уже, таблица показывает горизонтальную прокрутку, а не обрезает кнопки.
+    table->setColumnWidth(actions_column, 190);
     table->horizontalHeader()->setSectionResizeMode(actions_column, QHeaderView::Fixed);
     table->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     if (!is_operator) {
@@ -848,7 +846,7 @@ void configure_human_table(QTableWidget* table, bool is_operator, const QString&
         if (const QWidget* actions = table->cellWidget(row, actions_column)) {
             if (actions->layout()) actions->layout()->activate();
             required_height = std::max(required_height,
-                std::max(actions->sizeHint().height(), actions->minimumSizeHint().height()) + 18);
+                std::max(actions->sizeHint().height(), actions->minimumSizeHint().height()) + 8);
         }
         table->setRowHeight(row, required_height);
     }
