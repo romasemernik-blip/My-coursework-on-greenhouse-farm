@@ -301,10 +301,10 @@ QString normalized_directory_path(const QString& path) {
 #endif
 }
 
-bool restore_shared_auth_file(MainWindowState& state, const QString& target_path,
+bool restore_shared_auth_file(const MainWindowState& state, const QString& target_path,
                               QString* error) {
-    const QFileInfo target_info(target_path);
-    if (target_info.exists() && target_info.isFile() && target_info.size() > 0) return true;
+    if (const QFileInfo target_info(target_path);
+        target_info.exists() && target_info.isFile() && target_info.size() > 0) return true;
 
     // Учётные записи хозяйства общие для его теплиц. Если auth.txt целевой
     // теплицы потерян или оказался пустым, восстанавливаем его из другой
@@ -885,6 +885,79 @@ bool StartupController::create_initial_farm_without_files(MainWindowCore& window
     return false;
 }
 
+namespace {
+
+bool validate_shared_greenhouse_files(const MainWindowState& state, QString* error) {
+    const QString& humans_path = state.paths.farm_humans_path_;
+    const QString& plants_path = state.paths.farm_plants_path_;
+    const QString& state_path = state.paths.farm_state_path_;
+    return validate_text_file(humans_path, {"[HUMAN]", "[/HUMAN]"}, false, error) &&
+        validate_section_file(humans_path, "[HUMAN]", "[/HUMAN]", error) &&
+        validate_numeric_fields(humans_path,
+            {"birth", "start_year", "exp", "worked_hours", "access"}, error) &&
+        validate_text_file(plants_path, {}, false, error) &&
+        validate_section_file(plants_path, "[TYPE]", "[/TYPE]", error) &&
+        validate_numeric_fields(plants_path,
+            {"temp", "hum", "water", "speed", "occupied_area", "optimal_light"}, error) &&
+        validate_text_file(state_path, {"capacity=", "total_hours=", "speed="}, false, error) &&
+        validate_numeric_fields(state_path,
+            {"capacity", "total_hours", "speed", "warehouse_count", "order_count"}, error);
+}
+
+void set_operator_session(MainWindowState& state, const QString& operator_name) {
+    state.model.current_operator_name_ = operator_name;
+    if (state.widgets.operator_label_) {
+        state.widgets.operator_label_->setText(operator_name.isEmpty()
+            ? QStringLiteral("Текущий оператор: Не выбран")
+            : QStringLiteral("Текущий оператор: ") + operator_name);
+    }
+}
+
+bool load_staff_records(MainWindowCore& window,
+                        std::vector<std::unique_ptr<Human>>& loaded_humans,
+                        std::size_t& operator_count,
+                        std::size_t& agronomist_count) {
+    auto collection = Human_loader::load(
+        window.state().paths.farm_humans_path_.toUtf8().toStdString());
+    loaded_humans.reserve(collection.size());
+    for (auto& human : collection) {
+        if (human) loaded_humans.push_back(std::move(human));
+    }
+    if (loaded_humans.empty()) {
+        QMessageBox::warning(&window, "Пустой файл персонала",
+            "Файл people/humans.txt обязателен и должен содержать сотрудников. Запуск остановлен.");
+        return false;
+    }
+    const auto counts = count_staff(loaded_humans);
+    operator_count = counts.first;
+    agronomist_count = counts.second;
+    if (operator_count == 0) {
+        QMessageBox::warning(&window, "Нет операторов",
+            "В файле humans.txt этой теплицы не найден ни один сотрудник с role=Operator.");
+        return false;
+    }
+    return true;
+}
+
+void restore_loaded_operator_session(MainWindowState& state, const QString& previous_operator) {
+    bool restored_operator = false;
+    if (!previous_operator.isEmpty()) {
+        const QString previous_name_key = previous_operator.simplified().toCaseFolded();
+        const bool operator_is_in_staff = std::any_of(state.model.humans_.begin(),
+            state.model.humans_.end(), [&previous_name_key](const std::unique_ptr<Human>& person) {
+                return person && person->get_role() == "Operator" &&
+                    QString::fromStdString(person->get_full_name()).simplified().toCaseFolded() == previous_name_key;
+            });
+        const QString auth_path = QDir(state.paths.farm_data_directory_).filePath("auth.txt");
+        const Authorization_manager authorization(auth_path.toUtf8().toStdString());
+        restored_operator = operator_is_in_staff && authorization.has_account(
+            previous_operator.toUtf8().toStdString());
+    }
+    set_operator_session(state, restored_operator ? previous_operator : QString());
+}
+
+} // namespace
+
 bool StartupController::load_source_folder(MainWindowCore& window, const QString& dir) {
     if (!validate_source_folder(&window, dir)) return false;
     const QString previous_directory = window.state().paths.current_save_folder_;
@@ -893,13 +966,7 @@ bool StartupController::load_source_folder(MainWindowCore& window, const QString
         PersistenceController::save_current_data(window, false);
 
     const auto restore_operator_session = [&window, &previous_operator]() {
-        window.state().model.current_operator_name_ = previous_operator;
-        if (window.state().widgets.operator_label_) {
-            window.state().widgets.operator_label_->setText(
-                previous_operator.isEmpty()
-                    ? QStringLiteral("Текущий оператор: Не выбран")
-                    : QStringLiteral("Текущий оператор: ") + previous_operator);
-        }
+        set_operator_session(window.state(), previous_operator);
     };
 
     const QString previous_farm_data_directory = window.state().paths.farm_data_directory_;
@@ -919,15 +986,7 @@ bool StartupController::load_source_folder(MainWindowCore& window, const QString
         restore_shared_paths();
         return false;
     }
-    if (QString shared_error;
-        !validate_text_file(window.state().paths.farm_humans_path_, {"[HUMAN]", "[/HUMAN]"}, false, &shared_error) ||
-        !validate_section_file(window.state().paths.farm_humans_path_, "[HUMAN]", "[/HUMAN]", &shared_error) ||
-        !validate_numeric_fields(window.state().paths.farm_humans_path_, {"birth", "start_year", "exp", "worked_hours", "access"}, &shared_error) ||
-        !validate_text_file(window.state().paths.farm_plants_path_, {}, false, &shared_error) ||
-        !validate_section_file(window.state().paths.farm_plants_path_, "[TYPE]", "[/TYPE]", &shared_error) ||
-        !validate_numeric_fields(window.state().paths.farm_plants_path_, {"temp", "hum", "water", "speed", "occupied_area", "optimal_light"}, &shared_error) ||
-        !validate_text_file(window.state().paths.farm_state_path_, {"capacity=", "total_hours=", "speed="}, false, &shared_error) ||
-        !validate_numeric_fields(window.state().paths.farm_state_path_, {"capacity", "total_hours", "speed", "warehouse_count", "order_count"}, &shared_error)) {
+    if (QString shared_error; !validate_shared_greenhouse_files(window.state(), &shared_error)) {
         restore_shared_paths();
         QMessageBox::warning(&window, "Проверка системных файлов не пройдена",
             "Загрузка остановлена, чтобы не использовать повреждённые данные этой теплицы.\n\n" + shared_error);
@@ -951,28 +1010,11 @@ bool StartupController::load_source_folder(MainWindowCore& window, const QString
         PersistenceController::load_schedule_data(window);
         preload_bed_visuals(window.state());
 
-        auto loaded_humans_collection = Human_loader::load(
-            window.state().paths.farm_humans_path_.toUtf8().toStdString());
-        // Human_loader возвращает собственный Collection, а модель хранит std::vector.
-        // Переносим владение объектами в контейнер модели и отбрасываем пустые указатели.
         std::vector<std::unique_ptr<Human>> loaded_humans;
-        loaded_humans.reserve(loaded_humans_collection.size());
-        for (auto& human : loaded_humans_collection) {
-            if (human) {
-                loaded_humans.push_back(std::move(human));
-            }
-        }
-        if (loaded_humans.empty()) {
+        std::size_t operator_count = 0;
+        std::size_t agronomist_count = 0;
+        if (!load_staff_records(window, loaded_humans, operator_count, agronomist_count)) {
             restore_operator_session();
-            QMessageBox::warning(&window, "Пустой файл персонала",
-                "Файл people/humans.txt обязателен и должен содержать сотрудников. Запуск остановлен.");
-            return false;
-        }
-        const auto [operator_count, agronomist_count] = count_staff(loaded_humans);
-        if (operator_count == 0) {
-            restore_operator_session();
-            QMessageBox::warning(&window, "Нет операторов",
-                "В файле humans.txt этой теплицы не найден ни один сотрудник с role=Operator.");
             return false;
         }
         PersistenceController::load_farm_shared_state(window);
@@ -984,30 +1026,9 @@ bool StartupController::load_source_folder(MainWindowCore& window, const QString
                 window.state().paths.greenhouse_registry_path_.toUtf8().toStdString())) {
             throw File_open_exception(window.state().paths.greenhouse_registry_path_.toUtf8().toStdString(), "writing greenhouse registry");
         }
-        // Сохраняем активную сессию при восстановлении или переключении теплицы,
-        // только если оператор есть в её персонале и его учётная запись доступна.
-        bool restored_operator = false;
-        if (!previous_operator.isEmpty()) {
-            const QString previous_name_key = previous_operator.simplified().toCaseFolded();
-            const bool operator_is_in_staff = std::any_of(window.state().model.humans_.begin(),
-                window.state().model.humans_.end(), [&previous_name_key](const std::unique_ptr<Human>& person) {
-                    return person && person->get_role() == "Operator" &&
-                        QString::fromStdString(person->get_full_name()).simplified().toCaseFolded() == previous_name_key;
-                });
-            const QString auth_path = QDir(window.state().paths.farm_data_directory_).filePath("auth.txt");
-            const Authorization_manager authorization(auth_path.toUtf8().toStdString());
-            restored_operator = operator_is_in_staff && authorization.has_account(
-                previous_operator.toUtf8().toStdString());
-        }
-        if (restored_operator) {
-            window.state().model.current_operator_name_ = previous_operator;
-            if (window.state().widgets.operator_label_)
-                window.state().widgets.operator_label_->setText("Текущий оператор: " + previous_operator);
-        } else {
-            window.state().model.current_operator_name_.clear();
-            if (window.state().widgets.operator_label_)
-                window.state().widgets.operator_label_->setText("Текущий оператор: Не выбран");
-        }
+        // Сохраняем активную сессию только если оператор присутствует в штате
+        // выбранной теплицы и его учётная запись существует.
+        restore_loaded_operator_session(window.state(), previous_operator);
         window.refresh_all_views();
         if (window.state().model.sys_log_) {
             window.state().model.sys_log_->log("Загружена папка исходных данных: " + dir.toUtf8().toStdString());
@@ -1073,9 +1094,9 @@ void StartupController::on_load_all_clicked(MainWindowCore& window) {
     const QString previous_directory = window.state().paths.current_save_folder_;
     const QString previous_operator = window.state().model.current_operator_name_;
     if (!StartupController::load_source_folder(window, dir)) return;
-    const bool existing_session_restored = !previous_operator.isEmpty() &&
-        window.state().model.current_operator_name_ == previous_operator;
-    if (!existing_session_restored && !StaffController::select_operator_dialog(window, false)) {
+    if (const bool existing_session_restored = !previous_operator.isEmpty() &&
+            window.state().model.current_operator_name_ == previous_operator;
+        !existing_session_restored && !StaffController::select_operator_dialog(window, false)) {
         if (!previous_directory.isEmpty()) {
             StartupController::load_source_folder(window, previous_directory);
             window.state().model.current_operator_name_ = previous_operator;

@@ -468,8 +468,8 @@ bool Authorization_manager::remove_account(std::string_view operator_name, std::
     QTextStream input(&file);
     while (!input.atEnd()) {
         const QString line = input.readLine();
-        const QStringList fields = line.split('|');
-        if (fields.size() == 4 && normalized_person_name(fields[0]) == target) {
+        if (const QStringList fields = line.split('|');
+            fields.size() == 4 && normalized_person_name(fields[0]) == target) {
             removed = true;
             continue;
         }

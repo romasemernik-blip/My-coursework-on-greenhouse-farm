@@ -314,7 +314,7 @@ NewEmployeeWidgets build_new_employee_dialog(QDialog& dialog, bool current_user_
     const EmployeeRoleWidgets role_widgets{widgets.role, widgets.shift, widgets.access,
         widgets.start, widgets.experience, widgets.login, widgets.password,
         widgets.confirmation, form};
-    const auto update_role_fields = [role_widgets]() {
+    const auto update_role_fields = [&role_widgets]() {
         set_employee_role_visibility(role_widgets);
     };
     QObject::connect(widgets.role, QOverload<int>::of(&QComboBox::currentIndexChanged),
@@ -740,23 +740,16 @@ void persist_new_employee(MainWindowCore& window, MainWindowState& state,
         if (state.model.sys_log_) state.model.sys_log_->log("В штат добавлен сотрудник: " + hired_name.toUtf8().toStdString() + " / " + hired_role.toUtf8().toStdString());
         window.refresh_humans_view();
         PersistenceController::save_current_data(window, false);
-    } catch (const Greenhouse_exception& error) {
-        QMessageBox::critical(&window, "Ошибка найма", QString("Не удалось создать или сохранить сотрудника: %1").arg(error.what()));
-        window.handle_exception(error, "Найм нового сотрудника");
+    } catch (const Invalid_birth_year_exception& error) {
+        window.handle_exception(error, "Некорректный год рождения сотрудника");
+    } catch (const Invalid_argument_exception& error) {
+        window.handle_exception(error, "Проверка данных нового сотрудника");
+    } catch (const File_open_exception& error) {
+        window.handle_exception(error, "Сохранение данных нового сотрудника");
     } catch (const std::filesystem::filesystem_error& error) {
         window.handle_exception(error, "Найм нового сотрудника: ошибка пути");
     } catch (const std::invalid_argument& error) {
         window.handle_exception(error, "Некорректные данные сотрудника");
-    } catch (const std::exception& error) {
-        QMessageBox::critical(&window, "Ошибка найма",
-            QString("Не удалось завершить найм сотрудника: %1").arg(QString::fromUtf8(error.what())));
-        if (state.model.sys_log_)
-            state.model.sys_log_->log(std::string("ОШИБКА найма сотрудника: ") + error.what());
-    } catch (...) {
-        QMessageBox::critical(&window, "Ошибка найма",
-            "Произошла неизвестная ошибка при создании сотрудника. Программа продолжит работу.");
-        if (state.model.sys_log_)
-            state.model.sys_log_->log("ОШИБКА найма сотрудника: неизвестное исключение.");
     }
 }
 
